@@ -46,6 +46,7 @@ export type ServerEnv = {
   supabaseProjectId?: string;
   supabaseServiceRoleKey?: string;
   supabaseUrl?: string;
+  unlimitedCredits?: boolean;
   version: string;
   volcesApiKey?: string;
   volcesBaseUrl?: string;
@@ -187,6 +188,13 @@ export function loadServerEnv(
     (source.WORKER_MAX_BATCH_SIZE
       ? Number.parseInt(source.WORKER_MAX_BATCH_SIZE, 10)
       : undefined);
+  // Self-use deployments skip the billing layer entirely: no tier gates,
+  // no credit deduction. Composition seams (app.ts / worker.ts) swap in the
+  // unlimited services when this is on.
+  const unlimitedCredits =
+    overrides.unlimitedCredits ??
+    (source.LOOMIC_UNLIMITED_CREDITS === "1" ||
+      source.LOOMIC_UNLIMITED_CREDITS === "true");
 
   // Resolve default agent model based on available provider keys.
   // Explicit LOOMIC_AGENT_MODEL always takes precedence; otherwise fall back
@@ -221,6 +229,7 @@ export function loadServerEnv(
     ...(supabaseJwtSecret ? { supabaseJwtSecret } : {}),
     ...(supabaseServiceRoleKey ? { supabaseServiceRoleKey } : {}),
     ...(supabaseProjectId ? { supabaseProjectId } : {}),
+    ...(unlimitedCredits ? { unlimitedCredits: true } : {}),
     ...(googleFontsApiKey ? { googleFontsApiKey } : {}),
     ...(googleVertexProject ? { googleVertexProject } : {}),
     ...(googleVertexLocation ? { googleVertexLocation } : {}),

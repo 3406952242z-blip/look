@@ -15,6 +15,7 @@ import { loadServerEnv } from "./config/env.js";
 import { createPgmqClient, type PgmqMessage } from "./queue/pgmq-client.js";
 import { createJobService } from "./features/jobs/job-service.js";
 import { createCreditService, type CreditService } from "./features/credits/credit-service.js";
+import { createUnlimitedCreditService } from "./features/credits/self-use.js";
 import { getExecutor, type ExecutorContext } from "./features/jobs/job-executor.js";
 import { createAdminSupabaseClient } from "./supabase/admin.js";
 import { createUserSupabaseClientFactory } from "./supabase/user.js";
@@ -62,7 +63,9 @@ async function main() {
   };
 
   const jobService = createJobService({ createUserClient, getAdminClient, pgmq });
-  const creditService = createCreditService({ getAdminClient });
+  const creditService = env.unlimitedCredits
+    ? createUnlimitedCreditService()
+    : createCreditService({ getAdminClient });
 
   // Base context — per-message fields (queue, msgId, renewVt) are added in processMessage
   const baseCtx = {

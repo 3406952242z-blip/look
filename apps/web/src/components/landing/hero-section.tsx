@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import { Sparkles, ChevronDown, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fadeUp, blurIn, scaleUp } from "@/components/landing/motion";
@@ -81,56 +81,166 @@ function MockupCursor() {
 // ---------------------------------------------------------------------------
 
 function HeroMockup() {
+  // Pointer parallax: normalized -0.5..0.5 -> spring-damped ±4-5deg tilt
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [4, -4]), {
+    stiffness: 70,
+    damping: 18,
+  });
+  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-5, 5]), {
+    stiffness: 70,
+    damping: 18,
+  });
+
   return (
-    <motion.div
-      variants={scaleUp}
-      initial="hidden"
-      animate="visible"
-      transition={{ delay: 1.2 }}
-      className="relative w-full max-w-5xl mx-auto mt-16 md:mt-24 will-change-transform"
-      style={{ animation: "landing-hero-float 6s ease-in-out infinite" }}
-    >
-      {/* Glow behind mockup */}
-      <div
-        className="absolute inset-0 -z-10 rounded-2xl blur-3xl opacity-20 dark:opacity-30"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 80%, oklch(0.90 0.17 115 / 0.4) 0%, transparent 70%)",
+      <motion.div
+        variants={scaleUp}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: 1.2 }}
+        className="relative w-full max-w-5xl mx-auto mt-16 md:mt-24 will-change-transform"
+        onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          pointerX.set((e.clientX - rect.left) / rect.width - 0.5);
+          pointerY.set((e.clientY - rect.top) / rect.height - 0.5);
         }}
-      />
+        onPointerLeave={() => {
+          pointerX.set(0);
+          pointerY.set(0);
+        }}
+      >
+        {/* Glow behind mockup */}
+        <div
+          className="absolute inset-0 -z-10 rounded-2xl blur-3xl opacity-20 dark:opacity-30"
+          style={{
+            background:
+              "radial-gradient(ellipse at 50% 80%, oklch(0.90 0.17 115 / 0.4) 0%, transparent 70%)",
+          }}
+        />
 
-      <div className="w-full rounded-2xl border border-border bg-card overflow-hidden shadow-2xl aspect-video ring-1 ring-white/10">
-        {/* Window chrome */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
-          <div className="flex items-center gap-1.5">
-            <span className="size-3 rounded-full bg-red-400/80" />
-            <span className="size-3 rounded-full bg-yellow-400/80" />
-            <span className="size-3 rounded-full bg-green-400/80" />
+        {/* Layered motion: CSS float (outer) + spring pointer-tilt (inner),
+            so the two transforms live on separate nodes and never fight. */}
+        <div
+          style={{
+            animation:
+              "landing-hero-float 8s cubic-bezier(0.45, 0, 0.55, 1) infinite",
+          }}
+        >
+          <motion.div
+            style={{
+              rotateX,
+              rotateY,
+              transformPerspective: 1400,
+            }}
+            className="w-full rounded-2xl border border-border bg-card overflow-hidden shadow-2xl aspect-video ring-1 ring-white/10"
+          >
+            {/* Window chrome */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
+              <div className="flex items-center gap-1.5">
+                <span className="size-3 rounded-full bg-red-400/80" />
+                <span className="size-3 rounded-full bg-yellow-400/80" />
+                <span className="size-3 rounded-full bg-green-400/80" />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium">
+                Look Canvas
+              </span>
+              <div className="w-14" />
+            </div>
+
+            {/* Canvas area -- hero image is LCP candidate, loaded eagerly */}
+            <div className="relative w-full h-full">
+              <MockupCursor />
+              <Image
+                src="/images/showcase/showcase-12.jpg"
+                alt="Look Canvas AI creative workspace"
+                width={1200}
+                height={675}
+                priority
+                unoptimized
+                className="w-full h-full object-cover"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1024px"
+              />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Satellite 1 — floating artwork card (left), phase-offset float */}
+        <motion.div
+          initial={{ opacity: 0, y: 30, scale: 0.92, rotate: -10 }}
+          animate={{ opacity: 1, y: 0, scale: 1, rotate: -5 }}
+          transition={{ delay: 1.8, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="hidden md:block absolute -left-4 lg:-left-16 top-[20%] z-20 w-36 lg:w-44"
+        >
+          <div
+            style={{
+              animation:
+                "landing-hero-float 7.2s cubic-bezier(0.45, 0, 0.55, 1) -1.6s infinite",
+            }}
+          >
+            <div className="rounded-xl border border-border bg-card p-1.5 shadow-2xl">
+              <Image
+                src="/images/showcase/showcase-dark-1.jpg"
+                alt="Look 生成的时尚视觉作品"
+                width={320}
+                height={400}
+                unoptimized
+                className="rounded-lg h-36 lg:h-44 w-full object-cover"
+              />
+              <div className="flex items-center gap-1.5 px-1 py-1.5">
+                <span className="size-1.5 rounded-full bg-accent" />
+                <span className="text-[10px] text-muted-foreground">
+                  Look · 视觉作品
+                </span>
+              </div>
+            </div>
           </div>
-          <span className="text-xs text-muted-foreground font-medium">
-            Loomic Canvas
-          </span>
-          <div className="w-14" />
-        </div>
+        </motion.div>
 
-        {/* Canvas area -- hero image is LCP candidate, loaded eagerly */}
-        <div className="relative w-full h-full">
-          <MockupCursor />
-          <Image
-            src="/images/showcase/showcase-12.jpg"
-            alt="Loomic Canvas AI creative workspace"
-            width={1200}
-            height={675}
-            priority
-            unoptimized
-            className="w-full h-full object-cover"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1024px"
-          />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
+        {/* Satellite 2 — live generation status card (right) */}
+        <motion.div
+          initial={{ opacity: 0, y: 34, scale: 0.92, rotate: 10 }}
+          animate={{ opacity: 1, y: 0, scale: 1, rotate: 4 }}
+          transition={{ delay: 2.05, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="hidden md:block absolute -right-3 lg:-right-14 bottom-[16%] z-20 w-52 lg:w-60"
+        >
+          <div
+            style={{
+              animation:
+                "landing-hero-float 6.6s cubic-bezier(0.45, 0, 0.55, 1) -3.1s infinite",
+            }}
+          >
+            <div className="rounded-xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur">
+              <div className="flex items-center gap-2">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-green-500" />
+                </span>
+                <span className="text-[11px] font-medium text-foreground">
+                  正在生成
+                </span>
+                <span className="ml-auto text-[10px] text-muted-foreground">
+                  GPT Image 2 · 86%
+                </span>
+              </div>
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full w-4/5 rounded-full"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, oklch(0.90 0.17 115) 0%, oklch(0.75 0.15 115) 100%)",
+                  }}
+                />
+              </div>
+              <p className="mt-2 truncate text-[11px] text-muted-foreground">
+                先锋金属质感时尚大片，暗调海景，电影光
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    );
+  }
 
 // ---------------------------------------------------------------------------
 // ScrollIndicator -- smooth sine wave
@@ -182,15 +292,15 @@ function AnimatedSubtitle({ show }: { show: boolean }) {
 
 export function HeroSection() {
   const { isComplete } = useTypewriter({
-    text: "让创意，自由生长",
+    text: "创造力的边界不止是星辰大海",
     speed: 60,
     delay: 200,
   });
   const [showSub, setShowSub] = useState(false);
 
   // Compute typewriter total duration: delay + text.length * speed
-  // 200 + 7 * 60 = 620ms -> subtitle at ~1020ms
-  const typewriterEnd = 200 + 7 * 60;
+  // 200 + 13 * 60 = 980ms -> subtitle at ~1380ms
+  const typewriterEnd = 200 + 13 * 60;
   const subtitleDelay = typewriterEnd + 400;
   const descDelay = (subtitleDelay + 200) / 1000;
   const ctaDelay = (subtitleDelay + 400) / 1000;
@@ -252,9 +362,14 @@ export function HeroSection() {
           initial="hidden"
           animate="visible"
           transition={{ delay: 0.1 }}
-          className="mt-6 text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tighter bg-gradient-to-r from-foreground via-foreground to-muted-foreground bg-clip-text text-transparent"
+          className="mt-6 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tighter bg-gradient-to-r from-foreground via-foreground to-muted-foreground bg-clip-text text-transparent"
         >
-          <TypewriterText text="让创意，自由生长" speed={60} delay={200} />
+          <span className="block">
+            <TypewriterText text="创造力的边界" speed={60} delay={200} />
+          </span>
+          <span className="block">
+            <TypewriterText text="不止是星辰大海" speed={60} delay={640} />
+          </span>
         </motion.h1>
 
         {/* English subtitle -- editorial style */}
@@ -268,7 +383,7 @@ export function HeroSection() {
           transition={{ delay: descDelay }}
           className="mt-6 text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
         >
-          从灵感到作品，Loomic 是你的 AI 设计伙伴。智能理解你的创意意图，生成专业级设计，让每一个想法都能成为现实。
+          从灵感到作品，Look 是你的 AI 设计伙伴。智能理解你的创意意图，生成专业级设计，让每一个想法都能成为现实。
         </motion.p>
 
         {/* CTA Buttons */}

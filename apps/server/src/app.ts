@@ -57,6 +57,10 @@ import {
   type TierGuard,
 } from "./features/credits/tier-guard.js";
 import {
+  createUnlimitedCreditService,
+  createUnlimitedTierGuard,
+} from "./features/credits/self-use.js";
+import {
   createJobService,
   type JobService,
 } from "./features/jobs/job-service.js";
@@ -76,6 +80,7 @@ import { registerCanvasRoutes } from "./http/canvases.js";
 import { registerChatRoutes } from "./http/chat.js";
 import { registerGenerateRoutes } from "./http/generate.js";
 import { registerHealthRoutes } from "./http/health.js";
+import { registerAuthRoutes } from "./http/auth.js";
 import { registerImageProxyRoute } from "./http/image-proxy.js";
 import { registerModelRoutes } from "./http/models.js";
 import { registerImageModelRoutes } from "./http/image-models.js";
@@ -84,6 +89,9 @@ import { registerProjectRoutes } from "./http/projects.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
 import { registerUploadRoutes } from "./http/uploads.js";
+import { registerSubjectsRoutes } from "./http/subjects.js";
+import { registerDeckRoutes } from "./http/decks.js";
+import { registerStoryboardRoutes } from "./http/storyboard.js";
 import { registerSkillRoutes } from "./http/skills.js";
 import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
 import { registerViewerRoutes } from "./http/viewer.js";
@@ -190,9 +198,15 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       ? createJobService({ createUserClient, getAdminClient, pgmq })
       : undefined);
   const creditService =
-    options.creditService ?? createCreditService({ getAdminClient });
+    options.creditService ??
+    (env.unlimitedCredits
+      ? createUnlimitedCreditService()
+      : createCreditService({ getAdminClient }));
   const tierGuard =
-    options.tierGuard ?? createTierGuard({ getAdminClient });
+    options.tierGuard ??
+    (env.unlimitedCredits
+      ? createUnlimitedTierGuard()
+      : createTierGuard({ getAdminClient }));
 
   // Payment service — only created when Lemon Squeezy is configured
   let paymentService: PaymentService | undefined = options.paymentService;
@@ -259,6 +273,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
 
   void registerHealthRoutes(app, env);
+  void registerAuthRoutes(app, env);
   void registerFontsRoutes(app, { env });
   void registerImageProxyRoute(app);
   void registerRunRoutes(app, agentRuns, {
@@ -299,6 +314,21 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     chatService,
   });
   void registerUploadRoutes(app, {
+    auth,
+    uploadService,
+    viewerService,
+  });
+  void registerSubjectsRoutes(app, {
+    auth,
+    uploadService,
+    viewerService,
+  });
+  void registerDeckRoutes(app, {
+    auth,
+    uploadService,
+    viewerService,
+  });
+  void registerStoryboardRoutes(app, {
     auth,
     uploadService,
     viewerService,

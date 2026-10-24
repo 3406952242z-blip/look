@@ -8,6 +8,7 @@ import type {
   HomeExampleSelection,
 } from "@/lib/home-example-seeds";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/i18n";
 
 type HomeExampleBrowserProps = {
   categories: HomeExampleCategory[];
@@ -131,6 +132,7 @@ export function HomeExampleBrowser({
   selectedExample,
   onExampleSelect,
 }: HomeExampleBrowserProps) {
+  const { t } = useLocale();
   const [internalSelection, setInternalSelection] =
     useState<HomeExampleSelection | null>(null);
   const currentSelection = selectedExample ?? internalSelection;
@@ -177,7 +179,7 @@ export function HomeExampleBrowser({
           return (
             <ExampleChip
               key={category.key}
-              label={category.label}
+              label={t(category.label)}
               active={active}
               accent={category.accent}
               disabled={disabled}
@@ -192,7 +194,7 @@ export function HomeExampleBrowser({
           {activeExamples.map((example) => (
             <ExamplePreviewCard
               key={`${activeCategory?.key ?? "active"}-${example.title}`}
-              title={example.title}
+              title={t(example.title)}
               previewImages={example.previewImages}
               selected={currentSelection?.prompt === example.prompt}
               onClick={() =>

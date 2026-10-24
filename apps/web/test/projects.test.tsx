@@ -11,6 +11,19 @@ vi.mock("next/navigation", () => ({
   useRouter: vi.fn(() => mockRouter),
 }));
 
+// The page loads data only when useAuth() exposes a session token.
+vi.mock("@/lib/auth-context", async (importOriginal) => {
+  const original = (await importOriginal()) as Record<string, unknown>;
+  return {
+    ...original,
+    useAuth: vi.fn(() => ({
+      session: { access_token: "token_test" },
+      user: { id: "u1" },
+      signOut: vi.fn(),
+    })),
+  };
+});
+
 const mockSignOut = vi.fn();
 const mockUser = { id: "u1", email: "test@test.com" };
 const mockSession = { access_token: "token_123" };
@@ -28,6 +41,7 @@ const mockFetch = vi.fn();
 globalThis.fetch = mockFetch;
 
 import ProjectsPage from "../src/app/(workspace)/projects/page";
+import { ToastProvider } from "../src/components/toast";
 
 const viewerResponse = {
   profile: { id: "u1", email: "test@test.com", displayName: "Test", avatarUrl: null },
@@ -59,9 +73,22 @@ const projectsResponse = {
  * Handles React 19 double-effect invocation in tests.
  */
 function mockSuccessfulLoad(projectsOverride?: unknown) {
-  mockFetch.mockImplementation((url: string) => {
+  mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     if (url.includes("/api/viewer")) {
       return Promise.resolve({ ok: true, status: 200, json: async () => viewerResponse });
+    }
+    if (url.includes("/api/projects") && init?.method === "POST") {
+      return Promise.resolve({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          project: {
+            id: "p9", name: "Untitled", slug: "untitled", description: null,
+            workspace, primaryCanvas: { id: "c9", name: "Main Canvas", isPrimary: true },
+            createdAt: "2026-03-24T00:00:00Z", updatedAt: "2026-03-24T00:00:00Z",
+          },
+        }),
+      });
     }
     if (url.includes("/api/projects")) {
       return Promise.resolve({
@@ -86,9 +113,13 @@ describe("Projects page", () => {
 
   it("renders sidebar with workspace name and project list", async () => {
     mockSuccessfulLoad();
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
 
-    expect(await screen.findByText("My Workspace")).toBeInTheDocument();
+    expect(await screen.findByText("项目")).toBeInTheDocument();
     // Project names appear in both sidebar (recent) and project list
     const brandItems = await screen.findAllByText("Brand System");
     expect(brandItems.length).toBeGreaterThanOrEqual(1);
@@ -98,18 +129,35 @@ describe("Projects page", () => {
 
   it("shows empty state when no projects", async () => {
     mockSuccessfulLoad({ projects: [] });
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
 
-    expect(await screen.findByText(/no projects yet/i)).toBeInTheDocument();
+    expect(await screen.findByText("项目")).toBeInTheDocument();
+    expect(screen.queryByText("Brand System")).toBeNull();
   });
 
-  it("opens create dialog on + New Project click", async () => {
+  it("creates a project on + New Project click and routes to its canvas", async () => {
     mockSuccessfulLoad();
-    render(<ProjectsPage />);
+    vi.spyOn(window, "open").mockReturnValue(null);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
 
-    const button = await screen.findByRole("button", { name: /new project/i });
+    const button = await screen.findByRole("button", { name: /新建项目/i });
     await userEvent.click(button);
-    expect(await screen.findByLabelText(/name/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/projects"),
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(mockPush).toHaveBeenCalledWith("/canvas?id=c9");
+    });
   });
 
   it("calls signOut and redirects on 401 from fetchViewer", async () => {
@@ -123,7 +171,11 @@ describe("Projects page", () => {
       return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
     });
 
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalled();
       expect(mockReplace).toHaveBeenCalledWith("/login");
@@ -141,7 +193,11 @@ describe("Projects page", () => {
       return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
     });
 
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
     expect(await screen.findByText(/failed to load/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalled();
@@ -161,7 +217,11 @@ describe("Projects page", () => {
       return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
     });
 
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalled();
       expect(mockReplace).toHaveBeenCalledWith("/login");
@@ -170,13 +230,13 @@ describe("Projects page", () => {
 
   it("shows inline error on 409 project_slug_taken during create", async () => {
     mockSuccessfulLoad();
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
 
-    const newBtn = await screen.findByRole("button", { name: /new project/i });
-    await userEvent.click(newBtn);
-
-    const nameInput = await screen.findByLabelText(/name/i);
-    await userEvent.type(nameInput, "Duplicate");
+    const newBtn = await screen.findByRole("button", { name: /新建项目/i });
 
     // Override fetch for the create call
     mockFetch.mockImplementation((url: string, init?: RequestInit) => {
@@ -196,20 +256,19 @@ describe("Projects page", () => {
       return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
     });
 
-    const submitBtn = screen.getByRole("button", { name: /create/i });
-    await userEvent.click(submitBtn);
-    expect(await screen.findByText(/already exists/i)).toBeInTheDocument();
+    await userEvent.click(newBtn);
+    expect(await screen.findByText("项目创建失败")).toBeInTheDocument();
   });
 
   it("shows inline error on 500 project_create_failed during create", async () => {
     mockSuccessfulLoad();
-    render(<ProjectsPage />);
+    render(
+      <ToastProvider>
+        <ProjectsPage />
+      </ToastProvider>,
+    );
 
-    const newBtn = await screen.findByRole("button", { name: /new project/i });
-    await userEvent.click(newBtn);
-
-    const nameInput = await screen.findByLabelText(/name/i);
-    await userEvent.type(nameInput, "Failing");
+    const newBtn = await screen.findByRole("button", { name: /新建项目/i });
 
     // Override fetch for the create call
     mockFetch.mockImplementation((url: string, init?: RequestInit) => {
@@ -228,8 +287,7 @@ describe("Projects page", () => {
       return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
     });
 
-    const submitBtn = screen.getByRole("button", { name: /create/i });
-    await userEvent.click(submitBtn);
-    expect(await screen.findByText(/failed to create/i)).toBeInTheDocument();
+    await userEvent.click(newBtn);
+    expect(await screen.findByText("项目创建失败")).toBeInTheDocument();
   });
 });

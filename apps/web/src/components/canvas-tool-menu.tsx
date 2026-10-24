@@ -5,11 +5,15 @@ import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
   Circle,
+  Clapperboard,
   Hand,
   ImageUp,
+  Layers,
+  LayoutGrid,
   Minus,
   MousePointer2,
   Pencil,
+  Presentation,
   Sparkles,
   Square,
   Type,
@@ -29,7 +33,92 @@ import {
   type VideoGeneratorData,
 } from "../lib/canvas-video-generator";
 import { isVideoUrl } from "../lib/canvas-elements";
+import { createSubject } from "../lib/server-api";
 import { ImageGeneratorPanel } from "./canvas/image-generator-panel";
+import { ImageEditModal } from "./canvas/image-edit-modal";
+import { SubjectLibraryDialog } from "./canvas/subject-library-dialog";
+import { BatchGenerateDialog } from "./canvas/batch-generate-dialog";
+import { PitchDeckDialog } from "./canvas/pitch-deck-dialog";
+import { StoryboardDialog } from "./canvas/storyboard-dialog";
+
+/** Floating trigger shown under a selected image element: AI 编辑 + 存为主体. */
+function ImageEditTrigger({
+  bounds,
+  canvasScrollZoom,
+  accessToken,
+  excalidrawApi,
+  sourceId,
+  onEdit,
+}: {
+  bounds: { x: number; y: number; width: number; height: number };
+  canvasScrollZoom: { scrollX: number; scrollY: number; zoom: number };
+  accessToken: string;
+  excalidrawApi: any;
+  sourceId: string;
+  onEdit: () => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const screenX = (bounds.x + canvasScrollZoom.scrollX) * canvasScrollZoom.zoom;
+  const screenY =
+    (bounds.y + bounds.height + canvasScrollZoom.scrollY) *
+      canvasScrollZoom.zoom +
+    8;
+
+  const handleSaveSubject = async () => {
+    if (saving || saved) return;
+    const el = excalidrawApi
+      ?.getSceneElements?.()
+      .find((e: any) => e.id === sourceId);
+    const files = excalidrawApi?.getFiles?.() ?? {};
+    const dataURL: string | undefined = el?.fileId ? files[el.fileId]?.dataURL : undefined;
+    if (!dataURL) return;
+    setSaving(true);
+    try {
+      const title: string = el?.customData?.title ?? "";
+      await createSubject(accessToken, {
+        name: title ? title.slice(0, 60) : `主体-${new Date().toLocaleTimeString()}`,
+        category: "other",
+        imageDataUrl: dataURL,
+      });
+      setSaved(true);
+    } catch (e) {
+      console.error("[save-subject] failed:", e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return createPortal(
+    <div
+      style={{ left: screenX, top: screenY, zIndex: 100 }}
+      className="fixed flex items-center gap-1"
+    >
+      <button
+        type="button"
+        onClick={onEdit}
+        className="flex items-center gap-1.5 rounded-full border-[0.5px] border-accent bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-card backdrop-blur-lg hover:bg-accent/10"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7.314 1.451a5.527 5.527 0 0 0 5.519 5.242v.614a5.527 5.527 0 0 0-5.519 5.242l-.007.284h-.614l-.007-.284a5.527 5.527 0 0 0-5.519-5.242v-.614a5.527 5.527 0 0 0 5.519-5.242l.007-.284h.614zm4.31 8.125c.042.835.733 1.5 1.58 1.5v.176c-.847 0-1.538.664-1.58 1.5l-.002.081h-.176l-.002-.081a1.58 1.58 0 0 0-1.579-1.5v-.176c.846 0 1.537-.665 1.58-1.5l.001-.08h.176zM7 4.204A6.6 6.6 0 0 1 4.205 7 6.6 6.6 0 0 1 7 9.795 6.6 6.6 0 0 1 9.794 7 6.6 6.6 0 0 1 7 4.204" />
+        </svg>
+        AI 编辑
+      </button>
+      <button
+        type="button"
+        onClick={() => void handleSaveSubject()}
+        disabled={saving || saved}
+        className="flex items-center gap-1.5 rounded-full border-[0.5px] border-border bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-card backdrop-blur-lg hover:bg-muted disabled:opacity-60"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M16 2H8C6.34 2 5 3.34 5 5v14c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3zm-2 14h-4v-2h4v2zm0-4h-4V8h4v4z" />
+        </svg>
+        {saving ? "保存中…" : saved ? "已存主体" : "存为主体"}
+      </button>
+    </div>,
+    document.body,
+  );
+}
 import { VideoGeneratorPanel } from "./canvas/video-generator-panel";
 import { VideoPlayerPanel } from "./canvas/video-player-panel";
 
@@ -181,6 +270,22 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
     x: number; y: number; width: number; height: number;
   } | null>(null);
 
+  // Image edit (圈选重绘 / 扩图) state
+  const [activeEditImageId, setActiveEditImageId] = useState<string | null>(null);
+  const [editImageBounds, setEditImageBounds] = useState<{
+    x: number; y: number; width: number; height: number;
+  } | null>(null);
+  const [editTarget, setEditTarget] = useState<{
+    id: string; fileId: string; x: number; y: number; width: number; height: number;
+  } | null>(null);
+
+  // P1 dialogs
+  const [showSubjectLibrary, setShowSubjectLibrary] = useState(false);
+
+  const [showBatchDialog, setShowBatchDialog] = useState(false);
+  const [showDeckDialog, setShowDeckDialog] = useState(false);
+  const [showStoryboardDialog, setShowStoryboardDialog] = useState(false);
+
   const [canvasScrollZoom, setCanvasScrollZoom] = useState({
     scrollX: 0,
     scrollY: 0,
@@ -206,6 +311,13 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
   activeVideoGenIdRef.current = activeVideoGenId;
   const activeVideoPlayerIdRef = useRef(activeVideoPlayerId);
   activeVideoPlayerIdRef.current = activeVideoPlayerId;
+  const activeEditImageIdRef = useRef(activeEditImageId);
+  activeEditImageIdRef.current = activeEditImageId;
+
+  const closeEditPanel = useCallback(() => {
+    setActiveEditImageId(null);
+    setEditImageBounds(null);
+  }, []);
 
   // Track previous generating element IDs to avoid re-renders when nothing changed
   const prevGeneratingKeyRef = useRef("");
@@ -221,6 +333,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
     setActiveVideoPlayerId(null);
     setVideoPlayerData(null);
     setVideoPlayerBounds(null);
+    setActiveEditImageId(null);
+    setEditImageBounds(null);
   }, []);
 
   // Subscribe to Excalidraw changes.
@@ -255,6 +369,9 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
 
         if (selectedElements.length === 1) {
           const sel = selectedElements[0];
+          if (activeEditImageIdRef.current && sel.type !== "image") {
+            closeEditPanel();
+          }
 
           if (isImageGeneratorElement(sel)) {
             // Only update if the selected generator changed
@@ -286,6 +403,7 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
             sel.type === "embeddable" &&
             (isVideoUrl(sel.link as string) || sel.customData?.isVideo === true)
           ) {
+            if (activeEditImageIdRef.current) closeEditPanel();
             if (activeVideoPlayerIdRef.current !== sel.id) {
               const videoLink = sel.link as string;
               setActiveVideoPlayerId(sel.id as string);
@@ -306,11 +424,26 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
               x: sel.x as number, y: sel.y as number,
               width: sel.width as number, height: sel.height as number,
             });
+          } else if (sel.type === "image" && (sel.fileId as string)) {
+            // P0: selected a real image element -- offer 圈选重绘 / 扩图
+            if (activeEditImageIdRef.current !== sel.id) {
+              setActiveEditImageId(sel.id as string);
+              if (currentId) { setActiveGeneratorId(null); setGeneratorData(null); setGeneratorBounds(null); }
+              if (currentVideoId) { setActiveVideoGenId(null); setVideoGenData(null); setVideoGenBounds(null); }
+              if (activeVideoPlayerIdRef.current) { setActiveVideoPlayerId(null); setVideoPlayerData(null); setVideoPlayerBounds(null); }
+            }
+            setEditImageBounds({
+              x: sel.x as number,
+              y: sel.y as number,
+              width: sel.width as number,
+              height: sel.height as number,
+            });
           } else {
             // Neither generator nor video player -- close all if any was open
             if (currentId || currentVideoId || activeVideoPlayerIdRef.current) {
               closeAllPanels();
             }
+            if (activeEditImageIdRef.current) closeEditPanel();
           }
         } else {
           // Zero or multiple selected -- close all panels if any was open
@@ -328,10 +461,17 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
             el.customData?.status === "generating",
         );
 
-        // Quick identity check: IDs + positions as a serialized key
-        const genKey = generatingRaw.map((el: any) =>
-          `${el.id}:${el.x}:${el.y}:${el.width}:${el.height}`
-        ).join("|");
+        // Identity check: IDs + scene positions + viewport state. Scroll and
+        // zoom MUST be part of the key, otherwise panning/zooming keeps the
+        // fixed-position overlays at stale screen coordinates (they detach
+        // from their placeholder elements).
+        const genKey =
+          generatingRaw
+            .map(
+              (el: any) =>
+                `${el.id}:${el.x}:${el.y}:${el.width}:${el.height}`
+            )
+            .join("|") + `@${scrollX}:${scrollY}:${zoom}`;
 
         if (genKey !== prevGeneratingKeyRef.current) {
           prevGeneratingKeyRef.current = genKey;
@@ -380,6 +520,28 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
     }
   }, [excalidrawApi]);
 
+  // TapNow-style empty-canvas chips dispatch quick actions; the empty hint
+  // lives in a sibling component, so it talks to us through a window event.
+  useEffect(() => {
+    function onQuickAction(e: Event) {
+      const action = (e as CustomEvent<string>).detail;
+      if (action === "image") {
+        handleCreateImageGenerator();
+      } else if (action === "batch") {
+        setShowBatchDialog(true);
+      } else if (action === "subjects") {
+        setShowSubjectLibrary(true);
+      } else if (action === "storyboard") {
+        setShowStoryboardDialog(true);
+      } else if (action === "deck") {
+        setShowDeckDialog(true);
+      }
+    }
+    window.addEventListener("loomic:quick-action", onQuickAction);
+    return () =>
+      window.removeEventListener("loomic:quick-action", onQuickAction);
+  }, [handleCreateImageGenerator]);
+
   const handleCloseGenerator = useCallback(() => {
     setActiveGeneratorId(null);
     setGeneratorData(null);
@@ -424,10 +586,11 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
   return (
     <>
       <div
-        className="absolute bottom-5 z-30 flex items-center gap-0.5 rounded-xl p-1 bg-card/75 backdrop-blur-lg border border-border shadow-card transition-[left,transform] duration-200"
+        className="absolute z-30 flex flex-col items-center gap-0.5 rounded-2xl p-1 bg-card/75 backdrop-blur-lg border border-border shadow-card transition-[left,transform] duration-200 max-h-[calc(100vh-200px)] overflow-y-auto [&::-webkit-scrollbar]:hidden"
         style={{
-          left: leftPanelOpen ? "calc(140px + 50%)" : "50%",
-          transform: "translateX(-50%)",
+          left: leftPanelOpen ? "152px" : "12px",
+          top: "50%",
+          transform: "translateY(-50%)",
         }}
       >
         {/* Standard Excalidraw tools */}
@@ -436,7 +599,7 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
             return (
               <div
                 key={`sep-${i}`}
-                className="mx-0.5 h-6 w-px bg-border"
+                className="my-1 h-px w-7 rounded-full bg-foreground/25"
               />
             );
           }
@@ -466,7 +629,7 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         })}
 
         {/* Separator before AI tools */}
-        <div className="mx-0.5 h-6 w-px bg-border" />
+        <div className="my-1 h-px w-7 rounded-full bg-foreground/25" />
 
         {/* AI Image -- creates a placeholder on canvas */}
         <button
@@ -496,6 +659,52 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
           }`}
         >
           <Video className="size-[16px]" />
+        </button>
+
+        <div className="my-1 h-px w-7 rounded-full bg-foreground/25" />
+
+        {/* P1: Subject library */}
+        <button
+          type="button"
+          title="主体库"
+          aria-label="主体库"
+          onClick={() => setShowSubjectLibrary(true)}
+          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
+        >
+          <Layers className="size-[16px]" />
+        </button>
+
+        {/* P1: Batch generate (整套出图) */}
+        <button
+          type="button"
+          title="整套出图"
+          aria-label="整套出图"
+          onClick={() => setShowBatchDialog(true)}
+          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
+        >
+          <LayoutGrid className="size-[16px]" />
+        </button>
+
+        {/* P2: Pitch Deck */}
+        <button
+          type="button"
+          title="演示稿（Pitch Deck）"
+          aria-label="演示稿"
+          onClick={() => setShowDeckDialog(true)}
+          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
+        >
+          <Presentation className="size-[16px]" />
+        </button>
+
+        {/* P2: Dynamic storyboard */}
+        <button
+          type="button"
+          title="动态分镜"
+          aria-label="动态分镜"
+          onClick={() => setShowStoryboardDialog(true)}
+          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
+        >
+          <Clapperboard className="size-[16px]" />
         </button>
       </div>
 
@@ -536,6 +745,78 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
           {...(videoPlayerData.title != null ? { title: videoPlayerData.title } : {})}
           canvasScrollZoom={canvasScrollZoom}
           onClose={handleCloseVideoPlayer}
+        />
+      )}
+
+      {/* Image edit trigger (圈选重绘 / 扩图 / 存为主体) -- floats below a selected image */}
+      {activeEditImageId && editImageBounds && !editTarget && (
+        <ImageEditTrigger
+          bounds={editImageBounds}
+          canvasScrollZoom={canvasScrollZoom}
+          accessToken={accessToken}
+          excalidrawApi={excalidrawApi}
+          sourceId={activeEditImageId}
+          onEdit={() => {
+            const el = excalidrawApi
+              ?.getSceneElements?.()
+              .find((e: any) => e.id === activeEditImageId);
+            if (el && (el as any).fileId) {
+              setEditTarget({
+                id: el.id as string,
+                fileId: (el as any).fileId as string,
+                x: el.x as number,
+                y: el.y as number,
+                width: el.width as number,
+                height: el.height as number,
+              });
+            }
+          }}
+        />
+      )}
+
+      {/* Image edit modal (圈选重绘 / 扩图) */}
+      {editTarget && excalidrawApi && (
+        <ImageEditModal
+          sourceElement={editTarget}
+          excalidrawApi={excalidrawApi}
+          accessToken={accessToken}
+          onClose={() => setEditTarget(null)}
+        />
+      )}
+
+      {/* P1: Subject library dialog */}
+      {showSubjectLibrary && excalidrawApi && (
+        <SubjectLibraryDialog
+          accessToken={accessToken}
+          excalidrawApi={excalidrawApi}
+          onClose={() => setShowSubjectLibrary(false)}
+        />
+      )}
+
+      {/* P2: Storyboard dialog */}
+      {showStoryboardDialog && excalidrawApi && (
+        <StoryboardDialog
+          accessToken={accessToken}
+          excalidrawApi={excalidrawApi}
+          onClose={() => setShowStoryboardDialog(false)}
+        />
+      )}
+
+      {/* P2: Pitch Deck dialog */}
+      {showDeckDialog && excalidrawApi && (
+        <PitchDeckDialog
+          accessToken={accessToken}
+          excalidrawApi={excalidrawApi}
+          onClose={() => setShowDeckDialog(false)}
+        />
+      )}
+
+      {/* P1: Batch generate dialog */}
+      {showBatchDialog && excalidrawApi && (
+        <BatchGenerateDialog
+          accessToken={accessToken}
+          excalidrawApi={excalidrawApi}
+          onClose={() => setShowBatchDialog(false)}
         />
       )}
 

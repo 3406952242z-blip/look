@@ -211,5 +211,7 @@ export type AssetSignedUrlResponse = z.infer<typeof assetSignedUrlResponseSchema
 export const projectUpdateRequestSchema = z.object({
   brand_kit_id: z.string().uuid().nullable().optional(),
   name: z.string().min(1).max(100).optional(),
+  /** P1 项目风格文件：色调/字体倾向/参考图描述等，Agent 生成时自动遵守 */
+  style_prompt: z.string().max(4000).nullable().optional(),
 });
 export type ProjectUpdateRequest = z.infer<typeof projectUpdateRequestSchema>;

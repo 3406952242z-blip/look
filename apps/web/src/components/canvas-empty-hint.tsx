@@ -81,10 +81,41 @@ export function CanvasEmptyHint({
   if (hasElements) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-      <p className="text-base text-muted-foreground/50">
-        {"输入你的想法开始创作"}
-      </p>
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3">
+      {/* TapNow-style hint pill */}
+      <div className="flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm font-medium text-foreground/80 shadow-card backdrop-blur-lg">
+        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+          <path d="M15 14l4.5-4.5M9 19l-4 2 2-4L16.5 6.5a2.12 2.12 0 0 1 3 3L11 19z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        输入想法开始创作，或从下面选一个方向
+      </div>
+      {/* Quick-action chips → dispatched to the tool menu */}
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+        {(
+          [
+            { action: "image", label: "文生图" },
+            { action: "batch", label: "整套出图" },
+            { action: "subjects", label: "主体库" },
+            { action: "storyboard", label: "动态分镜" },
+            { action: "deck", label: "演示稿" },
+          ] as const
+        ).map((chip) => (
+          <button
+            key={chip.action}
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("loomic:quick-action", {
+                  detail: chip.action,
+                }),
+              )
+            }
+            className="rounded-lg border border-border bg-card/80 px-3.5 py-1.5 text-[13px] font-medium text-foreground/90 shadow-card backdrop-blur-lg transition-colors hover:bg-muted hover:border-foreground/25 cursor-pointer"
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

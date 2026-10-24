@@ -274,6 +274,30 @@ export async function fetchModels(): Promise<ModelListResponse> {
   return (await response.json()) as ModelListResponse;
 }
 
+// --- Provider status (P0 设置页可视化) ---
+
+export type ProviderStatus = {
+  id: string;
+  name: string;
+  role: string;
+  configured: boolean;
+  baseUrl: string | null;
+  keyHint: string | null;
+  modelCount: number;
+  envVars: string;
+  reserved: boolean;
+};
+
+export async function fetchProviderStatus(): Promise<{
+  providers: ProviderStatus[];
+}> {
+  const response = await fetch(`${getServerBaseUrl()}/api/providers/status`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch provider status: ${response.status}`);
+  }
+  return (await response.json()) as { providers: ProviderStatus[] };
+}
+
 // --- Chat Session API ---
 
 export function fetchSessions(
@@ -507,6 +531,136 @@ export async function generateImageDirect(
   );
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as GenerateImageResponse;
+}
+
+export type EditImageResponse = GenerateImageResponse;
+
+/**
+ * Circle-select inpaint / outpaint. `image` and `mask` are data URLs; the
+ * mask's TRANSPARENT pixels mark the area to regenerate (client pads the
+ * image for outpainting). Returns the uploaded result — caller places it
+ * on the canvas.
+ */
+export async function editImageDirect(
+  accessToken: string,
+  input: {
+    prompt: string;
+    image: string;
+    mask?: string;
+    model?: string;
+    quality?: string;
+  },
+): Promise<EditImageResponse> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/agent/edit-image`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as EditImageResponse;
+}
+
+// --- Subject library (P1 主体库) ---
+
+export type SubjectAsset = {
+  id: string;
+  name: string;
+  category: string;
+  asset_id: string;
+  created_at: string;
+  url: string | null;
+};
+
+export async function listSubjects(
+  accessToken: string,
+): Promise<{ subjects: SubjectAsset[] }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/subjects`, {
+    headers: authHeaders(accessToken),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { subjects: SubjectAsset[] };
+}
+
+export async function createSubject(
+  accessToken: string,
+  input: { name: string; category?: string; imageDataUrl: string },
+): Promise<{ subject: SubjectAsset }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/subjects`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { subject: SubjectAsset };
+}
+
+export type StoryboardShotRow = {
+  shot: number;
+  visual: string;
+  dialogue: string;
+  duration: number;
+  imageUrl?: string;
+};
+
+export type StoryboardStatus = {
+  id: string;
+  status: "running" | "done" | "error";
+  phase: string;
+  shots: StoryboardShotRow[];
+  videoUrl?: string;
+  error?: string;
+};
+
+export async function startStoryboard(
+  accessToken: string,
+  script: string,
+): Promise<{ jobId: string }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/storyboard/preview`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify({ script }),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { jobId: string };
+}
+
+export async function getStoryboard(
+  accessToken: string,
+  jobId: string,
+): Promise<StoryboardStatus> {
+  const response = await fetch(`${getServerBaseUrl()}/api/storyboard/${jobId}`, {
+    headers: authHeaders(accessToken),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as StoryboardStatus;
+}
+
+export async function createDeck(
+  accessToken: string,
+  input: { name: string; html: string },
+): Promise<{ url: string; assetId: string }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/decks`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { url: string; assetId: string };
+}
+
+export async function deleteSubject(
+  accessToken: string,
+  id: string,
+): Promise<{ ok: boolean }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/subjects/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { ok: boolean };
 }
 
 export type GenerateVideoResponse = {
@@ -761,4 +915,46 @@ export async function importSkillFromUrl(
   });
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as SkillDetailResponse;
+}
+
+// ---------------------------------------------------------------------------
+// BYO API config — per-user provider credentials (own endpoint + key + model)
+// ---------------------------------------------------------------------------
+
+export type UserApiConfig = {
+  imageBaseUrl: string;
+  imageModel: string;
+  imageConfigured: boolean;
+  agentBaseUrl: string;
+  agentModel: string;
+};
+
+export async function fetchUserApiConfig(
+  accessToken: string,
+): Promise<UserApiConfig> {
+  const response = await fetch(`${getServerBaseUrl()}/api/user-api-config`, {
+    headers: authJsonHeaders(accessToken),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as UserApiConfig;
+}
+
+export async function saveUserApiConfig(
+  accessToken: string,
+  body: {
+    imageBaseUrl?: string;
+    imageApiKey?: string;
+    imageModel?: string;
+    agentBaseUrl?: string;
+    agentApiKey?: string;
+    agentModel?: string;
+  },
+): Promise<{ ok: boolean }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/user-api-config`, {
+    method: "PUT",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { ok: boolean };
 }

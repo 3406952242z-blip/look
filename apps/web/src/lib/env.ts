@@ -3,8 +3,11 @@ const defaultServerBaseUrl = "http://localhost:3001";
 export function getServerBaseUrl() {
   // Must access process.env.NEXT_PUBLIC_* directly — webpack DefinePlugin
   // only replaces direct references, not indirect access via a variable.
-  const configuredUrl = process.env.NEXT_PUBLIC_SERVER_BASE_URL?.trim();
-  return configuredUrl || defaultServerBaseUrl;
+  const raw = process.env.NEXT_PUBLIC_SERVER_BASE_URL;
+  // Explicitly set to empty = same-origin mode (dev gateway / tunnel /
+  // LAN access all work because requests hit whatever host serves the page).
+  if (raw !== undefined && raw.trim() === "") return "";
+  return raw?.trim() || defaultServerBaseUrl;
 }
 
 export type WebEnv = {

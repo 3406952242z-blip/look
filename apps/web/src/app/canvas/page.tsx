@@ -18,10 +18,12 @@ import { EditableProjectName } from "../../components/editable-project-name";
 import { insertImageOnCanvas, insertVideoOnCanvas } from "../../lib/canvas-elements";
 import { fetchCanvas, fetchProject, ApiAuthError } from "../../lib/server-api";
 import { BrandKitSelector } from "../../components/brand-kit-selector";
+import { ProjectStyleButton } from "../../components/project-style-button";
 import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
 import { CanvasFilesPanel } from "../../components/canvas-files-panel";
 import { CanvasLayersPanel } from "../../components/canvas-layers-panel";
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
+import { ThemeToggle } from "../../components/theme-toggle";
 
 function CanvasPageContent() {
   const searchParams = useSearchParams();
@@ -87,7 +89,15 @@ function CanvasPageContent() {
   const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
     const api = excalidrawApiRef.current;
     if (!api) return;
-    insertImageOnCanvas(api, artifact).catch((err) => {
+    // Provenance: whatever is selected on the canvas is treated as the
+    // source of this generated image (TapNow-style lineage links).
+    let sourceIds: string[] = [];
+    try {
+      sourceIds = (api.getSelection?.() ?? []).map((el: any) => el.id as string);
+    } catch {
+      /* selection may be unavailable mid-teardown */
+    }
+    insertImageOnCanvas(api, artifact, sourceIds).catch((err) => {
       console.warn("Failed to insert image on canvas:", err);
     });
   }, []);
@@ -265,11 +275,16 @@ function CanvasPageContent() {
           currentBrandKitId={brandKitId}
           onBrandKitChange={(kitId) => setBrandKitId(kitId)}
         />
+        <ProjectStyleButton
+          accessToken={accessToken}
+          projectId={canvasData.projectId}
+        />
       </div>
       {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
       <div className="flex-1 relative min-w-0 overflow-hidden">
         {/* Credits button — canvas area top-right, NOT chatbar */}
-        <div className="absolute top-3 right-3 z-20">
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+          <ThemeToggle />
           <CreditHeaderButton />
         </div>
         <CanvasEditor

@@ -12,9 +12,11 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 import { useSubscription } from "@/hooks/use-subscription";
+import { useLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
 export function BillingSection() {
+  const { t } = useLocale();
   const { subscription, loading, error, cancel } = useSubscription();
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -44,10 +46,17 @@ export function BillingSection() {
     );
   }
 
+  // Self-hosted unlimited-credits deployment: there is no subscription
+  // service behind this page — show a friendly note instead of an error.
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
-        Failed to load subscription info. Please try again later.
+      <div className="rounded-lg border bg-card p-6 text-sm">
+        <p className="font-medium text-foreground">
+          {t("自用版：积分无限，无需订阅。")}
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          {t("当前部署已关闭付费与订阅，所有模型可直接使用。")}
+        </p>
       </div>
     );
   }

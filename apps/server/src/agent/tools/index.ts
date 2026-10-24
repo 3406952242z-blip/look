@@ -3,6 +3,8 @@ import type { BackendFactory, BackendProtocol } from "deepagents";
 
 import type { ConnectionManager } from "../../ws/connection-manager.js";
 import { createBrandKitTool } from "./brand-kit.js";
+import { createBrandKitCreateTool } from "./create-brand-kit.js";
+import { createVideoFramesTool } from "./video-frames.js";
 import { createInspectCanvasTool } from "./inspect-canvas.js";
 import { createManipulateCanvasTool } from "./manipulate-canvas.js";
 import {
@@ -17,6 +19,7 @@ import {
   type SubmitVideoJobFn,
 } from "./video-generate.js";
 import { createPersistSandboxFileTool } from "./persist-sandbox-file.js";
+import { createReadLocalFolderTool } from "./read-local-folder.js";
 
 export { createImageGenerateTool } from "./image-generate.js";
 export { createVideoGenerateTool } from "./video-generate.js";
@@ -65,6 +68,18 @@ export function createMainAgentTools(
 ) {
   const tools: StructuredTool[] = [
     createProjectSearchTool(backend),
+    // Always available: the agent can create brand kits on request
+    createBrandKitCreateTool({ createUserClient: deps.createUserClient }),
+    // TapNow-style reference-video keyframe extraction (ffmpeg, no extra key)
+    createVideoFramesTool({
+      createUserClient: deps.createUserClient,
+      ...(deps.connectionManager
+        ? {
+            pushToCanvas: (canvasId: string, message: unknown) =>
+              (deps.connectionManager as any).pushToCanvas(canvasId, message),
+          }
+        : {}),
+    }),
     createInspectCanvasTool(deps),
     createManipulateCanvasTool(deps),
     createImageGenerateTool({
@@ -78,6 +93,8 @@ export function createMainAgentTools(
       createUserClient: deps.createUserClient,
       ...(deps.sandboxDir ? { sandboxDir: deps.sandboxDir } : {}),
     }),
+    // P2 资料驱动策划：读取本机允许目录内的资料文档
+    createReadLocalFolderTool(backend, deps),
     // execute 工具由 deepagents FilesystemMiddleware 自动注入，
     // 因为 CompositeBackend 的 default backend 是 LocalShellBackend。
     // 不需要在这里手动注册。

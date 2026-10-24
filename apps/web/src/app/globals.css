@@ -483,6 +483,18 @@
 }
 
 /* Dark mode overrides for hero glow blobs */
+/* TapNow-style subtle dot grid over the canvas (pointer-transparent) */
+.loomic-dotgrid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(currentColor 1px, transparent 1.2px);
+    background-size: 26px 26px;
+    opacity: 0.08;
+    z-index: 1;
+}
+
 .dark .landing-hero-glow-1 { opacity: 0.15 !important; }
 .dark .landing-hero-glow-2 { opacity: 0.12 !important; }
 

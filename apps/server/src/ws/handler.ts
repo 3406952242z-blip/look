@@ -20,6 +20,7 @@ import type { ConnectionManager } from "./connection-manager.js";
 import type { CanvasEventBuffer } from "./event-buffer.js";
 import type { ChatService } from "../features/chat/chat-service.js";
 import type { ContentBlock, ToolBlock } from "@loomic/shared";
+import { isKnownAgentModel } from "../http/models.js";
 import { createPipelineLogger } from "./logger.js";
 
 type RegisterWsOptions = {
@@ -268,8 +269,20 @@ async function handleRunCommand(
       }
     })(),
   ]);
-  // Client-provided model takes priority over workspace default
-  const resolvedModel = payload.model ?? model;
+  // Client-provided model takes priority over workspace default — but only
+  // when this deployment actually serves it. Stale browser pins (delisted or
+  // typo'd ids) fall back to the workspace default instead of failing runs.
+  let resolvedModel = model;
+  if (payload.model) {
+    if (isKnownAgentModel(payload.model)) {
+      resolvedModel = payload.model;
+    } else {
+      log.warn("model_override_unknown", {
+        model: payload.model,
+        fallback: model ?? null,
+      });
+    }
+  }
   log.lap("resolve", { threadId: !!threadId, model: resolvedModel });
 
   const response = agentRuns.createRun(payload, {

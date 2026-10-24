@@ -5,6 +5,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TierLimitToastProvider } from "../src/components/credits/tier-limit-toast";
+import { ToastProvider } from "../src/components/toast";
 import type { WebSocketHandle } from "../src/hooks/use-websocket";
 import { ChatSidebar } from "../src/components/chat-sidebar";
 
@@ -24,7 +26,27 @@ const {
   updateSessionTitleMock: vi.fn(),
 }));
 
+// jsdom lacks matchMedia; framer-motion and responsive components require it.
+if (typeof window !== "undefined" && !window.matchMedia) {
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 vi.mock("../src/lib/server-api", () => ({
+  fetchModels: vi.fn(async () => ({ models: [], agentModels: [] })),
+  fetchImageModels: vi.fn(async () => ({ models: [] })),
+  fetchWorkspaceSkills: vi.fn(async () => ({ skills: [] })),
   createSession: createSessionMock,
   deleteSession: deleteSessionMock,
   fetchMessages: fetchMessagesMock,
@@ -36,6 +58,7 @@ vi.mock("../src/lib/server-api", () => ({
 function createMockWs(): WebSocketHandle {
   return {
     connected: true,
+    resumeCanvas: vi.fn(),
     startRun: vi.fn((payload, onAck) => {
       // Simulate server ack
       onAck?.({
@@ -95,18 +118,26 @@ describe("ChatSidebar", () => {
 
   it("starts runs via WebSocket with the active real session id", async () => {
     render(
-      <ChatSidebar
-        accessToken="token_abc"
-        canvasId="canvas-1"
-        open
-        onToggle={() => {}}
-        ws={mockWs}
-      />,
+      <ToastProvider>
+      <TierLimitToastProvider>
+        <ChatSidebar
+          accessToken="token_abc"
+          canvasId="canvas-1"
+          open
+          onToggle={() => {}}
+          ws={mockWs}
+        />
+      </TierLimitToastProvider>
+      </ToastProvider>,
     );
 
-    const input = await screen.findByPlaceholderText(
-      /start with an idea/i,
-    );
+    let input!: HTMLTextAreaElement;
+    await waitFor(() => {
+      input = document.querySelector(
+        "textarea[data-chat-input]",
+      ) as HTMLTextAreaElement;
+      expect(input).toBeTruthy();
+    });
     await userEvent.type(input, "hello loom{Enter}");
 
     await waitFor(() =>

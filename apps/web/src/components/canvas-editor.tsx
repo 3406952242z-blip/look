@@ -10,6 +10,10 @@ import type { WebSocketHandle } from "../hooks/use-websocket";
 import { getServerBaseUrl } from "../lib/env";
 import { saveCanvas, uploadThumbnail } from "../lib/server-api";
 import { VideoCanvasElement } from "./canvas/video-canvas-element";
+import { CanvasQuickAdd } from "./canvas/canvas-quick-add";
+import { CanvasLineOverlay } from "./canvas/canvas-line-overlay";
+import { CanvasMinimap } from "./canvas/canvas-minimap";
+import { CanvasAIToolbar } from "./canvas-ai-toolbar";
 import { isVideoUrl } from "../lib/canvas-elements";
 import { CanvasToolMenu } from "./canvas-tool-menu";
 import { normalizeCanvasElements } from "../lib/canvas-normalize";
@@ -86,6 +90,22 @@ export function CanvasEditor({
   const canvasIdRef = useRef(canvasId);
   canvasIdRef.current = canvasId;
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
+  // TapNow-style double-click "quick add" menu (viewport coords)
+  const [quickAddViewport, setQuickAddViewport] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  // Bumped on every change so the provenance-line overlay follows drags/zoom
+  const [sceneVersion, setSceneVersion] = useState(0);
+  // Last NON-EMPTY selection. Double-clicking empty canvas deselects in
+  // Excalidraw, so the quick-add menu must snapshot the selection from
+  // BEFORE the click sequence, not read it afterwards.
+  const lastSelectionRef = useRef<string[]>([]);
+  // Quick-add progress toast (lives here because the menu unmounts on close)
+  const [quickAddStatus, setQuickAddStatus] = useState<{
+    kind: "busy" | "ok" | "error";
+    text: string;
+  } | null>(null);
   const prevSelectedIdsRef = useRef<string>("");
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
@@ -170,6 +190,8 @@ export function CanvasEditor({
   const handleExcalidrawApi = useCallback(
     (api: any) => {
       setExcalidrawApi(api);
+      // Dev/automation hook: lets scripts inspect & drive the scene
+      if (typeof window !== "undefined") (window as any).__loomicExcalidraw = api;
       onApiReady?.(api);
     },
     [onApiReady],
@@ -228,6 +250,18 @@ export function CanvasEditor({
       // During initialization, onChange may fire with empty/partial elements
       // which would wipe the persisted canvas via FULL REPLACE.
       if (!hydratedRef.current) return;
+      setSceneVersion((v) => v + 1);
+      // Track the last non-empty selection (never overwrite with empty),
+      // so lineage survives the deselect that precedes a canvas double-click.
+      try {
+        const selected = appState?.selectedElementIds;
+        if (selected) {
+          const ids = Object.keys(selected).filter((id) => selected[id]);
+          if (ids.length > 0) lastSelectionRef.current = ids;
+        }
+      } catch {
+        /* appState may be partial during teardown */
+      }
 
       // --- 1. Debounced save ---
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -556,11 +590,61 @@ export function CanvasEditor({
   // Allow any URL as a valid embeddable so our video links are accepted
   const validateEmbeddable = useCallback(() => true, []);
 
+  // TapNow-style: double-click on EMPTY canvas space opens the quick-add
+  // menu at the pointer. Double-clicks over existing elements are left to
+  // Excalidraw itself (e.g. editing a text node).
+  const containerDivRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = containerDivRef.current;
+    if (!container) return;
+    const onDblClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || target.tagName !== "CANVAS") return;
+      const api = excalidrawApi;
+      if (!api) return;
+      let scene: { x: number; y: number };
+      let hitElement = false;
+      try {
+        // excalidrawAPI has no viewportToSceneCoords — convert manually:
+        // scene = (viewport - offset) / zoom - scroll
+        const app = api.getAppState();
+        const zoom = app?.zoom?.value ?? 1;
+        scene = {
+          x: (e.clientX - (app?.offsetLeft ?? 0)) / zoom - (app?.scrollX ?? 0),
+          y: (e.clientY - (app?.offsetTop ?? 0)) / zoom - (app?.scrollY ?? 0),
+        };
+        hitElement = api
+          .getSceneElements()
+          .some(
+            (el: any) =>
+              !el.isDeleted &&
+              scene.x >= (el.x ?? 0) &&
+              scene.x <= (el.x ?? 0) + (el.width ?? 0) &&
+              scene.y >= (el.y ?? 0) &&
+              scene.y <= (el.y ?? 0) + (el.height ?? 0),
+          );
+      } catch (err) {
+        console.warn("[quick-add] dblclick probe failed:", err);
+        return;
+      }
+      (window as any).__qaDebug = { scene, hitElement };
+      if (hitElement) return;
+      setQuickAddViewport({ x: e.clientX, y: e.clientY });
+    };
+    // Capture phase: Excalidraw stops propagation of its own dblclick
+    // handling on the canvas element, so bubble-phase listeners never fire.
+    // The hit-test below keeps element double-clicks (e.g. text editing)
+    // untouched.
+    container.addEventListener("dblclick", onDblClick, true);
+    return () =>
+      container.removeEventListener("dblclick", onDblClick, true);
+  }, [excalidrawApi]);
+
   return (
     <ErrorBoundary
       onError={(err) => console.error("[canvas-editor] render crashed:", err)}
     >
-      <div className="h-full w-full relative">
+      <div ref={containerDivRef} className="h-full w-full relative loomic-dotgrid">
         <Excalidraw
           theme={resolvedTheme === "dark" ? "dark" : "light"}
           initialData={{
@@ -573,6 +657,54 @@ export function CanvasEditor({
           renderEmbeddable={renderEmbeddable}
           validateEmbeddable={validateEmbeddable}
         />
+        {quickAddViewport && excalidrawApi && (
+          <CanvasQuickAdd
+            accessToken={accessToken}
+            viewport={quickAddViewport}
+            excalidrawApi={excalidrawApi}
+            onClose={() => setQuickAddViewport(null)}
+            onStatus={setQuickAddStatus}
+            lastSelectedIds={lastSelectionRef.current}
+            onConsumeSelection={() => {
+              lastSelectionRef.current = [];
+            }}
+          />
+        )}
+        {excalidrawApi && (
+          <CanvasLineOverlay api={excalidrawApi} version={sceneVersion} />
+        )}
+        {excalidrawApi && (
+          <CanvasMinimap api={excalidrawApi} version={sceneVersion} />
+        )}
+        {quickAddStatus && (
+          <div
+            className={`fixed bottom-24 right-4 z-[60] flex max-w-72 items-center gap-2 rounded-xl border bg-card/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur ${
+              quickAddStatus.kind === "error" ? "text-destructive" : "text-foreground"
+            }`}
+          >
+            {quickAddStatus.kind === "busy" && (
+              <svg
+                className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path
+                  d="M12 3a9 9 0 1 0 9 9"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+            <span>{quickAddStatus.text}</span>
+          </div>
+        )}
+        {excalidrawApi && (
+          <CanvasAIToolbar
+            accessToken={accessToken}
+            excalidrawApi={excalidrawApi}
+          />
+        )}
         {excalidrawApi && (
           <MemoizedCanvasToolMenu
             accessToken={accessToken}

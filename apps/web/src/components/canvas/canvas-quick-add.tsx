@@ -1,0 +1,389 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Layers, Loader2, Type, Upload } from "lucide-react";
+import { TemplatePicker } from "./canvas-templates";
+
+import { generateImageDirect } from "@/lib/server-api";
+import { insertImageOnCanvas, measureImage } from "@/lib/canvas-elements";
+
+interface QuickAddStatus {
+  kind: "busy" | "ok" | "error";
+  text: string;
+}
+
+interface CanvasQuickAddProps {
+  accessToken: string;
+  /** Excalidraw viewport coords (screen space) of the double-click */
+  viewport: { x: number; y: number };
+  excalidrawApi: any;
+  onClose: () => void;
+  /**
+   * Status sink owned by the editor layer — the menu unmounts on close, so
+   * progress/error feedback must live outside of it.
+   */
+  onStatus?: (status: QuickAddStatus | null) => void;
+  /**
+   * Selection captured BEFORE the double-click (Excalidraw deselects on
+   * empty-canvas pointerdown, so the live selection is already empty by the
+   * time the menu opens). Used as the lineage source of generated images.
+   */
+  lastSelectedIds?: string[];
+  /** Called after a successful generation so the snapshot is consumed once. */
+  onConsumeSelection?: () => void;
+}
+
+/**
+ * TapNow-style "double-click to add" menu: appears at the pointer on an
+ * empty-canvas double click. Quick AI image generation from a prompt,
+ * plus text / upload shortcuts — all landing at the clicked spot.
+ */
+export function CanvasQuickAdd({
+  accessToken,
+  viewport,
+  excalidrawApi,
+  onClose,
+  onStatus,
+  lastSelectedIds,
+  onConsumeSelection,
+}: CanvasQuickAddProps) {
+  // Snapshot at mount: Excalidraw already deselected by the time this menu
+  // opens (empty-canvas pointerdown clears the selection), so the lineage
+  // source must be captured from the selection that existed right before.
+  const sourceIdsRef = useRef<string[]>(lastSelectedIds ?? []);
+  const [prompt, setPrompt] = useState("");
+  const [view, setView] = useState<"main" | "templates">("main");
+  const [busy, setBusy] = useState<"generate" | "upload" | null>(null);
+  const [status, setStatus] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Close on outside click / Escape
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        onClose();
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const sceneCoords = (() => {
+    try {
+      // excalidrawAPI has no viewportToSceneCoords — convert manually
+      const app = excalidrawApi.getAppState();
+      const zoom = app?.zoom?.value ?? 1;
+      return {
+        x: (viewport.x - (app?.offsetLeft ?? 0)) / zoom - (app?.scrollX ?? 0),
+        y: (viewport.y - (app?.offsetTop ?? 0)) / zoom - (app?.scrollY ?? 0),
+      };
+    } catch {
+      return { x: 0, y: 0 };
+    }
+  })();
+
+  const report = (status: QuickAddStatus | null) => {
+    setStatus(status);
+    onStatus?.(status);
+  };
+
+  const handleGenerate = async () => {
+    const trimmed = prompt.trim();
+    if (!trimmed || busy) return;
+    setBusy("generate");
+    report({ kind: "busy", text: "正在生成图片…" });
+    onClose();
+    try {
+      const result = await generateImageDirect(accessToken, trimmed, {
+        aspectRatio: "1:1",
+      });
+      const selectedIds = sourceIdsRef.current;
+      await insertImageOnCanvas(
+        excalidrawApi,
+        {
+          type: "image",
+          url: result.url,
+          mimeType: result.mimeType ?? "image/png",
+          width: result.width ?? 1024,
+          height: result.height ?? 1024,
+          placement: {
+            x: sceneCoords.x,
+            y: sceneCoords.y,
+            width: 600,
+            height: 600,
+          },
+        },
+        selectedIds,
+      );
+      report({ kind: "ok", text: "图片已添加到画布" });
+      onConsumeSelection?.();
+      window.setTimeout(() => onStatus?.(null), 2000);
+    } catch (err) {
+      console.warn("[quick-add] generate failed:", err);
+      report({ kind: "error", text: "生成失败，请重试" });
+      window.setTimeout(() => onStatus?.(null), 4000);
+    } finally {
+      setBusy(null);
+      setPrompt("");
+    }
+  };
+
+  const handleAddText = () => {
+    try {
+      const text = prompt.trim() || "双击编辑文字";
+      const fontSize = 20;
+      const isCJK = /[一-龥]/.test(text);
+      const charW = isCJK ? fontSize : fontSize * 0.6;
+      excalidrawApi.updateScene({
+        elements: [
+          ...excalidrawApi.getSceneElements(),
+          {
+            id: crypto.randomUUID(),
+            type: "text",
+            x: sceneCoords.x,
+            y: sceneCoords.y,
+            width: Math.max(charW * text.length, fontSize),
+            height: fontSize * 1.25,
+            text,
+            originalText: text,
+            fontSize,
+            fontFamily: 1,
+            textAlign: "left",
+            verticalAlign: "top",
+            containerId: null,
+            strokeColor: "#1e1e1e",
+            backgroundColor: "transparent",
+            fillStyle: "solid",
+            strokeWidth: 1,
+            roughness: 0,
+            angle: 0,
+            opacity: 100,
+            groupIds: [],
+            frameId: null,
+            roundness: null,
+            seed: Math.floor(Math.random() * 2 ** 31),
+            version: 1,
+            versionNonce: Math.floor(Math.random() * 2 ** 31),
+            isDeleted: false,
+            boundElements: null,
+            updated: Date.now,
+            link: null,
+            locked: false,
+            lineHeight: 1.25,
+          },
+        ],
+        commitToHistory: true,
+      });
+    } catch (err) {
+      console.warn("[quick-add] add text failed:", err);
+    }
+    onClose();
+  };
+
+  const handleUploadFile = async (file: File) => {
+    setBusy("upload");
+    onClose();
+    try {
+      const dataURL = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const fileId = crypto.randomUUID();
+      excalidrawApi.addFiles([
+        { id: fileId, dataURL, mimeType: file.type, created: Date.now() },
+      ]);
+      const measured = await measureImage(dataURL);
+      const trueW = measured?.width ?? 600;
+      const trueH = measured?.height ?? 400;
+      const maxSize = 600;
+      const ratio = Math.min(maxSize / trueW, maxSize / trueH, 1);
+      const width = Math.round(trueW * ratio);
+      const height = Math.round(trueH * ratio);
+      excalidrawApi.updateScene({
+        elements: [
+          ...excalidrawApi.getSceneElements(),
+          {
+            id: crypto.randomUUID(),
+            type: "image",
+            x: sceneCoords.x,
+            y: sceneCoords.y,
+            width,
+            height,
+            fileId,
+            status: "saved",
+            angle: 0,
+            strokeColor: "transparent",
+            backgroundColor: "transparent",
+            fillStyle: "solid",
+            strokeWidth: 1,
+            roughness: 0,
+            opacity: 100,
+            groupIds: [],
+            frameId: null,
+            roundness: null,
+            seed: Math.floor(Math.random() * 2 ** 31),
+            version: 1,
+            versionNonce: Math.floor(Math.random() * 2 ** 31),
+            isDeleted: false,
+            boundElements: null,
+            updated: Date.now,
+            link: null,
+            locked: false,
+            crop: null,
+          },
+        ],
+        commitToHistory: true,
+      });
+      report({ kind: "ok", text: "图片已上传到画布" });
+      window.setTimeout(() => onStatus?.(null), 2000);
+    } catch (err) {
+      console.warn("[quick-add] upload failed:", err);
+      report({ kind: "error", text: "上传失败" });
+      window.setTimeout(() => onStatus?.(null), 4000);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Flip near viewport edges so the menu never overflows
+  const menuW = 288;
+  const menuH = 200;
+  const left = Math.min(viewport.x, window.innerWidth - menuW - 12);
+  const top = Math.min(viewport.y, window.innerHeight - menuH - 12);
+
+  return (
+    <>
+      {status && (
+        <div
+          className="fixed z-[70] flex items-center gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm shadow-2xl"
+          style={{ left, top }}
+        >
+          {status.kind === "busy" && (
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          )}
+          <span
+            className={
+              status.kind === "error" ? "text-destructive" : "text-foreground"
+            }
+          >
+            {status.text}
+          </span>
+        </div>
+      )}
+
+      {!status && (
+        <div
+          ref={containerRef}
+          className="fixed z-[70] w-72 rounded-2xl border bg-popover/95 p-2 shadow-2xl backdrop-blur"
+          style={{ left, top }}
+        >
+          {view === "templates" && (
+            <button
+              type="button"
+              onClick={() => setView("main")}
+              className="mb-1 flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              ‹ 返回
+            </button>
+          )}
+          <form
+            className={view === "templates" ? "hidden" : undefined}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleGenerate();
+            }}
+          >
+            <input
+              autoFocus
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="描述画面，回车快速生成图片…"
+              className="w-full rounded-xl bg-muted/60 px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+            />
+          </form>
+
+          <div className={`mt-1.5 flex flex-col gap-0.5 ${view === "templates" ? "hidden" : ""}`}>
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={!prompt.trim() || !!busy}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted disabled:opacity-40"
+            >
+              {busy === "generate" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ImagePlus className="size-4" />
+              )}
+              生成图片
+            </button>
+            <button
+              type="button"
+              onClick={handleAddText}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
+            >
+              <Type className="size-4" />
+              添加文字
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!!busy}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted disabled:opacity-40"
+            >
+              {busy === "upload" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Upload className="size-4" />
+              )}
+              上传图片
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("templates")}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
+            >
+              <Layers className="size-4" />
+              应用模板
+              <span className="ml-auto text-xs text-muted-foreground">›</span>
+            </button>
+          </div>
+
+          {view === "templates" && (
+            <div className="mt-1.5 border-t pt-1">
+              <TemplatePicker
+                excalidrawApi={excalidrawApi}
+                at={sceneCoords}
+                onApplied={onClose}
+              />
+            </div>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) handleUploadFile(file);
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}

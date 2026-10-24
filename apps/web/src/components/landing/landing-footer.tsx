@@ -16,11 +16,14 @@ function LogoMark({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <rect width="28" height="28" rx="6" fill="oklch(0.90 0.17 115)" />
-      <path
-        d="M8 20 L8 8 L14 8 C17.314 8 20 10.686 20 14 C20 17.314 17.314 20 14 20 Z"
-        fill="oklch(0.2 0 0)"
-        strokeLinejoin="round"
-      />
+      <g stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 10 V7.5 Q5 5 7.5 5 H10" />
+        <path d="M18 5 H20.5 Q23 5 23 7.5 V10" />
+        <path d="M23 18 V20.5 Q23 23 20.5 23 H18" />
+        <path d="M10 23 H7.5 Q5 23 5 20.5 V18" />
+      </g>
+      <circle cx="14" cy="14" r="4" stroke="white" strokeWidth="2.4" />
+      <circle cx="14" cy="14" r="1.4" fill="white" />
     </svg>
   );
 }
@@ -124,7 +127,7 @@ export function LandingFooter() {
             <Link href="/" className="inline-flex items-center gap-2">
               <LogoMark />
               <span className="text-base font-semibold text-foreground tracking-tight">
-                Loomic
+                Look
               </span>
             </Link>
 
@@ -189,7 +192,7 @@ export function LandingFooter() {
         {/* Bottom bar */}
         <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-3">
           <p className="text-sm text-muted-foreground">
-            &copy; {currentYear} Loomic. All rights reserved.
+            &copy; {currentYear} Look. All rights reserved.
           </p>
           <span className="text-sm text-muted-foreground">简体中文</span>
         </div>

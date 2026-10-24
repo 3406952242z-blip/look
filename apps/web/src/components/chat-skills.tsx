@@ -1,5 +1,9 @@
 "use client";
 
+import { useAuth } from "../lib/auth-context";
+import { fetchViewer } from "../lib/server-api";
+import { useEffect, useState } from "react";
+
 type Skill = {
   icon: React.ReactNode;
   label: string;
@@ -79,21 +83,66 @@ type ChatSkillsProps = {
 };
 
 export function ChatSkills({ onSend }: ChatSkillsProps) {
+  const { user, session } = useAuth();
+  const [displayName, setDisplayName] = useState<string | null>(null);
+
+  // Use the profile display name (accurate) with sane fallbacks.
+  useEffect(() => {
+    let cancelled = false;
+    const fallback =
+      (user?.user_metadata?.full_name as string | undefined) ||
+      user?.email?.split("@")[0] ||
+      "创作者";
+    if (!session?.access_token) {
+      setDisplayName(fallback);
+      return;
+    }
+    fetchViewer(session.access_token)
+      .then((v) => {
+        if (!cancelled) setDisplayName(v.profile.displayName || fallback);
+      })
+      .catch(() => {
+        if (!cancelled) setDisplayName(fallback);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.access_token, user]);
+
+  const userName = displayName ?? "创作者";
+
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-5 px-4">
-      <p className="text-sm font-semibold text-foreground">
-        试试这些 Loomic Skills
-      </p>
-      <div className="flex max-w-[320px] flex-wrap justify-center gap-2">
-        {PRESET_SKILLS.map((skill) => (
+    <div className="flex h-full flex-col items-center justify-center gap-5 px-4 py-2">
+      {/* TapNow-style greeting hero */}
+      <div className="flex flex-col items-center gap-1.5 text-center">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-card">
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+            <path d="M4 15c2-6 5-9 8-9s5 2 5 5-2 5-4 5-3-1-3-3 1-3 3-3 4 1 5 4" strokeLinecap="round" />
+          </svg>
+        </div>
+        <p className="text-sm text-muted-foreground">Hi {userName}!</p>
+        <p className="text-xl font-semibold tracking-wide text-foreground">
+          今天一起创作点什么？
+        </p>
+      </div>
+      {/* Suggestion cards — 2×2 grid (TapNow-style, fits short viewports) */}
+      <div className="grid w-full max-w-[340px] grid-cols-2 gap-2">
+        {PRESET_SKILLS.slice(0, 4).map((skill) => (
           <button
             key={skill.label}
             type="button"
             onClick={() => onSend(skill.prompt)}
-            className="inline-flex h-9 max-w-full items-center justify-center gap-1 rounded-full border border-border bg-card px-[14px] text-sm text-foreground transition-colors hover:bg-muted active:bg-muted/80"
+            className="flex w-full flex-col items-start gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted active:bg-muted/80"
           >
-            <span className="shrink-0 text-muted-foreground">{skill.icon}</span>
-            <span className="truncate">{skill.label}</span>
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              {skill.icon}
+              <span className="text-[13px] font-semibold text-foreground">
+                {skill.label}
+              </span>
+            </span>
+            <span className="w-full truncate text-[11px] text-muted-foreground">
+              {skill.prompt}
+            </span>
           </button>
         ))}
       </div>

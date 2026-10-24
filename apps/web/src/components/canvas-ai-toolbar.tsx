@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 
 import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
 import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
+import { saveTemplateFromSelection } from "./canvas/canvas-templates";
 
 type CanvasAIToolbarProps = {
   accessToken: string;
@@ -15,6 +16,40 @@ export function CanvasAIToolbar({
   excalidrawApi,
 }: CanvasAIToolbarProps) {
   const [activePanel, setActivePanel] = useState<"image" | null>(null);
+  const [templateToast, setTemplateToast] = useState<string | null>(null);
+
+  // Download: selected elements as PNG, or the whole canvas when nothing
+  // is selected. This is the "save my work" path for canvas outputs.
+  const handleDownload = useCallback(async () => {
+    if (!excalidrawApi) return;
+    const all = excalidrawApi.getSceneElements();
+    if (!all.length) {
+      setTemplateToast("画布是空的，没有可下载的内容");
+      window.setTimeout(() => setTemplateToast(null), 2400);
+      return;
+    }
+    const selectedIds = excalidrawApi.getSelection?.()?.map((el: any) => el.id) ?? [];
+    const selected = selectedIds.length
+      ? all.filter((el: any) => selectedIds.includes(el.id))
+      : all;
+    const { exportToBlob } = await import("@excalidraw/excalidraw");
+    const blob = await exportToBlob({
+      elements: selected,
+      appState: { exportBackground: true, viewBackgroundColor: "#ffffff" },
+      files: excalidrawApi.getFiles(),
+      mimeType: "image/png",
+      exportPadding: 16,
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `look-canvas-${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setTemplateToast(
+      selectedIds.length ? `已下载选中的 ${selected.length} 个元素` : "已下载整张画布",
+    );
+    window.setTimeout(() => setTemplateToast(null), 2400);
+  }, [excalidrawApi]);
 
   const handleCreateVideoGenerator = useCallback(() => {
     if (!excalidrawApi) return;
@@ -26,6 +61,24 @@ export function CanvasAIToolbar({
     });
     setActivePanel(null);
   }, [excalidrawApi]);
+
+  const showToast = useCallback((text: string) => {
+    setTemplateToast(text);
+    window.setTimeout(() => setTemplateToast(null), 2400);
+  }, []);
+
+  const handleSaveTemplate = useCallback(() => {
+    if (!excalidrawApi) return;
+    const selectionCount = (excalidrawApi.getSelection?.() ?? []).length;
+    if (selectionCount === 0) {
+      showToast("请先选中要存为模板的元素");
+      return;
+    }
+    const name = window.prompt(`为选中的 ${selectionCount} 个元素命名模板：`);
+    if (name === null) return;
+    const ok = saveTemplateFromSelection(excalidrawApi, name);
+    if (ok) showToast(`模板「${name.trim() || "未命名模板"}」已保存`);
+  }, [excalidrawApi, showToast]);
 
   return (
     <>
@@ -73,7 +126,52 @@ export function CanvasAIToolbar({
             />
           </svg>
         </button>
+        <button
+          onClick={handleSaveTemplate}
+          className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
+          title="把选中元素存为模板"
+        >
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+        </button>
+        <button
+          onClick={handleDownload}
+          className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
+          title="下载：选中则导出选中元素，未选中导出整张画布 (PNG)"
+        >
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3v12" />
+            <path d="m7 11 5 5 5-5" />
+            <path d="M4 21h16" />
+          </svg>
+        </button>
       </div>
+
+      {templateToast && (
+        <div className="absolute top-14 right-3 z-[60] rounded-xl border bg-card px-3.5 py-2.5 text-xs shadow-2xl">
+          {templateToast}
+        </div>
+      )}
 
       {/* Floating panels — anchored below the AI toolbar */}
       {activePanel === "image" && (

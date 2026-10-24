@@ -25,6 +25,11 @@ export interface ImageGenerateParams {
   model: string;
   aspectRatio?: string;
   inputImages?: string[];
+  /**
+   * Edit mask (data URL). Transparent pixels mark the area to regenerate.
+   * Only honored by providers whose edit endpoint accepts a mask (OpenAI).
+   */
+  mask?: string;
   /** Semantic quality level, provider translates to model-specific resolution */
   quality?: ImageQuality;
   /** Output format preference */

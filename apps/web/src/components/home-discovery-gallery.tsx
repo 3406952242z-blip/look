@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import type {
   HomeDiscoveryCategory,
@@ -45,9 +46,11 @@ function formatMetric(value: number): string {
 }
 
 export function HomeDiscoveryGallery({
+  // locale-aware labels via t()
   categories,
   onCaseSelect,
 }: HomeDiscoveryGalleryProps) {
+  const { t } = useLocale();
   const [activeCategoryKey, setActiveCategoryKey] = useState<string>("all");
 
   const visibleCases = useMemo<
@@ -102,7 +105,7 @@ export function HomeDiscoveryGallery({
           <div>
             <h2 className="text-lg font-medium text-foreground">灵感发现</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              点击卡片后会直接按这条案例思路新建 Loomic 项目，并进入 agent 对话流。
+              {t("点击卡片后会直接按这条案例思路新建 Look 项目，并进入 agent 对话流。")}
             </p>
           </div>
         </div>
@@ -110,14 +113,14 @@ export function HomeDiscoveryGallery({
         <div className="flex flex-wrap gap-2">
           <DiscoveryTab
             active={activeCategoryKey === "all"}
-            label="全部"
+            label={t("全部")}
             onClick={() => setActiveCategoryKey("all")}
           />
           {categories.map((category) => (
             <DiscoveryTab
               key={category.key}
               active={activeCategoryKey === category.key}
-              label={category.label}
+              label={t(category.label)}
               onClick={() => setActiveCategoryKey(category.key)}
             />
           ))}
@@ -165,7 +168,7 @@ export function HomeDiscoveryGallery({
                   </span>
                 </div>
                 <p className="mt-1 text-left text-xs text-muted-foreground">
-                  点击后直接作为 Loomic 的起始需求
+                  点击后直接作为 Look 的起始需求
                 </p>
               </div>
 

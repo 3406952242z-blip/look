@@ -55,9 +55,8 @@ describe("HomeDiscoveryGallery", () => {
     );
 
     expect(onCaseSelect).toHaveBeenCalledWith({
-      authorAvatarUrl:
-        "https://lh3.googleusercontent.com/a/ACg8ocJ0nBUJkE5T9tLTwRlVXScB576EqOEeRS-6__BLxjYxrO5Jtxjjig=s96-c",
-      authorName: "Ken Allman",
+      authorAvatarUrl: expect.stringContaining("/home-seeds/discovery/avatars/"),
+      authorName: "Studio Arken",
       categoryKey: "branding-design",
       categoryLabel: "品牌设计",
       coverImageUrl: expect.stringContaining("supabase.co"),

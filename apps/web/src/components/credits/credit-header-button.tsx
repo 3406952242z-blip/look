@@ -22,6 +22,19 @@ const PLAN_COLORS: Record<string, string> = {
 
 // ── Main component ───────────────────────────────────────────
 
+/** Unlimited-scale balances (MAX_SAFE_INTEGER) render as ∞; large values
+ * use zh-CN compact notation so the header pill stays one short token. */
+function formatBalance(n: number): string {
+  if (!Number.isFinite(n) || n >= 1e15) return "∞";
+  if (Math.abs(n) >= 1e6) {
+    return new Intl.NumberFormat("zh-CN", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(n);
+  }
+  return n.toLocaleString();
+}
+
 export function CreditHeaderButton() {
   const { user } = useAuth();
   const { balance, plan, dailyClaimed, limits, loading, claimDaily } =
@@ -97,16 +110,6 @@ export function CreditHeaderButton() {
   return (
     <>
       <div ref={btnRef} className="flex items-center gap-2">
-        {/* Upgrade button (non-business plans) */}
-        {plan !== "business" && (
-          <Link
-            href="/pricing"
-            className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <Zap className="h-3 w-3 text-muted-foreground" />
-            <span>升级</span>
-          </Link>
-        )}
 
         {/* Credit balance button */}
         <button
@@ -115,7 +118,7 @@ export function CreditHeaderButton() {
           className="flex h-8 items-center gap-1.5 rounded-lg bg-muted px-3 text-xs font-medium tabular-nums text-foreground transition-colors hover:bg-accent"
         >
           <Zap className="h-3 w-3 text-muted-foreground fill-muted-foreground" />
-          <span>{balance.toLocaleString()}</span>
+          <span>{formatBalance(balance)}</span>
         </button>
 
         {/* User avatar */}
@@ -165,7 +168,7 @@ export function CreditHeaderButton() {
                 <div className="mb-3 flex items-center gap-2">
                   <Zap className="h-5 w-5 text-muted-foreground" />
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
-                    {balance.toLocaleString()}
+                    {formatBalance(balance)}
                   </span>
                   <span className="text-xs text-muted-foreground">credits</span>
                 </div>

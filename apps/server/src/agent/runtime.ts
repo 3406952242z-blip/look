@@ -17,6 +17,7 @@ import type {
 } from "@loomic/shared";
 
 import type { ServerEnv } from "../config/env.js";
+import { isKnownAgentModel } from "../http/models.js";
 import { createPipelineLogger } from "../ws/logger.js";
 import type { AgentRunMetadataService } from "../features/agent-runs/agent-run-service.js";
 import type { JobService } from "../features/jobs/job-service.js";
@@ -55,12 +56,20 @@ export function buildUserMessage(
   mentions: MessageMention[] = [],
   videoGenerationPreference?: VideoGenerationPreference,
   canvasSummary?: string | null,
+  projectStyle?: string | null,
 ): { text: string } {
   const xmlBlocks: string[] = [];
 
   // Canvas state context (auto-injected, not user-provided)
   if (canvasSummary) {
     xmlBlocks.push(`<canvas_state>\n${canvasSummary}\n</canvas_state>`);
+  }
+
+  // P1 项目风格文件 (auto-injected, persisted per project)
+  if (projectStyle) {
+    xmlBlocks.push(
+      `<project_style>\n生成任何图片、设计或排版时必须遵守以下项目风格设定：\n${projectStyle}\n</project_style>`,
+    );
   }
 
   const inputImagesXml = buildInputImagesXml(attachments);
@@ -264,6 +273,47 @@ type CreateAgentRuntimeOptions = {
 };
 
 export type AgentRunService = ReturnType<typeof createAgentRunService>;
+
+/**
+ * Per-user "bring your own brain": Settings lets a user fill in their own
+ * agent base URL / API key / model. When present they override the platform
+ * defaults for THIS run only (deep-agent applies them via applyOpenAICompatEnv).
+ */
+async function resolveAgentEnvForRun<T extends { openAIApiBase?: string; openAIApiKey?: string; agentModel: string }>(
+  base: T,
+  run: { userId?: string | null },
+  adminEnv: { supabaseUrl?: string; supabaseServiceRoleKey?: string },
+): Promise<{ env: T; byo: boolean }> {
+  if (!run.userId || !adminEnv.supabaseUrl || !adminEnv.supabaseServiceRoleKey) {
+    return { env: base, byo: false };
+  }
+  try {
+    const { createAdminSupabaseClient } = await import("../supabase/admin.js");
+    const admin = createAdminSupabaseClient({
+      supabaseUrl: adminEnv.supabaseUrl,
+      supabaseServiceRoleKey: adminEnv.supabaseServiceRoleKey,
+    });
+    const { data } = await admin
+      .from("user_api_configs")
+      .select("agent_base_url, agent_api_key, agent_model")
+      .eq("user_id", run.userId)
+      .maybeSingle();
+    if (!data) return { env: base, byo: false };
+    return {
+      env: {
+        ...base,
+        ...(data.agent_base_url ? { openAIApiBase: data.agent_base_url } : {}),
+        ...(data.agent_api_key ? { openAIApiKey: data.agent_api_key } : {}),
+        ...(data.agent_model ? { agentModel: data.agent_model } : {}),
+      },
+      // BYO only when the user brought their OWN key — a bare model name
+      // still burns the platform key, so credits must still be charged.
+      byo: !!data.agent_api_key,
+    };
+  } catch {
+    return { env: base, byo: false }; // config lookup must never break a run
+  }
+}
 
 export function createAgentRunService(options: CreateAgentRuntimeOptions) {
   const now = options.now ?? (() => new Date().toISOString());
@@ -470,7 +520,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           // ── Tier guard + credit checks (same as HTTP route) ──
           const workspaceId = ws.id;
           let creditsCost = 0;
-          if (options.creditService && options.tierGuard) {
+          // BYO (user brought their own agent key): no platform resources
+          // are consumed, so skip the whole credit gate.
+          if (options.creditService && options.tierGuard && !agentByo) {
             const sub = await options.creditService.getSubscription(workspaceId);
             const quality = (input.quality as ImageQualityLevel) ?? "hd";
             try {
@@ -662,7 +714,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           // ── Tier guard + credit checks (same as HTTP route) ──
           const workspaceId = ws.id;
           let creditsCost = 0;
-          if (options.creditService && options.tierGuard) {
+          if (options.creditService && options.tierGuard && !agentByo) {
             const sub = await options.creditService.getSubscription(workspaceId);
             try {
               options.tierGuard.checkModelAccess(sub.plan, input.model);
@@ -858,21 +910,74 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
         }
       }
 
+      // Per-user BYO brain: override base/key/model for this run.
+      const { env: agentEnv, byo: agentByo } = await resolveAgentEnvForRun(options.env, run, options.env);
+
       // Create backend — production uses StateBackend (no local shell).
       const backendResult = createAgentBackend(
-        options.env,
+        agentEnv,
         run.canvasId,
         { hasWorkspaceSkills: workspaceSkills.length > 0 },
       );
 
+      // ── Run watchdog (self-use safety) ──
+      // Bound wall-clock time so a looping or stuck model cannot burn
+      // relay quota forever. Declared OUTSIDE the outer try so the finally
+      // block can clear it. Override with AGENT_RUN_TIMEOUT_MS (0 = off).
+      const runTimeoutMs = Number(process.env.AGENT_RUN_TIMEOUT_MS ?? "") || 600_000;
+      let runTimedOut = false;
+      const watchdog =
+        runTimeoutMs > 0
+          ? setTimeout(() => {
+              runTimedOut = true;
+              console.warn(
+                `[agent-runtime] Run ${runId} exceeded ${runTimeoutMs}ms — aborting.`,
+              );
+              run.controller.abort(
+                new Error(`Agent run timed out after ${Math.round(runTimeoutMs / 1000)}s`),
+              );
+              // deepagents' internal loop may swallow the abort — persist the
+              // timeout directly so the DB never keeps a zombie "running" row.
+              const timeoutError = new Error(
+                `Agent run timed out after ${Math.round(runTimeoutMs / 1000)}s and was aborted.`,
+              );
+              run.status = "failed";
+              void updatePersistedRunFailure(
+                options.agentRunMetadataService,
+                run,
+                now,
+                timeoutError,
+              ).catch((persistErr) =>
+                console.error(
+                  "[agent-runtime] Failed to persist timeout failure:",
+                  persistErr,
+                ),
+              );
+            }, runTimeoutMs)
+          : null;
+
       try {
+      // P1 项目风格文件：resolved in try#1, injected in try#2's user message
+      let projectStyle: string | null = null;
       let agent: LoomicAgent;
       try {
-        const resolvedModel = run.modelOverride
-          ? (run.modelOverride.includes(":")
+        // Client-supplied model pins (localStorage / initial-prompt sessions)
+        // may name a model this deployment no longer serves. Resolve against
+        // the known catalog; unknown pins are ignored so the agent falls back
+        // to its configured default instead of failing the whole run.
+        let resolvedModel = options.model;
+        if (run.modelOverride) {
+          const requested = run.modelOverride.includes(":")
             ? run.modelOverride
-            : createDefaultModelSpecifier({ agentModel: run.modelOverride }))
-          : options.model;
+            : createDefaultModelSpecifier({ agentModel: run.modelOverride });
+          if (isKnownAgentModel(requested)) {
+            resolvedModel = requested;
+          } else {
+            console.warn(
+              `[agent.run] ignoring unknown model override "${run.modelOverride}"`,
+            );
+          }
+        }
 
         // Build persistImage closure using the user's Supabase client.
         // Client creation is deferred into the closure so it only runs
@@ -920,10 +1025,11 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
             const client = options.createUserClient(run.accessToken) as any;
             const { data: canvas } = await client
               .from("canvases")
-              .select("project_id, projects!inner(brand_kit_id)")
+              .select("project_id, projects!inner(brand_kit_id, style_prompt)")
               .eq("id", run.canvasId)
               .maybeSingle();
             brandKitId = canvas?.projects?.brand_kit_id ?? null;
+            projectStyle = canvas?.projects?.style_prompt ?? null;
           } catch (err) {
             // Fallback: joined query may fail if FK isn't exposed via PostgREST
             // In that case, try the two-step approach
@@ -937,10 +1043,11 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               if (c?.project_id) {
                 const { data: p } = await client
                   .from("projects")
-                  .select("brand_kit_id")
+                  .select("brand_kit_id, style_prompt")
                   .eq("id", c.project_id)
                   .maybeSingle();
                 brandKitId = p?.brand_kit_id ?? null;
+                projectStyle = p?.style_prompt ?? null;
               }
             } catch (err2) {
               console.warn("Failed to resolve brand kit ID:", err2);
@@ -991,7 +1098,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           ...(run.canvasId ? { canvasId: run.canvasId } : {}),
           ...(persistence ? { checkpointer: persistence.checkpointer } : {}),
           ...(options.connectionManager ? { connectionManager: options.connectionManager } : {}),
-          env: options.env,
+          env: agentEnv,
           ...(resolvedModel ? { model: resolvedModel } : {}),
           ...(persistImage ? { persistImage } : {}),
           // execute 工具由 LocalShellBackend 自动提供，无需手动传递
@@ -1086,6 +1193,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
             run.mentions,
             run.videoGenerationPreference,
             canvasSummary,
+            projectStyle,
           );
 
           // Build assetId → data URI map for tool-level resolution
@@ -1105,6 +1213,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
             run.mentions,
             run.videoGenerationPreference,
             canvasSummary,
+            projectStyle,
           );
           userMessage = new HumanMessage(enrichedPrompt);
         }
@@ -1184,18 +1293,25 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
       }
       } catch (streamError) {
         // Catch DB / checkpoint errors that bubble up from the LangGraph stream
-        // (e.g. Supabase circuit-breaker, connection pool exhaustion).
-        // Instead of crashing the process, yield a clean failure event.
-        console.error("[agent-runtime] Stream iteration failed:", streamError);
-        const failedEvent = toFailedEvent(runId, now, streamError);
+        // (e.g. Supabase circuit-breaker, connection pool exhaustion) as well
+        // as watchdog aborts. Instead of crashing the process, yield a clean
+        // failure event.
+        const effectiveError = runTimedOut
+          ? new Error(
+              `Agent run timed out after ${Math.round(runTimeoutMs / 1000)}s and was aborted.`,
+            )
+          : streamError;
+        console.error("[agent-runtime] Stream iteration failed:", effectiveError);
+        const failedEvent = toFailedEvent(runId, now, effectiveError);
         run.status = "failed";
-        await updatePersistedRunFailure(options.agentRunMetadataService, run, now, streamError).catch(
+        await updatePersistedRunFailure(options.agentRunMetadataService, run, now, effectiveError).catch(
           (persistErr) => console.error("[agent-runtime] Failed to persist run failure:", persistErr),
         );
         yield failedEvent;
         return;
       }
       } finally {
+        if (watchdog) clearTimeout(watchdog);
         if (backendResult.sandboxDir) {
           rm(backendResult.sandboxDir, { recursive: true, force: true }).catch(
             (err) => console.warn("[sandbox] cleanup failed:", err.message),

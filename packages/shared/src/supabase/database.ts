@@ -269,6 +269,39 @@ export type Database = {
           },
         ]
       }
+      user_api_configs: {
+        Row: {
+          agent_api_key: string | null
+          agent_base_url: string | null
+          agent_model: string | null
+          image_api_key: string | null
+          image_base_url: string | null
+          image_model: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agent_api_key?: string | null
+          agent_base_url?: string | null
+          agent_model?: string | null
+          image_api_key?: string | null
+          image_base_url?: string | null
+          image_model?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agent_api_key?: string | null
+          agent_base_url?: string | null
+          agent_model?: string | null
+          image_api_key?: string | null
+          image_base_url?: string | null
+          image_model?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       brand_kits: {
         Row: {
           cover_url: string | null
@@ -740,6 +773,7 @@ export type Database = {
           id: string
           name: string
           slug: string
+          style_prompt: string | null
           thumbnail_path: string | null
           updated_at: string
           workspace_id: string
@@ -753,6 +787,7 @@ export type Database = {
           id?: string
           name: string
           slug: string
+          style_prompt?: string | null
           thumbnail_path?: string | null
           updated_at?: string
           workspace_id: string
@@ -766,6 +801,7 @@ export type Database = {
           id?: string
           name?: string
           slug?: string
+          style_prompt?: string | null
           thumbnail_path?: string | null
           updated_at?: string
           workspace_id?: string

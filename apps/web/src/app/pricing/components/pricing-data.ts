@@ -1,3 +1,5 @@
+import type { Variants } from "framer-motion";
+
 // ---------------------------------------------------------------------------
 // Loomic Pricing Data
 // ---------------------------------------------------------------------------
@@ -298,13 +300,13 @@ export const staggerContainer = {
   },
 };
 
-export const cardReveal = {
+export const cardReveal: Variants = {
   hidden: { opacity: 0, y: 28, scale: 0.96 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as const },
+    transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] },
   },
 };
 

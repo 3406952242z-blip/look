@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import { useBreakpoint } from "../hooks/use-breakpoint";
 import type {
@@ -138,6 +139,10 @@ export function ChatSidebar({
   const initialPromptSent = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef(false);
+  const { t } = useLocale();
+  // Current agent run id (component scope) so the input's stop button can
+  // cancel a streaming response at any time.
+  const currentRunIdRef = useRef("");
   const messageMentionsRef = useRef(messageMentions);
   messageMentionsRef.current = messageMentions;
   const selectedCanvasElementsRef = useRef(selectedCanvasElements);
@@ -335,7 +340,7 @@ export function ChatSidebar({
       .then((kit) => {
         if (cancelled) return;
         setBrandKitMentionItems(
-          kit.assets.map((asset: { id: string; display_name: string; asset_type: string; text_content?: string; file_url?: string }) => ({
+          kit.assets.map((asset) => ({
             kind: "brand-kit-asset" as const,
             id: asset.id,
             label: asset.display_name,
@@ -408,7 +413,15 @@ export function ChatSidebar({
         ...(a.name ? { name: a.name } : {}),
       }));
       const mentionBlocks: ContentBlock[] = currentMentions.map((mention) =>
-        mention.mentionType === "image-model"
+        mention.mentionType === "skill"
+          ? {
+              type: "mention" as const,
+              mentionType: "skill" as const,
+              id: mention.id,
+              label: mention.label,
+              slug: mention.slug,
+            }
+          : mention.mentionType === "image-model"
           ? {
               type: "mention" as const,
               mentionType: "image-model" as const,
@@ -605,6 +618,7 @@ export function ChatSidebar({
               );
               const id = ack.payload.runId as string;
               runIdRef.current = id;
+              currentRunIdRef.current = id;
               resolve(id);
             },
           );
@@ -926,7 +940,7 @@ export function ChatSidebar({
       <div className="flex min-h-[48px] items-center justify-between pl-4 pr-2">
         <div className="flex items-center gap-1 min-w-0">
           <h2 className="text-sm font-semibold text-foreground shrink-0">
-            Loomic Agent
+            Look Agent
           </h2>
           {!sessionsLoading && (
             <SessionSelector
@@ -958,7 +972,7 @@ export function ChatSidebar({
         <div className="flex items-center gap-2 px-4 py-2 bg-muted border-b border-border">
           <div className="h-2 w-2 rounded-full bg-red-500 animate-[pulse_1.2s_ease-in-out_infinite]" />
           <span className="text-[11px] text-muted-foreground">
-            连接已断开，正在重连...
+            {t("连接已断开，正在重连...")}
           </span>
         </div>
       )}
@@ -1012,6 +1026,13 @@ export function ChatSidebar({
           ref={chatInputRef}
           onSend={handleSend}
           disabled={streaming || sessionsLoading}
+          isResponding={streaming}
+          onStop={() => {
+            if (currentRunIdRef.current) {
+              ws.cancelRun(currentRunIdRef.current);
+            }
+            setStreaming(false);
+          }}
           attachments={imageAttachments}
           onAddFiles={addFiles}
           onRemoveAttachment={removeAttachment}

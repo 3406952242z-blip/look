@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import { Trash2 } from "lucide-react";
 import { HomeDiscoveryGallery } from "@/components/home-discovery-gallery";
@@ -66,6 +67,7 @@ const cardItem = {
 // Home Page
 // ---------------------------------------------------------------------------
 export default function HomePage() {
+  const { t } = useLocale();
   const { session, signOut } = useAuth();
   const router = useRouter();
 
@@ -234,7 +236,7 @@ export default function HomePage() {
         >
           <LoomicLogo className="size-7 text-foreground md:size-8" />
           <span className="text-lg font-semibold text-foreground md:text-xl">
-            Loomic
+            Look
           </span>
         </motion.div>
 
@@ -243,14 +245,14 @@ export default function HomePage() {
           custom={1}
           className="mb-1.5 text-xl font-bold text-foreground sm:text-2xl md:mb-2"
         >
-          让创意设计更简单
+          {t("创造力的边界不止是星辰大海")}
         </motion.h1>
         <motion.p
           variants={fadeUp}
           custom={2}
           className="mb-6 text-sm text-muted-foreground sm:text-base md:mb-8"
         >
-          你的 AI 设计助手，从想法到作品
+          {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
 
         {/* Prompt input */}
@@ -287,13 +289,13 @@ export default function HomePage() {
           className="mb-3 flex items-center justify-between md:mb-4"
         >
           <h2 className="text-base font-medium text-foreground sm:text-lg">
-            最近项目
+            {t("最近项目")}
           </h2>
           <Link
             href="/projects"
             className="flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground sm:text-base"
           >
-            查看全部
+            {t("查看全部")}
             <span className="flex h-6 w-6 -rotate-90 items-center justify-center">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -344,7 +346,7 @@ export default function HomePage() {
                   />
                 </svg>
                 <span className="text-xs font-semibold text-foreground sm:text-sm">
-                  新建项目
+                  {t("新建项目")}
                 </span>
               </div>
             </motion.button>

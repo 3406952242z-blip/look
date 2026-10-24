@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import type { MessageMention } from "@loomic/shared";
 import type { ImageAttachmentState } from "../hooks/use-image-attachments";
@@ -19,6 +20,9 @@ type ChatInputProps = {
   onRemoveAttachment?: (id: string) => void;
   onRetryAttachment?: (id: string) => void;
   isUploading?: boolean;
+  /** Agent is streaming a response — Enter/submit becomes "stop" */
+  isResponding?: boolean;
+  onStop?: () => void;
   onAtQuery?: (query: string | null) => void;
   mentions?: MessageMention[];
   onRemoveMention?: (mention: MessageMention) => void;
@@ -38,11 +42,14 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   onRemoveAttachment,
   onRetryAttachment,
   isUploading,
+  isResponding,
+  onStop,
   onAtQuery,
   mentions,
   onRemoveMention,
   selectedCanvasElements,
 }, ref) {
+  const { t } = useLocale();
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -64,6 +71,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const handleSubmit = useCallback(() => {
     const trimmed = value.trim();
     if ((!trimmed && (!attachments || attachments.length === 0)) || disabled || isUploading) return;
+    // While the agent is responding, Enter acts as "stop generation"
+    if (isResponding) {
+      onStop?.();
+      return;
+    }
     onSend(trimmed);
     setValue("");
     if (textareaRef.current) {
@@ -261,11 +273,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder='Start with an idea, or type "@" to mention'
+          placeholder={t("随心输入")} 
           aria-label="输入消息"
           rows={1}
           style={{ scrollbarWidth: "none" }}
-          className="min-h-[48px] max-h-60 resize-none bg-transparent px-1 text-sm leading-[1.8] text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-scrollbar]:hidden"
+          className="min-h-[48px] max-h-60 resize-none bg-transparent px-1 text-sm leading-[1.8] text-foreground placeholder:text-foreground/45 focus:outline-none [&::-webkit-scrollbar]:hidden"
         />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
@@ -323,20 +335,28 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           </div>
           <button
             onClick={handleSubmit}
-            disabled={disabled || !hasContent || isUploading}
+            disabled={!isResponding && (disabled || !hasContent || isUploading)}
+            aria-label={isResponding ? "停止生成" : "发送"}
+            title={isResponding ? "停止生成" : "发送"}
             className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/80 active:bg-primary/90 disabled:opacity-20 disabled:cursor-not-allowed"
           >
-            <svg
-              className="h-[14px] w-[14px]"
-              viewBox="0 0 14 14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.6}
-              strokeLinecap="round"
-            >
-              <path d="M7 11.5V2.5" />
-              <path d="M3 6.5L7 2.5L11 6.5" />
-            </svg>
+            {isResponding ? (
+              <svg className="h-[13px] w-[13px]" viewBox="0 0 14 14" fill="currentColor">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" />
+              </svg>
+            ) : (
+              <svg
+                className="h-[14px] w-[14px]"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+              >
+                <path d="M7 11.5V2.5" />
+                <path d="M3 6.5L7 2.5L11 6.5" />
+              </svg>
+            )}
           </button>
         </div>
       </div>

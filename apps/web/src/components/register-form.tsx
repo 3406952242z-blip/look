@@ -10,6 +10,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
 import { fetchViewer } from "../lib/server-api";
+import { getServerBaseUrl } from "../lib/env";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 
 const stagger = {
@@ -45,20 +46,39 @@ export function RegisterForm() {
     const trimmed = email.trim();
     if (!trimmed || !password) return;
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("两次输入的密码不一致");
       return;
     }
 
     setLoading(true);
     setError(null);
 
+    // Self-serve signup through our own endpoint: the service role creates
+    // the user with email already confirmed, because Supabase's shared SMTP
+    // rarely delivers and the old flow left users stuck on "check your email".
+    try {
+      const res = await fetch(`${getServerBaseUrl()}/api/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed, password }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setLoading(false);
+        setError(data.error ?? "Registration failed. Please try again.");
+        return;
+      }
+    } catch {
+      setLoading(false);
+      setError("Network error. Please try again.");
+      return;
+    }
+
+    // Auto sign-in and enter the workspace immediately.
     const supabase = getSupabaseBrowserClient();
-    const { data, error: authError } = await supabase.auth.signUp({
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email: trimmed,
       password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
     });
 
     if (authError) {
@@ -132,7 +152,7 @@ export function RegisterForm() {
 
             <motion.form variants={fadeIn} onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="register-email">Email</Label>
+                <Label htmlFor="register-email">邮箱</Label>
                 <Input
                   id="register-email"
                   type="email"
@@ -143,7 +163,7 @@ export function RegisterForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="register-password">Password</Label>
+                <Label htmlFor="register-password">密码（至少 8 位）</Label>
                 <Input
                   id="register-password"
                   type="password"
@@ -165,7 +185,7 @@ export function RegisterForm() {
                 />
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Creating account..." : "Create account"}
+                {loading ? "创建中..." : "创建账号"}
               </Button>
             </motion.form>
 
@@ -190,7 +210,7 @@ export function RegisterForm() {
             </motion.div>
 
             <motion.p variants={fadeIn} className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
+              已有账号？{" "}
               <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
                 Sign in
               </Link>

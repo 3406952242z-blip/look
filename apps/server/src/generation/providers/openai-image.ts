@@ -51,13 +51,33 @@ function imageSize(params: ImageGenerateParams): string {
   return sizes[qualityIndex] ?? SQUARE_SIZES[1];
 }
 
+/** Parse a PNG data URL into a File suitable for the images.edit mask param. */
+async function dataUrlToMaskFile(dataUrl: string) {
+  const comma = dataUrl.indexOf(",");
+  if (comma < 0 || !dataUrl.startsWith("data:")) {
+    throw new GenerationError("openai", "invalid_mask", "Mask must be a data URL");
+  }
+  const mime = dataUrl.slice(5, comma).split(";")[0] || "image/png";
+  const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+  return toFile(Buffer.from(dataUrl.slice(comma + 1), "base64"), `mask.${ext}`, {
+    type: mime,
+  });
+}
+
 export class OpenAIImageProvider implements ImageProvider {
   readonly name = "openai";
   readonly models = OPENAI_IMAGE_MODELS;
   private client: OpenAI;
 
   constructor(apiKey: string, baseURL?: string) {
-    this.client = new OpenAI({ apiKey, ...(baseURL ? { baseURL } : {}) });
+    // Hard timeout: relays (quya etc.) occasionally hang instead of erroring;
+    // without this the request waits forever and the UI shows no feedback.
+    this.client = new OpenAI({
+      apiKey,
+      ...(baseURL ? { baseURL } : {}),
+      timeout: 90_000,
+      maxRetries: 1,
+    });
   }
 
   async generate(params: ImageGenerateParams): Promise<GeneratedImage> {
@@ -93,6 +113,9 @@ export class OpenAIImageProvider implements ImageProvider {
       const response = params.inputImages?.length
         ? await this.client.images.edit({
             ...request,
+            ...(params.mask
+              ? { mask: await dataUrlToMaskFile(params.mask) }
+              : {}),
             image: await Promise.all(
               params.inputImages.map(async (url, index) => {
                 const { data, mimeType } = await fetchAsBase64(this.name, url);
@@ -111,7 +134,6 @@ export class OpenAIImageProvider implements ImageProvider {
             ),
           })
         : await this.client.images.generate(request);
-
       const base64 = response.data?.[0]?.b64_json;
       if (!base64) {
         throw new GenerationError(

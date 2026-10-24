@@ -190,8 +190,13 @@ export const ToolBlockView = React.memo(function ToolBlockView({
 
   return (
     <div ref={containerRef} className="space-y-1.5">
-      {/* Layer 1: Status line */}
-      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+      {/* Layer 1: Status line — hidden for image generation: the card
+          itself carries title + model info, so no tool-call row is shown. */}
+      {!isImageTool && (
+      <div
+        data-testid="tool-status-line"
+        className="flex items-center gap-1.5 text-[12px] text-muted-foreground"
+      >
         {block.status === "running" ? (
           <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
         ) : (
@@ -209,6 +214,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
             : config.label}
         </span>
       </div>
+      )}
 
       {/* Layer 2a: Media generation shimmer placeholder */}
       {isMediaTool && !isCompleted && (
@@ -410,7 +416,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
   hasDetails,
   onOpenPanel,
 }: {
-  artifact: { url: string; title?: string; type: string };
+  artifact: { url: string; title?: string | undefined; type: string };
   cardTitle: string;
   modelName: string | undefined;
   hasDetails: boolean;
@@ -623,7 +629,7 @@ function ToolDetailPanel({
                 附件
               </div>
               <div className="flex flex-wrap gap-2">
-                {block.artifacts.map((artifact: { type: string; url: string; title?: string }) =>
+                {block.artifacts.map((artifact: { type: string; url: string; title?: string | undefined }) =>
                   artifact.type === "image" ? (
                     <ChatImage
                       key={artifact.url}

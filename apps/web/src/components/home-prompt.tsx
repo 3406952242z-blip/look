@@ -15,6 +15,7 @@ import { AgentModelSelector } from "./agent-model-selector";
 import { ImageAttachmentBar } from "./image-attachment-bar";
 import { ImageModelPreferencePopover } from "./image-model-preference";
 import { useAgentModel } from "../hooks/use-agent-model";
+import { useLocale } from "../lib/i18n";
 import { useImageModelPreference } from "../hooks/use-image-model-preference";
 import { useVideoModelPreference } from "../hooks/use-video-model-preference";
 
@@ -81,6 +82,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
     const agentBtnRef = useRef<HTMLButtonElement>(null);
     const { preference } = useImageModelPreference();
     const { preference: videoPreference } = useVideoModelPreference();
+    const { t } = useLocale();
     const { model: agentModel } = useAgentModel();
 
     useImperativeHandle(ref, () => ({
@@ -199,7 +201,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                   {selectedSeed.categoryLabel}
                 </div>
                 <p className="mt-2 text-sm font-medium text-foreground">
-                  {selectedSeed.title}
+                  {t(selectedSeed.title)}
                 </p>
               </div>
 
@@ -239,7 +241,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           onInput={handleInput}
-          placeholder="让 Loomic 帮你设计..."
+          placeholder={t("让 Look 帮你设计...")}
           disabled={disabled}
           rows={2}
           className="w-full resize-none bg-transparent px-3 pt-3 pb-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 sm:px-4 sm:pt-4"
@@ -311,22 +313,33 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                         ref={agentBtnRef}
                         type="button"
                         onClick={() => setModelPopoverOpen((prev) => !prev)}
-                        title={btn.name}
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] transition-colors sm:h-8 sm:w-8 ${
+                        title={
+                          preference.mode === "manual"
+                            ? "生图模型：已手动指定（点击更改）"
+                            : "生图模型：自动（点击指定，用自己的 API 时用这个）"
+                        }
+                        className={`flex h-8 items-center gap-1 rounded-full border-[0.5px] px-2.5 text-[11px] font-medium transition-colors ${
                           preference.mode === "manual"
                             ? "border-accent bg-accent/30 text-accent-foreground"
                             : "border-border text-foreground hover:bg-muted"
                         }`}
                       >
                         <svg
-                          className="h-[14px] w-[14px]"
-                          viewBox={btn.viewBox}
-                          fill="currentColor"
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                           role="img"
-                          aria-label={btn.name}
+                          aria-label="生图模型"
                         >
-                          <path d={btn.path} />
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
+                          <path d="m21 15-4.2-4.2a2 2 0 0 0-2.8 0L6 21" />
                         </svg>
+                        生图模型
                       </button>
                       <ImageModelPreferencePopover
                         open={modelPopoverOpen}

@@ -57,6 +57,20 @@ export function getAvailableImageModels(): AvailableModel[] {
   );
 }
 
+/**
+ * Returns the first image model id from any registered provider — the
+ * default when a request carries no model, so self-use deployments with a
+ * single configured provider (e.g. one OpenAI-compatible key) don't fail on
+ * an upstream default model belonging to an unconfigured provider.
+ */
+export function firstAvailableImageModelId(): string | null {
+  for (const provider of imageProviders.values()) {
+    const model = provider.models[0];
+    if (model) return model.id;
+  }
+  return null;
+}
+
 /** Returns all video models from all registered providers. */
 export function getAvailableVideoModels(): AvailableVideoModel[] {
   return [...videoProviders.values()].flatMap((p) =>

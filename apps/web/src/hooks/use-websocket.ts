@@ -79,8 +79,12 @@ export function useWebSocket(
     }
 
     const serverBase = getServerBaseUrl();
+    const wsOrigin =
+      serverBase === ""
+        ? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`
+        : serverBase.replace(/^http/, "ws");
     const wsUrl =
-      serverBase.replace(/^http/, "ws") +
+      wsOrigin +
       `/api/ws?token=${encodeURIComponent(token)}&connectionId=${encodeURIComponent(connectionIdRef.current)}`;
 
     const ws = new WebSocket(wsUrl);

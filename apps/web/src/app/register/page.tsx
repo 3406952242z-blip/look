@@ -22,12 +22,12 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create a workspace account"
-      description="Register with email and password, then come back to the same canvas from any device."
+      title="创建账号"
+      description="邮箱+密码注册，任何设备回来都能接着创作。"
       features={[
-        "Create a dedicated account with email and password",
-        "Return to your workspace after confirming your email",
-        "Use the same workspace layout as signed-in users",
+        "独立账号，随时随地登录",
+        "画布、项目、品牌套件云端同步",
+        "新用户每日积分自动到账",
       ]}
     >
       <RegisterForm />

@@ -148,6 +148,15 @@ export function ImageGeneratorPanel({
     [excalidrawApi, elementId],
   );
 
+  // If the stored model isn't available anymore (stale localStorage pin or
+  // an unconfigured provider), fall back to the first available model
+  // instead of letting generation fail with model_not_found.
+  useEffect(() => {
+    if (models.length > 0 && !models.some((m) => m.id === model)) {
+      handleModelChange(models[0]!.id);
+    }
+  }, [models, model, handleModelChange]);
+
   const handleGenerate = useCallback(async () => {
     if (!prompt.trim() || loading) return;
 

@@ -4,6 +4,7 @@ import type { BrandKitSummary } from "@loomic/shared";
 import { Plus, Trash2 } from "lucide-react";
 
 import { cn } from "../../lib/utils";
+import { useLocale } from "../../lib/i18n";
 
 interface BrandKitSidebarProps {
   kits: BrandKitSummary[];
@@ -20,11 +21,12 @@ export function BrandKitSidebar({
   onCreateKit,
   onDeleteKit,
 }: BrandKitSidebarProps) {
+  const { t } = useLocale();
   return (
     <aside className="flex w-full shrink-0 flex-col border-b bg-secondary md:w-[260px] md:border-b-0 md:border-r">
       {/* Header */}
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
-        <h1 className="text-sm font-semibold text-foreground">Brand Kit</h1>
+        <h1 className="text-sm font-semibold text-foreground">{t("Brand Kit")}</h1>
         <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           Beta
         </span>
@@ -38,7 +40,7 @@ export function BrandKitSidebar({
           className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-muted-foreground/50 cursor-pointer min-h-[44px] sm:min-h-0"
         >
           <Plus className="h-4 w-4" />
-          New Kit
+          {t("New Kit")}
         </button>
       </div>
 

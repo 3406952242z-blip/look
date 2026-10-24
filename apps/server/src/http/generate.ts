@@ -10,7 +10,10 @@ import {
 } from "@loomic/shared";
 
 import { generateImage } from "../generation/image-generation.js";
-import { resolveImageProviderName } from "../generation/providers/registry.js";
+import {
+  firstAvailableImageModelId,
+  resolveImageProviderName,
+} from "../generation/providers/registry.js";
 import type { CreditService } from "../features/credits/credit-service.js";
 import { CreditServiceError } from "../features/credits/credit-service.js";
 import type { TierGuard } from "../features/credits/tier-guard.js";
@@ -19,6 +22,8 @@ import type { JobService } from "../features/jobs/job-service.js";
 import { JobServiceError } from "../features/jobs/job-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type { UploadService } from "../features/uploads/upload-service.js";
+import { createUserSupabaseClientFactory } from "../supabase/user.js";
+import { loadServerEnv } from "../config/env.js";
 import type { AuthenticatedUser, RequestAuthenticator } from "../supabase/user.js";
 
 const generateImageRequestSchema = z.object({
@@ -48,6 +53,97 @@ export async function registerGenerateRoutes(
     viewerService: ViewerService;
   },
 ) {
+  // BYO API: per-user image provider override (own endpoint + key)
+  const createUserClient = createUserSupabaseClientFactory(loadServerEnv());
+  async function fetchImageOverride(user: { id: string; accessToken: string }) {
+    try {
+      const client = createUserClient(user.accessToken);
+      const { data } = await client
+        .from("user_api_configs")
+        .select("image_base_url, image_api_key")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (data?.image_api_key) {
+        return {
+          apiKey: data.image_api_key as string,
+          ...(data.image_base_url ? { baseURL: data.image_base_url as string } : {}),
+        };
+      }
+    } catch (err) {
+      console.warn("[generate] user api config lookup failed:", err);
+    }
+    return undefined;
+  }
+
+  // ---- BYO API config: users manage their own provider credentials ----
+  const userApiConfigSchema = z.object({
+    imageBaseUrl: z.string().url().optional().or(z.literal("")),
+    imageApiKey: z.string().optional(),
+    imageModel: z.string().optional(),
+    agentBaseUrl: z.string().url().optional().or(z.literal("")),
+    agentApiKey: z.string().optional(),
+    agentModel: z.string().optional(),
+  });
+
+  app.get("/api/user-api-config", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({ error: { code: "unauthorized", message: "Missing or invalid bearer token." } });
+    }
+    const client = createUserClient(user.accessToken);
+    const { data } = await client
+      .from("user_api_configs")
+      .select("image_base_url, image_model, agent_base_url, agent_model")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    // never echo keys back — only whether one is set
+    const hasKey = await client
+      .from("user_api_configs")
+      .select("image_api_key", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .not("image_api_key", "is", null);
+    return reply.code(200).send({
+      imageBaseUrl: data?.image_base_url ?? "",
+      imageModel: data?.image_model ?? "",
+      imageConfigured: (hasKey.count ?? 0) > 0,
+      agentBaseUrl: data?.agent_base_url ?? "",
+      agentModel: data?.agent_model ?? "",
+    });
+  });
+
+  app.put("/api/user-api-config", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({ error: { code: "unauthorized", message: "Missing or invalid bearer token." } });
+    }
+    const parsed = userApiConfigSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: { code: "invalid_request", message: "Invalid config payload." } });
+    }
+    const body = parsed.data;
+    const client = createUserClient(user.accessToken);
+    const row: Record<string, unknown> = {
+      user_id: user.id,
+      image_base_url: body.imageBaseUrl || null,
+      image_model: body.imageModel || null,
+      agent_base_url: body.agentBaseUrl || null,
+      agent_model: body.agentModel || null,
+      updated_at: new Date().toISOString(),
+    };
+    // keys: empty string means "keep existing"; "clear" sentinel wipes it
+    if (body.imageApiKey === "clear") row.image_api_key = null;
+    else if (body.imageApiKey) row.image_api_key = body.imageApiKey;
+    if (body.agentApiKey === "clear") row.agent_api_key = null;
+    else if (body.agentApiKey) row.agent_api_key = body.agentApiKey;
+
+    const { error } = await client.from("user_api_configs").upsert(row as never);
+    if (error) {
+      console.error("[user-api-config] upsert failed:", error.message);
+      return reply.code(500).send({ error: { code: "config_save_failed", message: "Unable to save API config." } });
+    }
+    return reply.code(200).send({ ok: true });
+  });
+
   app.post("/api/agent/generate-image", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) {
@@ -75,14 +171,26 @@ export async function registerGenerateRoutes(
       );
     }
 
-    const model = payload.model ?? "black-forest-labs/flux-kontext-pro";
+    const model = payload.model ?? firstAvailableImageModelId();
+    if (!model) {
+      return reply.code(400).send(
+        applicationErrorResponseSchema.parse({
+          error: {
+            code: "provider_not_configured",
+            message: "Image generation is not available.",
+          },
+        }),
+      );
+    }
 
     try {
       // ── Tier guard + credit checks ──
       const viewer = await options.viewerService.ensureViewer(user);
       let creditsCost = 0;
 
-      if (options.creditService && options.tierGuard) {
+      // BYO API users skip the credit gate entirely: they burn their own key.
+      const userOverride = await fetchImageOverride(user);
+      if (options.creditService && options.tierGuard && !userOverride) {
         const sub = await options.creditService.getSubscription(viewer.workspace.id);
         const quality: ImageQualityLevel = payload.quality ?? "hd";
         options.tierGuard.checkModelAccess(sub.plan, model);
@@ -101,12 +209,16 @@ export async function registerGenerateRoutes(
       }
 
       const providerName = resolveImageProviderName(model);
-      const result = await generateImage(providerName, {
-        prompt: payload.prompt,
-        model,
-        aspectRatio: payload.aspectRatio ?? "1:1",
-        ...(payload.quality ? { quality: payload.quality } : {}),
-      });
+      const result = await generateImage(
+        providerName,
+        {
+          prompt: payload.prompt,
+          model,
+          aspectRatio: payload.aspectRatio ?? "1:1",
+          ...(payload.quality ? { quality: payload.quality } : {}),
+        },
+        userOverride,
+      );
 
       // Download and persist to Supabase Storage
       const { signedUrl, assetId } = await downloadAndUpload(
@@ -338,6 +450,137 @@ export async function registerGenerateRoutes(
       );
     }
   });
+
+  // ── Circle-select inpaint / outpaint (P0: 局部重绘 / 扩图) ──────
+  // Client sends the source image (data URL) plus an RGBA mask where
+  // TRANSPARENT pixels mark the area to regenerate. For outpainting the
+  // client pads the image and masks the new border area. The result is
+  // uploaded to storage and returned; the client places it on the canvas.
+  const editImageRequestSchema = z.object({
+    prompt: z.string().min(1),
+    image: z.string().startsWith("data:"),
+    mask: z.string().startsWith("data:").optional(),
+    model: z.string().optional(),
+    quality: z.enum(["standard", "hd", "ultra"]).optional(),
+  });
+
+  app.post(
+    "/api/agent/edit-image",
+    { bodyLimit: 30 * 1024 * 1024 }, // source + mask arrive as base64 data URLs
+    async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send(
+        unauthenticatedErrorResponseSchema.parse({
+          error: {
+            code: "unauthorized",
+            message: "Missing or invalid bearer token.",
+          },
+        }),
+      );
+    }
+
+    let payload: z.infer<typeof editImageRequestSchema>;
+    try {
+      payload = editImageRequestSchema.parse(request.body);
+    } catch {
+      return reply.code(400).send(
+        applicationErrorResponseSchema.parse({
+          error: {
+            code: "invalid_request",
+            message: "Invalid request body.",
+          },
+        }),
+      );
+    }
+
+    const model = payload.model ?? "openai-official/gpt-image-2";
+    try {
+      // ── Tier guard + credit checks (same as generate route) ──
+      const viewer = await options.viewerService.ensureViewer(user);
+      let creditsCost = 0;
+      const editOverride = await fetchImageOverride(user);
+      if (options.creditService && options.tierGuard && !editOverride) {
+        const sub = await options.creditService.getSubscription(viewer.workspace.id);
+        const quality: ImageQualityLevel = payload.quality ?? "hd";
+        options.tierGuard.checkModelAccess(sub.plan, model);
+        options.tierGuard.checkResolution(sub.plan, quality);
+        await options.tierGuard.checkConcurrency(viewer.workspace.id, sub.plan);
+        creditsCost = options.tierGuard.calculateCreditCost(model, "image_generation", { quality });
+        if (creditsCost > 0) {
+          await options.creditService.deductCredits(
+            viewer.workspace.id,
+            user.id,
+            creditsCost,
+            undefined,
+            `Image edit: ${model}`,
+          );
+        }
+      }
+      const result = await generateImage(
+        resolveImageProviderName(model),
+        {
+          prompt: payload.prompt,
+          model,
+          aspectRatio: "1:1",
+          inputImages: [payload.image],
+          ...(payload.mask ? { mask: payload.mask } : {}),
+          ...(payload.quality ? { quality: payload.quality } : {}),
+        },
+        editOverride,
+      );
+
+      const { signedUrl, assetId } = await downloadAndUpload(
+        result.url,
+        result.mimeType,
+        payload.prompt,
+        user,
+        options,
+      );
+
+      return reply.code(200).send({
+        url: signedUrl,
+        assetId,
+        prompt: payload.prompt,
+        mimeType: result.mimeType,
+        width: result.width,
+        height: result.height,
+      });
+    } catch (error) {
+      if (error instanceof TierGuardError) {
+        return reply.code(error.statusCode).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: error.code, message: error.message },
+          }),
+        );
+      }
+      if (error instanceof CreditServiceError) {
+        return reply.code(error.statusCode).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: error.code, message: error.message },
+          }),
+        );
+      }
+      const message =
+        error instanceof Error ? error.message : "Image edit failed.";
+      if (message.includes("No provider registered")) {
+        return reply.code(400).send(
+          applicationErrorResponseSchema.parse({
+            error: {
+              code: "provider_not_configured",
+              message: "Image editing is not available.",
+            },
+          }),
+        );
+      }
+      return reply.code(502).send(
+        applicationErrorResponseSchema.parse({
+          error: { code: "generation_failed", message },
+        }),
+      );
+    }
+    },
+  );
 }
 
 // ── Job polling helper ──────────────────────────────────────

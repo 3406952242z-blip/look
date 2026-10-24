@@ -65,7 +65,7 @@ function tool(name: string, imgSrc: string): InputMention {
  * Keep this in code for now so prompts and image assets are easy to swap later.
  */
 export const homeExampleSeedCategories: HomeExampleCategory[] = [
-  cat("nano-banana-pro", "Nano Banana Pro", "Special", [
+  cat("nano-banana-pro", "Featured", "Special", [
     ex(
       "Design pixel-perfect web interface.",
       "Generate a landing page for a furniture shop called Loomic, Neo Brutalism style. These are the product images:",
@@ -75,7 +75,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e1-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
         img("Chair", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/inputs/nano-banana-pro/e1-input-1.webp"),
         img("Nightstand", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/inputs/nano-banana-pro/e1-input-2.webp"),
         img("Beanbag", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/inputs/nano-banana-pro/e1-input-3.webp"),
@@ -92,7 +92,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e2-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
       ],
     ),
     ex(
@@ -104,7 +104,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e3-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
       ],
     ),
     ex(
@@ -116,7 +116,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e4-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
       ],
     ),
     ex(
@@ -128,7 +128,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e5-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
         img("Image", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/inputs/nano-banana-pro/e5-input-1.webp"),
       ],
     ),
@@ -141,7 +141,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
         "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/examples/nano-banana-pro/e6-3.webp",
       ],
       [
-        tool("Nano Banana Pro", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/icons/imagen-3.svg"),
+        tool("GPT Image 2.5", "/logo.svg"),
         img("Logo", "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/inputs/common/loomic-logo.png"),
       ],
     ),

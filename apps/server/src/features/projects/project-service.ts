@@ -133,7 +133,7 @@ export function createProjectService(options: {
       const client = options.createUserClient(user.accessToken);
       const { data, error } = await client
         .from("projects")
-        .select("id, name, slug, description, workspace_id, brand_kit_id, created_at, updated_at")
+        .select("id, name, slug, description, workspace_id, brand_kit_id, style_prompt, created_at, updated_at")
         .eq("id", projectId)
         .is("archived_at", null)
         .maybeSingle();
@@ -331,6 +331,7 @@ export function createProjectService(options: {
       const payload: Record<string, unknown> = {};
       if (input.brand_kit_id !== undefined) payload.brand_kit_id = input.brand_kit_id;
       if (input.name !== undefined) payload.name = input.name;
+      if (input.style_prompt !== undefined) payload.style_prompt = input.style_prompt;
 
       if (Object.keys(payload).length === 0) {
         return;

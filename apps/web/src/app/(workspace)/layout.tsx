@@ -7,8 +7,24 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CreditHeaderButton } from "@/components/credits/credit-header-button";
+import { useLocale } from "@/lib/i18n";
 import { LoadingScreen } from "@/components/loading-screen";
 import { PageTransition } from "@/components/page-transition";
+
+function LanguageToggle() {
+  const { locale, setLocale } = useLocale();
+  return (
+    <button
+      type="button"
+      onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
+      title={locale === "zh" ? "Switch to English" : "切换到中文"}
+      aria-label="Switch language"
+      className="flex h-8 items-center rounded-lg bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+    >
+      {locale === "zh" ? "中" : "EN"}
+    </button>
+  );
+}
 
 export default function WorkspaceLayout({
   children,
@@ -44,8 +60,9 @@ export default function WorkspaceLayout({
       <AppSidebar />
       {/* pb-14 on mobile for the fixed bottom navigation bar, reset on md+ */}
       <main id="main" className="relative flex-1 overflow-auto pb-14 md:pb-0">
-        {/* Top-right header credits button */}
-        <div className="absolute right-4 top-3 z-10">
+        {/* Top-right header: language toggle + credits */}
+        <div className="absolute right-4 top-3 z-10 flex items-center gap-2">
+          <LanguageToggle />
           <CreditHeaderButton />
         </div>
         <PageTransition>{children}</PageTransition>

@@ -7,6 +7,10 @@ import { AgentSection } from "@/components/agent-section";
 import { BillingSection } from "@/components/billing-section";
 import { CreditUsageHistory } from "@/components/credits/credit-usage-history";
 import { ProfileSection } from "@/components/profile-section";
+import { ProvidersSection } from "@/components/providers-section";
+import { MyApiSection } from "@/components/my-api-section";
+import { useLocale } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { SettingsSkeleton } from "@/components/skeletons/settings-skeleton";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -18,16 +22,18 @@ import {
   updateWorkspaceSettings,
 } from "@/lib/server-api";
 
-type SettingsTab = "profile" | "agent" | "billing" | "usage";
+type SettingsTab = "profile" | "agent" | "providers" | "billing" | "usage";
 
 const tabs: Array<{ id: SettingsTab; label: string }> = [
   { id: "profile", label: "Profile" },
   { id: "agent", label: "Agent" },
+  { id: "providers", label: "模型服务 · 我的 API" },
   { id: "billing", label: "Billing" },
   { id: "usage", label: "Usage" },
 ];
 
 export default function SettingsPage() {
+  const { t } = useLocale();
   const { session } = useAuth();
   const searchParams = useSearchParams();
 
@@ -135,7 +141,7 @@ export default function SettingsPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </div>
@@ -143,17 +149,27 @@ export default function SettingsPage() {
 
       <div className="max-w-xl">
         {activeTab === "profile" ? (
+          <>
+          <LanguageSwitcher />
           <ProfileSection
             displayName={profile.displayName}
             email={profile.email}
             onSave={handleProfileSave}
           />
+          </>
         ) : activeTab === "agent" ? (
           <AgentSection
             defaultModel={defaultModel}
             onSave={handleAgentSave}
             fetchModels={stableFetchModels}
           />
+        ) : activeTab === "providers" ? (
+          <>
+            {session?.access_token && (
+              <MyApiSection accessToken={session.access_token} />
+            )}
+            <ProvidersSection />
+          </>
         ) : activeTab === "usage" ? (
           <CreditUsageHistory />
         ) : (

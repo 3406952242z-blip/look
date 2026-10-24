@@ -69,6 +69,7 @@ export function createExcalidrawImageElement(opts: {
   title?: string;
   source?: "generated" | "uploaded";
   storageUrl?: string;
+  sourceElementIds?: string[];
 }): Record<string, unknown> {
   const element: Record<string, unknown> = {
     type: "image",
@@ -102,11 +103,14 @@ export function createExcalidrawImageElement(opts: {
     scale: [1, 1],
     crop: null,
   };
-  if (opts.title || opts.source || opts.storageUrl) {
+  if (opts.title || opts.source || opts.storageUrl || opts.sourceElementIds) {
     element.customData = {
       ...(opts.title ? { title: opts.title } : {}),
       ...(opts.source ? { source: opts.source } : {}),
       ...(opts.storageUrl ? { storageUrl: opts.storageUrl } : {}),
+      ...(opts.sourceElementIds && opts.sourceElementIds.length > 0
+        ? { sourceElementIds: opts.sourceElementIds }
+        : {}),
     };
   }
   return element;
@@ -116,6 +120,23 @@ export function createExcalidrawImageElement(opts: {
  * Fetch an image URL and convert it to a data URL string.
  * Routes through the server proxy to bypass browser CORS restrictions.
  */
+/** Decode a data URL to its true pixel dimensions (null if undecodable). */
+export function measureImage(
+  dataURL: string,
+): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () =>
+      resolve(
+        img.naturalWidth > 0 && img.naturalHeight > 0
+          ? { width: img.naturalWidth, height: img.naturalHeight }
+          : null,
+      );
+    img.onerror = () => resolve(null);
+    img.src = dataURL;
+  });
+}
+
 export async function fetchAsDataURL(url: string): Promise<string> {
   const proxyUrl = `${getServerBaseUrl()}/api/proxy-image?url=${encodeURIComponent(url)}`;
 
@@ -149,6 +170,7 @@ export async function insertImageOnCanvas(
     }) => void;
   },
   artifact: ImageArtifact,
+  sourceElementIds?: string[],
 ): Promise<void> {
   const dataURL = await fetchAsDataURL(artifact.url);
   const fileId = generateId();
@@ -162,20 +184,43 @@ export async function insertImageOnCanvas(
     },
   ]);
 
+  // Artifact width/height can be a stale default (e.g. 512x512) that does
+  // not match the real pixels. Excalidraw stretches the bitmap to the
+  // element box, so always re-measure the actual image and keep its ratio.
+  let trueWidth = artifact.width;
+  let trueHeight = artifact.height;
+  try {
+    const measured = await measureImage(dataURL);
+    if (measured) {
+      trueWidth = measured.width;
+      trueHeight = measured.height;
+    }
+  } catch {
+    /* keep artifact values as fallback */
+  }
+
   let x: number;
   let y: number;
   let width: number;
   let height: number;
 
   if (artifact.placement) {
-    // Agent-controlled placement
-    x = artifact.placement.x;
-    y = artifact.placement.y;
-    width = artifact.placement.width;
-    height = artifact.placement.height;
+    // Agent-controlled placement — fit inside the box, keep the true ratio
+    const p = artifact.placement;
+    const fit = scaleToFit(trueWidth, trueHeight, Math.max(p.width, p.height));
+    if (fit.width > p.width || fit.height > p.height) {
+      const ratio = Math.min(p.width / fit.width, p.height / fit.height);
+      width = Math.round(fit.width * ratio);
+      height = Math.round(fit.height * ratio);
+    } else {
+      width = fit.width;
+      height = fit.height;
+    }
+    x = p.x + (p.width - width) / 2;
+    y = p.y + (p.height - height) / 2;
   } else {
     // Smart auto-placement: viewport center if empty, next to elements if not
-    const scaled = scaleToFit(artifact.width, artifact.height, 600);
+    const scaled = scaleToFit(trueWidth, trueHeight, 600);
     width = scaled.width;
     height = scaled.height;
 
@@ -213,6 +258,9 @@ export async function insertImageOnCanvas(
     width,
     height,
     ...(artifact.title ? { title: artifact.title } : {}),
+    ...(sourceElementIds && sourceElementIds.length > 0
+      ? { sourceElementIds }
+      : {}),
     source: "generated",
     storageUrl: artifact.url,
   });
