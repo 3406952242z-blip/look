@@ -44,7 +44,7 @@ node apps/server/dev-gateway.mjs        # 8080 网关
 - **注册**：`POST /api/auth/signup`（service 直建 + email_confirm 绕过 Supabase 不发信的坑）；`/register` 页已通
 - **积分制**：`LOOMIC_UNLIMITED_CREDITS=false`；新用户 0 分、每日签到 50 分（free 档 standard 质量约 5-10 张/天）；**测试号豁免** = DB 层 `subscriptions.plan='ultra'` + `credit_balances.balance=999999999`（5 个 @test.loomic.com 工作区）
 - **BYO 双线**：设置页 `user_api_configs` 的 image_*（生图）与 agent_*（主脑 base/key/model）；**BYO 跳过积分闸门**（generate.ts / runtime.ts `agentByo`，自带 key 不扣平台积分）
-- 主脑模型 27 个（`http/models.ts`）、生图 3 个（quya 全量：gpt-image-2 / 2.5-flare / 2.5-sunburst）
+- 主脑模型 **仅 5 个真实可用**（`http/models.ts` OPENAI_MODELS 与 quya `/v1/models` 对齐：gpt-6.1-sol / gpt-6-sol / gpt-6-astra / gpt-5.6-sol / gpt-5.6-terra）——**列表必须与中转站实际模型严格一致**，虚标会导致 404 "not available for this group" 直接失败；`isKnownAgentModel` 白名单拦截 + run resolution 自动回退默认（localStorage 缓存的失效模型 id 也安全）；生图 3 个（gpt-image-2 / 2.5-flare / 2.5-sunburst）
 - 画布：下载按钮、图片编辑"改文字"模式、血缘连线（**快照机制**：Excalidraw 空白双击会清选中，必须在点击前记录 lastSelectionRef）
 - 生图客户端 90s 硬超时（`providers/openai-image.ts`，上游挂死不再无声卡住）
 
