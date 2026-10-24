@@ -181,6 +181,11 @@ function createStreamingChatModel(specifier: string): BaseLanguageModel {
         model: modelName,
         streaming: true,
         streamUsage: false,
+        // Relays (quya) occasionally hang between agent loop turns — without
+        // a timeout the run stays "running" forever and the chat shows only
+        // the last tool block with no follow-up. 120s bounds every turn.
+        timeout: 120_000,
+        maxRetries: 1,
         // GPT-6 tool calling requires Responses (Astra always; Sol/Luna when reasoning).
         ...(modelName.startsWith("gpt-6-") || modelName.startsWith("gpt-6.")
           ? { useResponsesApi: true }

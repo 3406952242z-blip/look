@@ -207,6 +207,23 @@ const AssistantMessage = React.memo(function AssistantMessage({
 
   const showThinking = isStreaming && !hasContent;
 
+  // Only generation results belong in the chat. Internal homework
+  // (read_file / list_dir / skill lookups ...) stays invisible.
+  const isResultTool = (name?: string) =>
+    name === "generate_image" || name === "generate_video";
+  const visibleToolCount = contentBlocks.filter(
+    (b) => b.type === "tool" && isResultTool(b.toolName),
+  ).length;
+  const nothingVisible =
+    !showThinking &&
+    contentBlocks.every((b) =>
+      b.type === "text"
+        ? b.text.trim().length === 0
+        : b.type === "tool"
+          ? !isResultTool(b.toolName)
+          : false,
+    );
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -12 }}
@@ -256,6 +273,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         }
 
         if (block.type === "tool") {
+          if (!isResultTool(block.toolName)) return null;
           return (
             <ToolBlockView key={block.toolCallId} block={block} />
           );
@@ -264,6 +282,9 @@ const AssistantMessage = React.memo(function AssistantMessage({
         // ImageBlock -- skip in assistant messages (user-side only)
         return null;
       })}
+      {nothingVisible && (
+        <div className="text-xs text-muted-foreground">✓ 已完成</div>
+      )}
     </motion.div>
   );
 });
