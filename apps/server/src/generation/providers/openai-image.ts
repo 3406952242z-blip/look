@@ -32,6 +32,13 @@ const OPENAI_IMAGE_MODELS: readonly ModelInfo[] = [
     description: "Image generation and editing with flexible image sizes.",
     iconUrl: ICON_OPENAI,
   },
+  {
+    id: `${MODEL_PREFIX}gemini-3.1-flash-image`,
+    displayName: "Gemini 3.1 Flash Image",
+    description:
+      "Google's Nano Banana-class image model — fast, strong text rendering and style control.",
+    iconUrl: "https://github.com/google.png",
+  },
 ];
 
 // All sizes are multiples of 16 and stay within the current Image API pixel limits.
@@ -68,16 +75,82 @@ export class OpenAIImageProvider implements ImageProvider {
   readonly name = "openai";
   readonly models = OPENAI_IMAGE_MODELS;
   private client: OpenAI;
+  private readonly baseURL: string | undefined;
+  private readonly primaryApiKey: string;
+  private geminiClient: OpenAI | null = null;
 
   constructor(apiKey: string, baseURL?: string) {
     // Hard timeout: relays (quya etc.) occasionally hang instead of erroring;
     // without this the request waits forever and the UI shows no feedback.
+    this.primaryApiKey = apiKey;
+    this.baseURL = baseURL;
     this.client = new OpenAI({
       apiKey,
       ...(baseURL ? { baseURL } : {}),
       timeout: 90_000,
       maxRetries: 1,
     });
+  }
+
+  /**
+   * gemini-3.1-flash-image ships with its OWN relay key (single-model grant,
+   * GEMINI_IMAGE_API_KEY). Fall back to the primary key when unset.
+   */
+  private clientFor(model: string): OpenAI {
+    if (model !== "gemini-3.1-flash-image") return this.client;
+    const geminiKey = process.env.GEMINI_IMAGE_API_KEY?.trim();
+    if (!geminiKey) return this.client;
+    if (!this.geminiClient) {
+      this.geminiClient = new OpenAI({
+        apiKey: geminiKey,
+        ...(this.baseURL ? { baseURL: this.baseURL } : {}),
+        timeout: 90_000,
+        maxRetries: 1,
+      });
+    }
+    return this.geminiClient;
+  }
+
+  private async generateViaChat(
+    client: OpenAI,
+    params: ImageGenerateParams,
+    model: string,
+  ): Promise<GeneratedImage> {
+    const content: any[] = [{ type: "text", text: params.prompt }];
+    for (const url of params.inputImages ?? []) {
+      const { data, mimeType } = await fetchAsBase64(this.name, url);
+      content.push({
+        type: "image_url",
+        image_url: { url: `data:${mimeType};base64,${data}` },
+      });
+    }
+    const response = await client.chat.completions.create({
+      model,
+      messages: [{ role: "user", content }],
+    });
+    const text = response.choices?.[0]?.message?.content ?? "";
+    const match = typeof text === "string"
+      ? text.match(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+/)
+      : null;
+    if (!match) {
+      throw new GenerationError(
+        this.name,
+        "no_output",
+        "Gemini returned no embedded image",
+      );
+    }
+    const dataUrl = match[0];
+    const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+    const metadata = await sharp(Buffer.from(b64, "base64")).metadata();
+    if (!metadata.width || !metadata.height) {
+      throw new GenerationError(this.name, "no_output", "Image data without dimensions");
+    }
+    return {
+      url: dataUrl,
+      mimeType: `image/${metadata.format ?? "jpeg"}`,
+      width: metadata.width,
+      height: metadata.height,
+    };
   }
 
   async generate(params: ImageGenerateParams): Promise<GeneratedImage> {
@@ -90,6 +163,15 @@ export class OpenAIImageProvider implements ImageProvider {
         "model_not_found",
         `Unknown OpenAI image model: ${params.model}`,
       );
+    }
+
+    const clientForModel = this.clientFor(model);
+
+    // gemini-3.1-flash-image does NOT expose the Images API on this relay
+    // ("Images API is not supported for this platform") — it generates via
+    // chat completions and returns the picture as a markdown data-URL.
+    if (model === "gemini-3.1-flash-image") {
+      return await this.generateViaChat(clientForModel, params, model);
     }
 
     const size = imageSize(params);
@@ -111,7 +193,7 @@ export class OpenAIImageProvider implements ImageProvider {
         n: 1,
       };
       const response = params.inputImages?.length
-        ? await this.client.images.edit({
+        ? await clientForModel.images.edit({
             ...request,
             ...(params.mask
               ? { mask: await dataUrlToMaskFile(params.mask) }
@@ -133,7 +215,7 @@ export class OpenAIImageProvider implements ImageProvider {
               }),
             ),
           })
-        : await this.client.images.generate(request);
+        : await clientForModel.images.generate(request);
       const base64 = response.data?.[0]?.b64_json;
       if (!base64) {
         throw new GenerationError(
