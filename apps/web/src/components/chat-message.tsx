@@ -21,6 +21,7 @@ export type ToolActivity = ToolBlock;
 /* ------------------------------------------------------------------ */
 
 type ChatMessageProps = {
+  canvasId?: string | undefined;
   role: "user" | "assistant";
   contentBlocks: ContentBlock[];
   isStreaming?: boolean;
@@ -42,6 +43,7 @@ export const ChatMessage = React.memo(
     role,
     contentBlocks,
     isStreaming,
+    canvasId,
   }: ChatMessageProps) {
     const isUser = role === "user";
 
@@ -53,6 +55,7 @@ export const ChatMessage = React.memo(
       <AssistantMessage
         contentBlocks={contentBlocks}
         isStreaming={isStreaming ?? false}
+        canvasId={canvasId}
       />
     );
   },
@@ -62,7 +65,8 @@ export const ChatMessage = React.memo(
     return (
       prev.role === next.role &&
       prev.contentBlocks === next.contentBlocks &&
-      prev.isStreaming === next.isStreaming
+      prev.isStreaming === next.isStreaming &&
+      prev.canvasId === next.canvasId
     );
   },
 );
@@ -181,9 +185,11 @@ const UserMessage = React.memo(function UserMessage({
 const AssistantMessage = React.memo(function AssistantMessage({
   contentBlocks,
   isStreaming,
+  canvasId,
 }: {
   contentBlocks: ContentBlock[];
   isStreaming: boolean;
+  canvasId?: string | undefined;
 }) {
   // Find the last text block index for streaming cursor placement
   const lastTextIdx = useMemo(() => {
@@ -275,7 +281,11 @@ const AssistantMessage = React.memo(function AssistantMessage({
         if (block.type === "tool") {
           if (!isResultTool(block.toolName)) return null;
           return (
-            <ToolBlockView key={block.toolCallId} block={block} />
+            <ToolBlockView
+              key={block.toolCallId}
+              block={block}
+              canvasId={canvasId}
+            />
           );
         }
 

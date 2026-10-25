@@ -615,14 +615,22 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               if (canvasId && result.object_path) {
                 try {
                   const writerClient = createClient(accessToken) as UserSupabaseClient;
-                  const explicitPlacement = (input as any).placementX != null && (input as any).placementY != null
-                    ? {
-                        x: (input as any).placementX,
-                        y: (input as any).placementY,
-                        width: (input as any).placementWidth ?? 512,
-                        height: (input as any).placementHeight ?? 512,
-                      }
-                    : undefined;
+                  // Models often send size without coordinates — honor what
+                  // they gave; the writer auto-locates any missing part.
+                  const explicitPlacement =
+                    (input as any).placementX != null ||
+                    (input as any).placementWidth != null
+                      ? {
+                          ...( (input as any).placementX != null
+                            ? { x: (input as any).placementX }
+                            : {}),
+                          ...( (input as any).placementY != null
+                            ? { y: (input as any).placementY }
+                            : {}),
+                          width: (input as any).placementWidth ?? 512,
+                          height: (input as any).placementHeight ?? 512,
+                        }
+                      : undefined;
 
                   const insertResult = await insertImageElement(
                     writerClient,

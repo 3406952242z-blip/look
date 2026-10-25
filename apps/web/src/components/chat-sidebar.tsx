@@ -995,6 +995,7 @@ export function ChatSidebar({
               <ChatMessage
                 key={msg.id}
                 role={msg.role}
+                canvasId={canvasId}
                 contentBlocks={msg.contentBlocks}
                 isStreaming={
                   streaming &&

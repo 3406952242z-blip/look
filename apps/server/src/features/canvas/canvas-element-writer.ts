@@ -184,7 +184,9 @@ function buildVideoElement(
 // ---------------------------------------------------------------------------
 
 const CANVAS_FILES_BUCKET = "project-assets";
-const IMAGE_MAX_SIZE = 600;
+// Keep generated images close to source resolution (1086x1448 etc.);
+// the old 600px cap made canvas art look blurry vs the chat preview.
+const IMAGE_MAX_SIZE = 2048;
 const VIDEO_MAX_SIZE = 800;
 
 /**
@@ -198,7 +200,9 @@ const VIDEO_MAX_SIZE = 800;
 export async function insertImageElement(
   client: { from: (table: string) => any; storage: { from: (bucket: string) => any } },
   opts: ImageInsertOpts,
-  explicitPlacement?: Placement,
+  // Partial: models often send size without coordinates (or vice versa) —
+  // any missing part is auto-located by calculateAutoPlacement below.
+  explicitPlacement?: Partial<Placement>,
 ): Promise<InsertResult> {
   // 1. Download image from storage and convert to base64 dataURL
   const { data: blob, error: dlError } = await client
@@ -228,10 +232,20 @@ export async function insertImageElement(
   const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
   const files = ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
 
-  // 3. Placement
-  const placement = explicitPlacement ?? calculateAutoPlacement(
-    elements, opts.width, opts.height, IMAGE_MAX_SIZE,
+  // 3. Placement — merge: honor explicit width/height when given (models
+  // frequently send size without coordinates), auto-locate the rest.
+  const auto = calculateAutoPlacement(
+    elements,
+    explicitPlacement?.width ?? opts.width,
+    explicitPlacement?.height ?? opts.height,
+    IMAGE_MAX_SIZE,
   );
+  const placement: Placement = {
+    x: explicitPlacement?.x ?? auto.x,
+    y: explicitPlacement?.y ?? auto.y,
+    width: explicitPlacement?.width ?? auto.width,
+    height: explicitPlacement?.height ?? auto.height,
+  };
 
   // 4. Build element + files entry with base64 dataURL
   const fileId = generateId();

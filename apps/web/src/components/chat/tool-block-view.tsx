@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -137,9 +138,13 @@ function findSidebarRect(el: HTMLElement | null): DOMRect | null {
 
 export const ToolBlockView = React.memo(function ToolBlockView({
   block,
+  canvasId,
 }: {
   block: ToolBlock;
+  /** Session-bound canvas — enables the "view on canvas" jump after generation. */
+  canvasId?: string | undefined;
 }) {
+  const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelRight, setPanelRight] = useState(416);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -235,13 +240,28 @@ export const ToolBlockView = React.memo(function ToolBlockView({
 
       {/* Layer 2b: Image generation card with inline preview */}
       {isImageTool && isCompleted && imageArtifact ? (
-        <ImageArtifactCard
-          artifact={imageArtifact}
-          cardTitle={cardTitle}
-          modelName={modelName}
-          hasDetails={!!hasDetails}
-          onOpenPanel={handleOpenPanel}
-        />
+        <div className="space-y-1.5">
+          <ImageArtifactCard
+            artifact={imageArtifact}
+            cardTitle={cardTitle}
+            modelName={modelName}
+            hasDetails={!!hasDetails}
+            onOpenPanel={handleOpenPanel}
+          />
+          {canvasId && (
+            <button
+              type="button"
+              onClick={() => router.push(`/canvas?id=${canvasId}`)}
+              className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <rect x="2" y="2" width="12" height="12" rx="2" />
+                <path d="M6 6h4v4H6z" />
+              </svg>
+              在画布中查看 →
+            </button>
+          )}
+        </div>
       ) : showCard ? (
         /* Layer 2: Generic output card (non-image tools) */
         <div className="rounded-xl border-[0.5px] border-border p-3">

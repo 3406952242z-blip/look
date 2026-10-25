@@ -101,6 +101,23 @@ export function CanvasEditor({
   // Excalidraw, so the quick-add menu must snapshot the selection from
   // BEFORE the click sequence, not read it afterwards.
   const lastSelectionRef = useRef<string[]>([]);
+  // Empty-canvas clicks must NOT drop the selection (users complained twice):
+  // Excalidraw clears it natively, so we restore the last non-empty selection
+  // unless the user explicitly pressed Escape.
+  const allowClearRef = useRef(false);
+  const restoringRef = useRef(false);
+  // Escape is the only way to drop a selection now (blank clicks keep it).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        allowClearRef.current = true;
+        lastSelectionRef.current = [];
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Quick-add progress toast (lives here because the menu unmounts on close)
   const [quickAddStatus, setQuickAddStatus] = useState<{
     kind: "busy" | "ok" | "error";
@@ -253,11 +270,34 @@ export function CanvasEditor({
       setSceneVersion((v) => v + 1);
       // Track the last non-empty selection (never overwrite with empty),
       // so lineage survives the deselect that precedes a canvas double-click.
+      // Clicking empty canvas re-selects the previous element instead of
+      // clearing it; Escape is the explicit way to drop a selection.
       try {
         const selected = appState?.selectedElementIds;
-        if (selected) {
-          const ids = Object.keys(selected).filter((id) => selected[id]);
-          if (ids.length > 0) lastSelectionRef.current = ids;
+        const ids = selected
+          ? Object.keys(selected).filter((id) => selected[id])
+          : [];
+        if (ids.length > 0) {
+          lastSelectionRef.current = ids;
+          allowClearRef.current = false;
+        } else if (
+          lastSelectionRef.current.length > 0 &&
+          !allowClearRef.current &&
+          !restoringRef.current
+        ) {
+          restoringRef.current = true;
+          const restore = lastSelectionRef.current;
+          excalidrawApi?.updateScene?.({
+            appState: {
+              selectedElementIds: Object.fromEntries(
+                restore.map((id) => [id, true]),
+              ),
+            },
+            captureUpdate: "UNDOABLE",
+          });
+          queueMicrotask(() => {
+            restoringRef.current = false;
+          });
         }
       } catch {
         /* appState may be partial during teardown */
