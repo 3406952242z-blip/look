@@ -239,8 +239,8 @@ export default function HomePage() {
           className="mb-3 flex items-center gap-2 md:mb-4"
         >
           <LoomicLogo className="size-7 text-foreground md:size-8" />
-          <span className="text-lg font-semibold text-foreground md:text-xl">
-            Look
+          <span className="text-lg font-semibold lowercase tracking-[0.18em] text-foreground md:text-xl">
+            look
           </span>
         </motion.div>
 

@@ -7,41 +7,11 @@ import { useTheme } from "next-themes";
 import { Sun, Moon, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { LoomicLogo } from "@/components/icons/loomic-logo";
 
 // ---------------------------------------------------------------------------
-// Loomic Logo SVG (reused from loading-screen)
+// look brand mark — shared component (the framing eye)
 // ---------------------------------------------------------------------------
-
-function LoomicLogo({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={cn("text-foreground", className)}
-      aria-hidden="true"
-    >
-      <g
-        stroke="currentColor"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 36 V26 Q12 12 26 12 H36" />
-        <path d="M64 12 H68" />
-        <path d="M88 32 V36" />
-        <path d="M88 64 V74 Q88 88 74 88 H64" />
-        <path d="M36 88 H26 Q12 88 12 74 V64" />
-      </g>
-      <path
-        d="M80.5 13 L83 19 L89 21.5 L83 24 L80.5 30 L78 24 L72 21.5 L78 19 Z"
-        fill="currentColor"
-      />
-      <circle cx="50" cy="50" r="15" stroke="currentColor" strokeWidth="8" />
-      <circle cx="50" cy="50" r="4.5" fill="currentColor" />
-    </svg>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Nav links config
