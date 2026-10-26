@@ -572,6 +572,24 @@ export function ChatSidebar({
             event.type === "run.failed" ||
             event.type === "run.canceled"
           ) {
+            // Backstop: if a tool block is still "running" when the run ends
+            // (upstream rejection + lost feedback used to leave it there
+            // forever, showing an endless "generating..." card), close it out.
+            updateSessionMessages(currentSessionId, (prev) =>
+              prev.map((m) => ({
+                ...m,
+                contentBlocks: m.contentBlocks.map((b) =>
+                  b.type === "tool" && b.status === "running"
+                    ? {
+                        ...b,
+                        status: "completed" as const,
+                        outputSummary:
+                          "生成未完成（上游拒绝或超时）——请重试，或换一个模型/描述再试。",
+                      }
+                    : b,
+                ),
+              })),
+            );
             resolveStream();
           }
         });
