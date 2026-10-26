@@ -11,9 +11,9 @@ export type HomeExampleCard = {
   title: string;
   prompt: string;
   /** Chinese variant of the prompt (filled when UI language is Chinese). */
-  promptZh?: string;
+  promptZh?: string | undefined;
   /** English variant of the title (cards are authored in Chinese). */
-  titleEn?: string;
+  titleEn?: string | undefined;
   /** Images shown on the preview card (generated output images, display only) */
   previewImages: string[];
   /** @mention items from the original Lovart input (images = actual inputs, tools = informational) */
@@ -33,8 +33,8 @@ export type HomeExampleSelection = {
   categoryLabel: string;
   title: string;
   prompt: string;
-  promptZh?: string;
-  titleEn?: string;
+  promptZh?: string | undefined;
+  titleEn?: string | undefined;
   previewImages: string[];
   inputMentions: InputMention[];
 };
