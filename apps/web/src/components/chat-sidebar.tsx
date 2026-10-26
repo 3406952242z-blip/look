@@ -644,6 +644,10 @@ export function ChatSidebar({
           }),
         );
       } finally {
+        // The attachments were already handed to startRun — always clear the
+        // composer, otherwise a slow/failed ack leaves stale images behind.
+        clearAttachments();
+        setMessageMentions([]);
         setStreaming(false);
       }
     },

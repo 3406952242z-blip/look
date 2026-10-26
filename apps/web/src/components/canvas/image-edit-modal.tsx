@@ -293,7 +293,7 @@ export function ImageEditModal({
   return createPortal(
     <div
       className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={() => { if (!loading) onClose(); }}
+      onClick={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div
@@ -304,7 +304,7 @@ export function ImageEditModal({
           <h3 className="text-sm font-semibold text-foreground">AI 编辑图片</h3>
           <button
             type="button"
-            onClick={() => { if (!loading) onClose(); }}
+            onClick={onClose}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
           >
             关闭
