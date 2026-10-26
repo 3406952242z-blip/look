@@ -1,0 +1,175 @@
+import sharp from "sharp";
+
+import type {
+  GeneratedImage,
+  ImageGenerateParams,
+  ImageProvider,
+  ModelInfo,
+} from "../types.js";
+import { GenerationError, fetchAsBase64 } from "../utils.js";
+
+/**
+ * Alibaba DashScope (Bailian) image provider.
+ *
+ * Protocol notes (verified 2026-10-26):
+ * - NOT OpenAI-compatible: `compatible-mode` rejects these models
+ *   ("Unsupported model ... for OpenAI compatibility mode").
+ * - Uses the native SYNC endpoint:
+ *   POST /api/v1/services/aigc/multimodal-generation/generation
+ *   body: { model, input: { messages: [{ role, content: [{ text }] }] },
+ *           parameters: { size: "W*H", n } }
+ * - Response: output.choices[0].message.content[0].image = signed OSS URL
+ *   (we download it server-side to a dataURL — OSS links have no CORS).
+ */
+const MODEL_PREFIX = "qwen-image-";
+
+// Only models that returned a real image in probe_qwen_batch are listed here
+// (MODELS.md rule: verify before shipping). Extend after each batch probe.
+const QWEN_IMAGE_MODELS: readonly ModelInfo[] = [
+  {
+    id: "qwen-image-3.0",
+    displayName: "Qwen Image 3.0",
+    description:
+      "Alibaba's flagship image model — strong Chinese text rendering and instruction following.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "qwen-image-3.0-pro",
+    displayName: "Qwen Image 3.0 Pro",
+    description: "Highest-fidelity Qwen image model — detail and typography.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "qwen-image-2.1-pro",
+    displayName: "Qwen Image 2.1 Pro",
+    description: "Balanced quality/speed, strong prompt adherence.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "qwen-image-2.0-pro",
+    displayName: "Qwen Image 2.0 Pro",
+    description: "Reliable text-to-image with clean composition.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "qwen-image-2.0",
+    displayName: "Qwen Image 2.0",
+    description: "Fast Qwen image generation (~3s).",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "wan2.7-image-pro",
+    displayName: "Wan 2.7 Image Pro",
+    description: "WanX lineage — photographic realism and lighting.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "wan2.7-image",
+    displayName: "Wan 2.7 Image",
+    description: "WanX fast general image generation.",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+  {
+    id: "z-image-turbo",
+    displayName: "Z Image Turbo",
+    description: "Ultra-fast draft image model (~4s).",
+    iconUrl: "https://github.com/alibaba.png",
+  },
+];
+
+// Official qwen-image sizes; unknown ratios fall back to square.
+const SIZE_MAP: Record<string, string> = {
+  "1:1": "1328*1328",
+  "16:9": "1664*928",
+  "9:16": "928*1664",
+};
+
+const DEFAULT_SIZE = "1024*1024";
+const ENDPOINT_DEFAULT =
+  "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+
+export class QwenImageProvider implements ImageProvider {
+  readonly name = "qwen";
+  readonly models = QWEN_IMAGE_MODELS;
+
+  async generate(params: ImageGenerateParams): Promise<GeneratedImage> {
+    const model = params.model;
+    if (!this.models.some((m) => m.id === model)) {
+      throw new GenerationError(
+        this.name,
+        "model_not_found",
+        `Unknown Qwen image model: ${model}`,
+      );
+    }
+    const apiKey = process.env.QWEN_IMAGE_API_KEY?.trim();
+    if (!apiKey) {
+      throw new GenerationError(
+        this.name,
+        "not_configured",
+        "QWEN_IMAGE_API_KEY is not configured",
+      );
+    }
+    const endpoint = process.env.QWEN_IMAGE_BASE_URL?.trim() || ENDPOINT_DEFAULT;
+    const size = SIZE_MAP[params.aspectRatio ?? "1:1"] ?? DEFAULT_SIZE;
+
+    const content: Array<Record<string, string>> = [{ text: params.prompt }];
+    // Text-to-image only for now — image-input (I2I) shape needs its own probe.
+    const body = JSON.stringify({
+      model,
+      input: { messages: [{ role: "user", content }] },
+      parameters: { size, n: 1 },
+    });
+
+    let res: Response;
+    try {
+      res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: ["Bearer", apiKey].join(" "),
+          "Content-Type": "application/json",
+        },
+        body,
+      });
+    } catch (err) {
+      throw new GenerationError(
+        this.name,
+        "api_error",
+        err instanceof Error ? err.message : "Qwen request failed",
+      );
+    }
+
+    const text = await res.text();
+    if (!res.ok) {
+      throw new GenerationError(
+        this.name,
+        "api_error",
+        `Qwen API ${res.status}: ${text.slice(0, 240)}`,
+      );
+    }
+
+    let imageUrl = "";
+    try {
+      const json = JSON.parse(text);
+      imageUrl =
+        json.output?.choices?.[0]?.message?.content?.[0]?.image ?? "";
+    } catch {
+      /* fall through to no_output */
+    }
+    if (!imageUrl) {
+      throw new GenerationError(this.name, "no_output", "Qwen returned no image");
+    }
+
+    // Download server-side to dodge OSS CORS when the browser renders it.
+    const { data, mimeType } = await fetchAsBase64(this.name, imageUrl);
+    const metadata = await sharp(Buffer.from(data, "base64")).metadata();
+    if (!metadata.width || !metadata.height) {
+      throw new GenerationError(this.name, "no_output", "Image without dimensions");
+    }
+    return {
+      url: `data:${mimeType};base64,${data}`,
+      mimeType,
+      width: metadata.width,
+      height: metadata.height,
+    };
+  }
+}

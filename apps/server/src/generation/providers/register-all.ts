@@ -12,6 +12,7 @@ import { GoogleVertexVideoProvider } from "./google-vertex-video.js";
 import { GoogleVideoProvider } from "./google-video.js";
 import { MetasoVideoProvider } from "./metaso-video.js";
 import { OpenAIImageProvider } from "./openai-image.js";
+import { QwenImageProvider } from "./qwen-image.js";
 import { registerImageProvider, registerVideoProvider } from "./registry.js";
 import { ReplicateImageProvider } from "./replicate-image.js";
 import { ReplicateVideoProvider } from "./replicate-video.js";
@@ -69,6 +70,12 @@ export function registerAllProviders(env: ServerEnv): void {
     registerImageProvider(
       new OpenAIImageProvider(env.openAIApiKey, env.openAIApiBase),
     );
+  }
+
+  // Qwen (Alibaba DashScope) — image only; key read from env because it is
+  // a per-provider secret outside the ServerEnv schema.
+  if (process.env.QWEN_IMAGE_API_KEY?.trim()) {
+    registerImageProvider(new QwenImageProvider());
   }
 
   // Volces — image only

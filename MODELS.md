@@ -43,6 +43,18 @@ const OPENAI_MODELS: ModelInfo[] = [
    - `clientFor(model)` 加分支，返回专用 `OpenAI` 实例——**主 key 不动**
 4. 尺寸/质量参数：`SIZES` 表按宽高比登记；chat 出图模式由模型自决尺寸
 
+## 入口 2b：千问 / 阿里百炼（DashScope）生图 — 独立 provider
+
+文件：`apps/server/src/generation/providers/qwen-image.ts`（`register-all.ts` 已按 key 存在自动注册）
+
+- **协议不是 OpenAI 兼容**（compatible-mode 会报 `Unsupported model`），必须走原生同步端点：
+  `POST https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+  body：`{ model, input: { messages: [{ role: "user", content: [{ text }] }] }, parameters: { size: "W*H", n } }`
+- 响应在 `output.choices[0].message.content[0].image`（签名 OSS URL，服务端下载转 dataURL 规避 CORS）
+- 密钥：`.env.local` 的 `QWEN_IMAGE_API_KEY`（可选 `QWEN_IMAGE_BASE_URL` 覆盖端点）
+- **已实测通过的 8 个模型**（2026-10-26 批量探测）：qwen-image-3.0 / 3.0-pro / 2.1-pro / 2.0-pro / 2.0、wan2.7-image-pro / wan2.7-image、z-image-turbo
+  （`qwen-flash-character` 400 不是生图；加新模型前先跑同样的真实生成探测）
+
 ## 入口 3：视频模型（预留）
 
 - 路由已就位：`POST /api/agent/generate-video`（`http/generate.ts`）
