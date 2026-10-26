@@ -33,6 +33,8 @@ type AdaptDeepAgentStreamOptions = {
   sessionId: string;
   signal?: AbortSignal;
   stream: AsyncIterable<LangChainStreamEvent | unknown>;
+  /** Workspace skills loaded for this run — announced as a visible status. */
+  workspaceSkills?: { name: string }[];
 };
 
 /**
@@ -60,6 +62,21 @@ export async function* adaptDeepAgentStream(
     timestamp: now(),
     type: "run.started",
   };
+
+  // Announce loaded workspace skills as a visible tool status (Lovart-style
+  // "技能加载完成" timeline entry) before the model starts talking.
+  if ((options.workspaceSkills?.length ?? 0) > 0) {
+    const names = (options.workspaceSkills ?? []).map((s) => s.name).slice(0, 6);
+    yield {
+      type: "tool.completed",
+      runId: options.runId,
+      timestamp: now(),
+      toolCallId: `skills-${options.runId}`,
+      toolName: "load_skills",
+      status: "completed",
+      outputSummary: `技能加载完成（${options.workspaceSkills?.length} 个）：${names.join("、")}`,
+    } as StreamEvent;
+  }
 
   if (options.signal?.aborted) {
     yield canceledEvent(options.runId, now);

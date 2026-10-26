@@ -1018,6 +1018,7 @@ export function ChatSidebar({
                 key={msg.id}
                 role={msg.role}
                 canvasId={canvasId}
+                onSend={(text) => void handleSend(text)}
                 contentBlocks={msg.contentBlocks}
                 isStreaming={
                   streaming &&

@@ -2,6 +2,8 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useAuth } from "../lib/auth-context";
+import { getServerBaseUrl } from "../lib/env";
 
 import type { MessageMention } from "@loomic/shared";
 import type { ImageAttachmentState } from "../hooks/use-image-attachments";
@@ -57,6 +59,33 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const { preference: videoPreference } = useVideoModelPreference();
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const modelBtnRef = useRef<HTMLButtonElement>(null);
+
+  // "/" slash command → skill picker (Lovart-style)
+  const { session } = useAuth();
+  const [skills, setSkills] = useState<{ name: string; description?: string }[]>([]);
+  useEffect(() => {
+    if (!session?.access_token) return;
+    fetch(`${getServerBaseUrl()}/api/workspaces/skills`, {
+      headers: { Authorization: ["Bearer", session.access_token].join(" ") },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => {
+        const list = Array.isArray(d) ? d : (d?.skills ?? []);
+        setSkills(list);
+      })
+      .catch(() => setSkills([]));
+  }, [session?.access_token]);
+  const slashQuery = value.startsWith("/") && !value.slice(1).includes(" ") ? value.slice(1) : null;
+  const slashMatches =
+    slashQuery !== null
+      ? skills
+          .filter((s) => s.name.toLowerCase().includes(slashQuery.toLowerCase()))
+          .slice(0, 6)
+      : [];
+  const pickSkill = (name: string) => {
+    setValue(`使用技能「${name}」：`);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  };
 
   useImperativeHandle(ref, () => ({
     clearAtQuery() {
@@ -262,6 +291,31 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                 >
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
+              </button>
+            ))}
+          </div>
+        )}
+        {slashMatches.length > 0 && (
+          <div className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border-[0.5px] border-border bg-card shadow-card">
+            <div className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+              / 使用技能
+            </div>
+            {slashMatches.map((s) => (
+              <button
+                key={s.name}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pickSkill(s.name);
+                }}
+                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted cursor-pointer"
+              >
+                <span className="text-sm font-medium text-foreground">{s.name}</span>
+                {s.description && (
+                  <span className="line-clamp-1 text-[11px] text-muted-foreground">
+                    {s.description}
+                  </span>
+                )}
               </button>
             ))}
           </div>

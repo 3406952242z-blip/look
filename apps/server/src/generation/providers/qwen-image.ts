@@ -112,8 +112,15 @@ export class QwenImageProvider implements ImageProvider {
     const endpoint = process.env.QWEN_IMAGE_BASE_URL?.trim() || ENDPOINT_DEFAULT;
     const size = SIZE_MAP[params.aspectRatio ?? "1:1"] ?? DEFAULT_SIZE;
 
-    const content: Array<Record<string, string>> = [{ text: params.prompt }];
-    // Text-to-image only for now — image-input (I2I) shape needs its own probe.
+    const content: Array<Record<string, string>> = [];
+    // Image-to-image (verified): qwen-image-2.0* accepts [{image},{text}].
+    // qwen-image-3.0 rejects image input (400) — text-to-image only.
+    if (params.inputImages?.length && !model.startsWith("qwen-image-3.0")) {
+      for (const url of params.inputImages) {
+        content.push({ image: url });
+      }
+    }
+    content.push({ text: params.prompt });
     const body = JSON.stringify({
       model,
       input: { messages: [{ role: "user", content }] },

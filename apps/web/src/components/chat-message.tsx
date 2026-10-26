@@ -9,6 +9,7 @@ import { MarkdownRenderer } from "./chat/markdown-renderer";
 import { MentionPill } from "./chat/mention-pill";
 import { ThinkingBlockView } from "./chat/thinking-block-view";
 import { ToolBlockView } from "./chat/tool-block-view";
+import { QuestionsCard } from "./chat/questions-card";
 
 // Re-export types for backward compatibility with existing consumers
 export type { ContentBlock, ToolArtifact };
@@ -22,6 +23,7 @@ export type ToolActivity = ToolBlock;
 
 type ChatMessageProps = {
   canvasId?: string | undefined;
+  onSend?: ((text: string) => void) | undefined;
   role: "user" | "assistant";
   contentBlocks: ContentBlock[];
   isStreaming?: boolean;
@@ -44,6 +46,7 @@ export const ChatMessage = React.memo(
     contentBlocks,
     isStreaming,
     canvasId,
+    onSend,
   }: ChatMessageProps) {
     const isUser = role === "user";
 
@@ -56,6 +59,7 @@ export const ChatMessage = React.memo(
         contentBlocks={contentBlocks}
         isStreaming={isStreaming ?? false}
         canvasId={canvasId}
+        onSend={onSend}
       />
     );
   },
@@ -66,7 +70,8 @@ export const ChatMessage = React.memo(
       prev.role === next.role &&
       prev.contentBlocks === next.contentBlocks &&
       prev.isStreaming === next.isStreaming &&
-      prev.canvasId === next.canvasId
+      prev.canvasId === next.canvasId &&
+      prev.onSend === next.onSend
     );
   },
 );
@@ -186,10 +191,12 @@ const AssistantMessage = React.memo(function AssistantMessage({
   contentBlocks,
   isStreaming,
   canvasId,
+  onSend,
 }: {
   contentBlocks: ContentBlock[];
   isStreaming: boolean;
   canvasId?: string | undefined;
+  onSend?: ((text: string) => void) | undefined;
 }) {
   // Find the last text block index for streaming cursor placement
   const lastTextIdx = useMemo(() => {
@@ -216,7 +223,9 @@ const AssistantMessage = React.memo(function AssistantMessage({
   // Only generation results belong in the chat. Internal homework
   // (read_file / list_dir / skill lookups ...) stays invisible.
   const isResultTool = (name?: string) =>
-    name === "generate_image" || name === "generate_video";
+    name === "generate_image" ||
+    name === "generate_video" ||
+    name === "load_skills";
   const visibleToolCount = contentBlocks.filter(
     (b) => b.type === "tool" && isResultTool(b.toolName),
   ).length;
@@ -279,6 +288,24 @@ const AssistantMessage = React.memo(function AssistantMessage({
         }
 
         if (block.type === "tool") {
+          // Lovart-style clarifying questions — interactive card, pick = send.
+          if (block.toolName === "ask_user_questions" && onSend) {
+            const input = (block.input ?? {}) as {
+              questions?: { question: string; options: string[] }[];
+              context?: string;
+            };
+            if (Array.isArray(input.questions) && input.questions.length > 0) {
+              return (
+                <QuestionsCard
+                  key={block.toolCallId}
+                  questions={input.questions}
+                  context={input.context}
+                  onSend={onSend}
+                />
+              );
+            }
+            return null;
+          }
           if (!isResultTool(block.toolName)) return null;
           return (
             <ToolBlockView

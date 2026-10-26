@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { editImageDirect } from "@/lib/server-api";
+import { getServerBaseUrl } from "@/lib/env";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
@@ -31,7 +32,7 @@ type SourceElement = {
   height: number;
 };
 
-type Mode = "inpaint" | "outpaint" | "background" | "text";
+type Mode = "inpaint" | "outpaint" | "background" | "text" | "layer";
 
 const MAX_DISPLAY = 460;
 
@@ -230,14 +231,87 @@ export function ImageEditModal({
 
   const canSubmit =
     !!img &&
-    (mode === "text" ? !!replaceText.trim() : !!prompt.trim()) &&
+    (mode === "layer" ||
+      (mode === "text" ? !!replaceText.trim() : !!prompt.trim())) &&
     !loading &&
     (mode === "outpaint" ||
       mode === "background" ||
-      (selRect && selRect.w >= 8 && selRect.h >= 8));
+      mode === "layer" ||
+      (selRect && selRect.w >= 8 && selRect.h >= 8)));
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
+
+    // Layer split: i2i background removal via qwen-image-2.0-pro (verified
+    // endpoint) — result lands beside the source as a new transparent layer.
+    if (mode === "layer") {
+      const srcUrl =
+        (sourceElement as any).storageUrl || (sourceElement as any).dataUrl;
+      if (!srcUrl) {
+        setError("缺少源图链接，无法拆分。");
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(
+          `${getServerBaseUrl()}/api/agent/generate-image`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: ["Bearer", accessToken].join(" "),
+            },
+            body: JSON.stringify({
+              prompt:
+                "Remove the background completely. Keep only the main subject exactly as-is with a transparent background. Do not change the subject.",
+              model: "qwen-image-2.0-pro",
+              aspectRatio: "1:1",
+              quality: "standard",
+              inputImages: [srcUrl],
+            }),
+          },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            (data as any).error?.message ?? "拆分图层失败，请重试。",
+          );
+        }
+        const dataURL = await fetchAsDataURL((data as any).url);
+        const fileId = generateId();
+        excalidrawApi.addFiles([
+          { id: fileId, dataURL, mimeType: (data as any).mimeType ?? "image/png", created: Date.now() },
+        ]);
+        const ratio =
+          (data as any).height > 0 ? (data as any).width / (data as any).height : 1;
+        const elW = sourceElement.width;
+        const elH = Math.round(elW / ratio);
+        const imageElement = createExcalidrawImageElement({
+          fileId,
+          x: sourceElement.x + sourceElement.width + 48,
+          y: sourceElement.y,
+          width: elW,
+          height: elH,
+          title: "主体层 · 去背景",
+          source: "generated",
+          storageUrl: (data as any).url,
+          sourceElementIds: [sourceElement.id],
+        });
+        excalidrawApi.updateScene({
+          elements: [...excalidrawApi.getSceneElements(), imageElement],
+          captureUpdate: "IMMEDIATELY",
+        });
+        onClose();
+        return;
+      } catch (err) {
+        console.error("[layer-split] failed:", err);
+        setError(err instanceof Error ? err.message : "拆分失败，请重试。");
+        setLoading(false);
+        return;
+      }
+    }
+
     const req = buildRequest();
     if (!req) {
       setError("请先在图上框选要重绘的区域。");
@@ -316,6 +390,7 @@ export function ImageEditModal({
           {([
             ["inpaint", "局部重绘"],
             ["text", "改文字"],
+            ["layer", "拆分图层"],
             ["outpaint", "扩图"],
             ["background", "换背景"],
           ] as const).map(([m, label]) => (
@@ -350,7 +425,9 @@ export function ImageEditModal({
         </div>
 
         <div className="mb-2 text-[11px] text-muted-foreground">
-          {mode === "text"
+          {mode === "layer"
+            ? "一键把主体从背景中分离，生成透明背景的新图层（可单独移动/下载）"
+            : mode === "text"
             ? "框住要修改的文字（红框），在下方输入新文字——AI 会按原字体样式替换"
             : mode === "inpaint"
               ? "在图片上拖拽框选要重绘的区域（红框内会被重新生成）"
@@ -395,7 +472,7 @@ export function ImageEditModal({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={loading}
-          hidden={mode === "text"}
+          hidden={mode === "text" || mode === "layer"}
           placeholder={
             mode === "inpaint"
               ? "描述选中区域要变成什么，如：换成海边的背景"

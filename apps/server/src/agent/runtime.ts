@@ -1266,6 +1266,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
         sessionId: run.sessionId,
         signal: run.controller.signal,
         stream,
+        workspaceSkills: workspaceSkills.map((s) => ({ name: s.name })),
       })) {
         run.status = mapEventToStatus(event);
         try {

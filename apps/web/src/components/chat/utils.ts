@@ -34,6 +34,8 @@ const TOOL_CONFIG: Record<string, ToolDisplayConfig> = {
   get_brand_kit: { label: "\u54c1\u724c\u5de5\u5177\u5305", icon: "palette", showCard: true },
   project_search: { label: "\u641c\u7d22\u9879\u76ee", icon: "search", showCard: true },
   task: { label: "\u6267\u884c\u4efb\u52a1", icon: "tool", showCard: false },
+  load_skills: { label: "\u6280\u80fd\u52a0\u8f7d", icon: "tool", showCard: true },
+  ask_user_questions: { label: "\u63d0\u95ee", icon: "eye", showCard: false },
 };
 
 export function getToolConfig(toolName: string): ToolDisplayConfig {

@@ -31,6 +31,8 @@ const generateImageRequestSchema = z.object({
   model: z.string().optional(),
   aspectRatio: z.enum(["1:1", "16:9", "9:16", "4:3", "3:4"]).optional(),
   quality: z.enum(["standard", "hd", "ultra"]).optional(),
+  /** Reference images (URLs) for image-to-image edits like layer splitting. */
+  inputImages: z.array(z.string()).max(3).optional(),
 });
 
 const generateVideoRequestSchema = z.object({
@@ -216,6 +218,9 @@ export async function registerGenerateRoutes(
           model,
           aspectRatio: payload.aspectRatio ?? "1:1",
           ...(payload.quality ? { quality: payload.quality } : {}),
+          ...(payload.inputImages?.length
+            ? { inputImages: payload.inputImages }
+            : {}),
         },
         userOverride,
       );

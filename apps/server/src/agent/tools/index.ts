@@ -20,6 +20,7 @@ import {
 } from "./video-generate.js";
 import { createPersistSandboxFileTool } from "./persist-sandbox-file.js";
 import { createReadLocalFolderTool } from "./read-local-folder.js";
+import { createUserQuestionsTool } from "./ask-user-questions.js";
 
 export { createImageGenerateTool } from "./image-generate.js";
 export { createVideoGenerateTool } from "./video-generate.js";
@@ -95,6 +96,8 @@ export function createMainAgentTools(
     }),
     // P2 资料驱动策划：读取本机允许目录内的资料文档
     createReadLocalFolderTool(backend, deps),
+    // Lovart/MCoT-style clarifying questions before generation
+    createUserQuestionsTool(),
     // execute 工具由 deepagents FilesystemMiddleware 自动注入，
     // 因为 CompositeBackend 的 default backend 是 LocalShellBackend。
     // 不需要在这里手动注册。
