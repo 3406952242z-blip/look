@@ -10,6 +10,10 @@ export type InputMention = {
 export type HomeExampleCard = {
   title: string;
   prompt: string;
+  /** Chinese variant of the prompt (filled when UI language is Chinese). */
+  promptZh?: string;
+  /** English variant of the title (cards are authored in Chinese). */
+  titleEn?: string;
   /** Images shown on the preview card (generated output images, display only) */
   previewImages: string[];
   /** @mention items from the original Lovart input (images = actual inputs, tools = informational) */
@@ -29,6 +33,8 @@ export type HomeExampleSelection = {
   categoryLabel: string;
   title: string;
   prompt: string;
+  promptZh?: string;
+  titleEn?: string;
   previewImages: string[];
   inputMentions: InputMention[];
 };

@@ -67,7 +67,7 @@ const cardItem = {
 // Home Page
 // ---------------------------------------------------------------------------
 export default function HomePage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { session, signOut } = useAuth();
   const router = useRouter();
 
@@ -199,7 +199,11 @@ export default function HomePage() {
 
   const handleExampleSelect = useCallback((selection: HomeExampleSelection) => {
     setSelectedExample(selection);
-    promptRef.current?.fill(selection.prompt);
+    // Follow the language switch: use the Chinese prompt variant when the
+    // UI is Chinese (the model understands both).
+    promptRef.current?.fill(
+      locale === "zh" && selection.promptZh ? selection.promptZh : selection.prompt,
+    );
   }, []);
 
   const handleExampleClear = useCallback(() => {

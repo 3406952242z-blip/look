@@ -122,6 +122,8 @@ function toSelection(
     categoryLabel: category.label,
     title: example.title,
     prompt: example.prompt,
+    promptZh: example.promptZh,
+    titleEn: example.titleEn,
     previewImages: example.previewImages,
     inputMentions: example.inputMentions,
   };

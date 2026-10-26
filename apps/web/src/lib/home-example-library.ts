@@ -32,12 +32,34 @@ export function mapHomeExampleRows(
         : {}),
       examples: [...(examplesByCategory.get(category.key) ?? [])]
         .sort((left, right) => left.sort_order - right.sort_order)
-        .map((example) => ({
-          title: example.title,
-          prompt: example.prompt,
-          previewImages: example.image_urls,
-          inputMentions: (Array.isArray(example.input_mentions) ? example.input_mentions : []) as InputMention[],
-        })),
+        .map((example) => {
+          // input_mentions is either a legacy array of mentions, or an object
+          // `{ prompt_zh, mentions }` carrying the bilingual prompt variant.
+          const rawMentions: unknown = example.input_mentions;
+          const mentionsObj =
+            rawMentions && typeof rawMentions === "object" && !Array.isArray(rawMentions)
+              ? (rawMentions as Record<string, unknown>)
+              : null;
+          const mentions = Array.isArray(rawMentions)
+            ? rawMentions
+            : Array.isArray(mentionsObj?.mentions)
+              ? (mentionsObj!.mentions as InputMention[])
+              : [];
+          return {
+            title: example.title,
+            prompt: example.prompt,
+            titleEn:
+              typeof mentionsObj?.title_en === "string" && mentionsObj.title_en.length > 0
+                ? (mentionsObj.title_en as string)
+                : undefined,
+            promptZh:
+              typeof mentionsObj?.prompt_zh === "string" && mentionsObj.prompt_zh.length > 0
+                ? (mentionsObj.prompt_zh as string)
+                : undefined,
+            previewImages: example.image_urls,
+            inputMentions: mentions,
+          };
+        })
     }));
 }
 
