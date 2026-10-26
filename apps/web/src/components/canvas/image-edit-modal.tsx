@@ -237,7 +237,7 @@ export function ImageEditModal({
     (mode === "outpaint" ||
       mode === "background" ||
       mode === "layer" ||
-      (selRect && selRect.w >= 8 && selRect.h >= 8)));
+      (selRect && selRect.w >= 8 && selRect.h >= 8));
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
