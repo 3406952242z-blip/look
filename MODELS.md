@@ -30,6 +30,20 @@ const OPENAI_MODELS: ModelInfo[] = [
 - server 是 `--watch`，保存即生效
 - 默认模型在 `.env.local` 的 `LOOMIC_AGENT_MODEL`
 
+## 入口 1b：千问 / 阿里百炼（DashScope）对话模型
+
+文件：`apps/server/src/http/models.ts`（DASHSCOPE_MODELS）+ `agent/runtime.ts`（前缀路由）
+
+- id 统一用 `dashscope:<百炼真实id>`；runtime 见到该前缀会把 run 的 `openAIApiBase` 换成
+  `https://dashscope.aliyuncs.com/compatible-mode/v1`、key 换成 `QWEN_IMAGE_API_KEY`，剥掉前缀后交 OpenAI SDK
+- **协议**：compatible-mode（OpenAI 兼容 chat/completions）——对话模型直接可用；
+  但百炼的**生图**模型不走 compatible（报 Unsupported model），见入口 2b 原生端点
+- 密钥：同一个 `QWEN_IMAGE_API_KEY`（.env.local）；可用 `DASHSCOPE_API_BASE` 覆盖端点
+- **已实测可用的对话模型**（2026-10-26 chat/completions 探测）：
+  qwen3.8-max、qwen3.8-flash、deepseek-v4-pro-0813、glm-5.3
+  （kimi/kimi-k3 报 "product is not activated" 不可用；全量列表 180 个，探测脚本 `scratch/list_qwen_models.cjs`、`probe_qwen_chat.cjs`）
+- 加新千问对话模型：先跑 probe（200 + 有 content）→ DASHSCOPE_MODELS 加一行 → 前端模型选择器自动带出
+
 ## 入口 2：生图模型
 
 文件：`apps/server/src/generation/providers/openai-image.ts`

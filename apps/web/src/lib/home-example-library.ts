@@ -52,6 +52,10 @@ export function mapHomeExampleRows(
               typeof mentionsObj?.title_en === "string" && mentionsObj.title_en.length > 0
                 ? (mentionsObj.title_en as string)
                 : undefined,
+            guide:
+              typeof mentionsObj?.guide === "string" && mentionsObj.guide.length > 0
+                ? (mentionsObj.guide as string)
+                : undefined,
             promptZh:
               typeof mentionsObj?.prompt_zh === "string" && mentionsObj.prompt_zh.length > 0
                 ? (mentionsObj.prompt_zh as string)

@@ -14,6 +14,8 @@ export type HomeExampleCard = {
   promptZh?: string | undefined;
   /** English variant of the title (cards are authored in Chinese). */
   titleEn?: string | undefined;
+  /** Guided-flow marker, e.g. "logo-mockup". */
+  guide?: string | undefined;
   /** Images shown on the preview card (generated output images, display only) */
   previewImages: string[];
   /** @mention items from the original Lovart input (images = actual inputs, tools = informational) */
@@ -35,6 +37,7 @@ export type HomeExampleSelection = {
   prompt: string;
   promptZh?: string | undefined;
   titleEn?: string | undefined;
+  guide?: string | undefined;
   previewImages: string[];
   inputMentions: InputMention[];
 };

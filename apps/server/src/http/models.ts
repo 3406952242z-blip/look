@@ -14,6 +14,16 @@ const OPENAI_MODELS: ModelInfo[] = [
   { id: "openai:gpt-5.6-terra", name: "GPT-5.6 Terra", provider: "openai" },
 ];
 
+// DashScope (Alibaba) — OpenAI-compatible endpoint with its OWN base URL and
+// key (QWEN_IMAGE_API_KEY). Runtime swaps openAIApiBase/Key per-run when it
+// sees a "dashscope:" prefix (verified 2026-10-26 against /v1/chat/completions).
+const DASHSCOPE_MODELS: ModelInfo[] = [
+  { id: "dashscope:qwen3.8-max", name: "Qwen 3.8 Max", provider: "openai" },
+  { id: "dashscope:qwen3.8-flash", name: "Qwen 3.8 Flash", provider: "openai" },
+  { id: "dashscope:deepseek-v4-pro-0813", name: "DeepSeek V4 Pro", provider: "openai" },
+  { id: "dashscope:glm-5.3", name: "GLM 5.3", provider: "openai" },
+];
+
 const GOOGLE_MODELS: ModelInfo[] = [
   // Gemini 3 series (Preview)
   { id: "google:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", provider: "google" },
@@ -34,6 +44,7 @@ const GOOGLE_MODELS: ModelInfo[] = [
 const ALL_KNOWN_AGENT_MODELS = new Set([
   ...OPENAI_MODELS.map((m) => m.id),
   ...GOOGLE_MODELS.map((m) => m.id),
+  ...DASHSCOPE_MODELS.map((m) => m.id),
 ]);
 
 export function isKnownAgentModel(modelId: string): boolean {
@@ -45,6 +56,7 @@ export async function registerModelRoutes(app: FastifyInstance, env: ServerEnv) 
     const models: ModelInfo[] = [];
     if (env.openAIApiKey) models.push(...OPENAI_MODELS);
     if (env.googleApiKey || env.googleVertexProject) models.push(...GOOGLE_MODELS);
+    if (process.env.QWEN_IMAGE_API_KEY?.trim()) models.push(...DASHSCOPE_MODELS);
     return reply.code(200).send(modelListResponseSchema.parse({ models }));
   });
 

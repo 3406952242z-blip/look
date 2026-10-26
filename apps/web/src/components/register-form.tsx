@@ -28,6 +28,9 @@ export function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [sendingCode, setSendingCode] = useState(false);
+  const [codeCountdown, setCodeCountdown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +44,46 @@ export function RegisterForm() {
     }
   }
 
+  async function handleSendCode() {
+    const trimmed = email.trim();
+    if (!trimmed || sendingCode || codeCountdown > 0) return;
+    setSendingCode(true);
+    setError(null);
+    try {
+      const res = await fetch(`${getServerBaseUrl()}/api/auth/send-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "发送验证码失败");
+        return;
+      }
+      setCodeCountdown(60);
+      const timer = window.setInterval(() => {
+        setCodeCountdown((s) => {
+          if (s <= 1) window.clearInterval(timer);
+          return s - 1;
+        });
+      }, 1000);
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSendingCode(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !password) return;
     if (password !== confirmPassword) {
       setError("两次输入的密码不一致");
+      return;
+    }
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError("请输入邮箱收到的 6 位验证码");
       return;
     }
 
@@ -60,7 +97,7 @@ export function RegisterForm() {
       const res = await fetch(`${getServerBaseUrl()}/api/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed, password }),
+        body: JSON.stringify({ email: trimmed, password, code: code.trim() }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -183,6 +220,34 @@ export function RegisterForm() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                 />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="code">邮箱验证码</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="code"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="6 位验证码"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSendCode}
+                    disabled={sendingCode || codeCountdown > 0 || !email.trim()}
+                    className="shrink-0"
+                  >
+                    {codeCountdown > 0
+                      ? `${codeCountdown}s`
+                      : sendingCode
+                        ? "发送中…"
+                        : "获取验证码"}
+                  </Button>
+                </div>
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "创建中..." : "创建账号"}

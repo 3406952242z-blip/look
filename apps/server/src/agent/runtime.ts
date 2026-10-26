@@ -987,6 +987,26 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           }
         }
 
+        // DashScope (Alibaba) agent models ride the OpenAI-compatible
+        // endpoint with their OWN base URL + key — swap the env just for
+        // this run and strip the prefix so the OpenAI SDK picks it up.
+        let runAgentEnv = agentEnv;
+        if (typeof resolvedModel === "string" && resolvedModel.startsWith("dashscope:")) {
+          const qwenKey = process.env.QWEN_IMAGE_API_KEY?.trim();
+          if (qwenKey) {
+            runAgentEnv = {
+              ...agentEnv,
+              openAIApiBase:
+                process.env.DASHSCOPE_API_BASE?.trim() ||
+                "https://dashscope.aliyuncs.com/compatible-mode/v1",
+              openAIApiKey: qwenKey,
+            };
+            resolvedModel = `openai:${resolvedModel.slice("dashscope:".length)}` as typeof resolvedModel;
+          } else {
+            console.warn("[agent.run] dashscope model requested but QWEN_IMAGE_API_KEY missing — falling back to default");
+          }
+        }
+
         // Build persistImage closure using the user's Supabase client.
         // Client creation is deferred into the closure so it only runs
         // when an image is actually generated (avoids throwing in tests
@@ -1106,7 +1126,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           ...(run.canvasId ? { canvasId: run.canvasId } : {}),
           ...(persistence ? { checkpointer: persistence.checkpointer } : {}),
           ...(options.connectionManager ? { connectionManager: options.connectionManager } : {}),
-          env: agentEnv,
+          env: runAgentEnv,
           ...(resolvedModel ? { model: resolvedModel } : {}),
           ...(persistImage ? { persistImage } : {}),
           // execute 工具由 LocalShellBackend 自动提供，无需手动传递

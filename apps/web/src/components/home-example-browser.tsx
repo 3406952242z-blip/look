@@ -124,6 +124,7 @@ function toSelection(
     prompt: example.prompt,
     promptZh: example.promptZh,
     titleEn: example.titleEn,
+    guide: example.guide,
     previewImages: example.previewImages,
     inputMentions: example.inputMentions,
   };

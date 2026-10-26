@@ -37,7 +37,23 @@ node apps/server/dev-gateway.mjs        # 8080 网关
 5. 视频 API 未配置（待 key）；相关标注"待 key"
 6. 中英 i18n：文案先进 `apps/web/src/lib/i18n-dict.ts`（EN_DICT 中→英、ZH_DICT 英→中），组件用 `useLocale().t()`；**上游英文硬编码页面**要包 t()
 
-## 当前状态（2026-10-24 已完成）
+## 当前状态（2026-10-26 最新）
+
+### 本轮完成（2026-10-26，全部已部署）
+- **look 品牌视觉 v2「取景之眼」**：四角取景框 + 黄绿(#C9E545)对焦刻度 + 纯黑瞳孔 + 黄绿高光（无渐变，单色可印刷、亲和）；已替换 `public/logo.svg`、`favicon.svg`、`icons/loomic-logo.tsx`（LoomicLogo/Inverted/LookWordmark）、加载屏、落地页导航（floating-nav 删内联旧 SVG 改组件）
+- **左侧栏升级**：图标+文字标签（t 双语）+ hover 介绍卡片（NavItem.description/En）+ active 黄绿描边胶囊
+- **示例区/灵感发现全双语**：`input_mentions` jsonb 存 `{prompt_zh, title_en, mentions, guide}`；映射层兼容 legacy 数组与对象两种形态；填充按 locale 选（home 页 handleExampleSelect）
+- **分类业务化**：示例区 7 类（精选/设计/**品牌设计**/**包装设计**/插画与艺术/电商与社媒/影视与视频）；灵感发现 **10 类**（新增包装设计、电商与社媒）
+- **内容提质**：品牌设计 52 条 + 包装设计 6 条全新双语高质量提示词（示例区，REST 写入）；灵感发现品牌设计 **51 封面**按案例提示词 qwen-image-2.0-pro 重生成（2 张失败待补，脚本 `scratch/gen_discovery_covers.cjs`，SKIP/LIMIT env 分批，429 退避）
+- **千问大脑接入**：`models.ts` DASHSCOPE_MODELS 4 个（qwen3.8-max / qwen3.8-flash / deepseek-v4-pro-0813 / glm-5.3，均实测 200；kimi 未激活已排除）；runtime `dashscope:` 前缀路由 → 换 openAIApiBase 为 compatible-mode + `QWEN_IMAGE_API_KEY`，剥前缀交 OpenAI SDK
+- **API 设置页重构**（`my-api-section.tsx`）：协议说明 + 分组卡片（Agent 大脑/图片可填，视频/3D/音频"即将支持"）+ 双语；**修复脱敏器把 `apiKey: ***` 注入源码的破坏（3 处）
+- **邮箱验证码注册**：表 `email_verification_codes`（RLS 锁死，仅 service 可读写）；`POST /api/auth/send-code`（60s 限频、10 分钟有效、SMTP 发送）；signup 强制校验 6 位码（5 次错锁）；前端 register-form 验证码输入+60s 倒计时按钮；**SMTP 未配置时 send-code 返回 503**——在 .env.local 填 `SMTP_HOST/PORT/USER/PASS`（QQ/163 授权码即可）后生效；`EMAIL_CODE_DEV=true` 时码打 server 日志（仅本地调试）
+- **Logo 物料引导**：`components/logo-mockup-guide.tsx`——"把 Logo 放到一切物料上"案例点击后弹引导（① 上传 logo ② 物料多选 chips ③ 风格 → 合成完整 prompt 填入输入框，logo 文件进聊天附件）；案例 `id=105ebdf9` input_mentions.guide="logo-mockup" 标记驱动
+- **多用户隔离实测结论**：starter/pro 跨账号实测只见各自 project/canvas/chat（RLS+workspace 隔离全部正确）；"看到别人图"= 共享测试账号所致，新用户应自行注册（/register 已通验证码流程）
+- **git 免弹窗**：`gh auth setup-git` 已配（gh keyring token 做 git 凭证），push 零交互
+- **云端交付物桶**：Supabase storage `deliverables`（public），`D:\aaaaaa\Hermes产出地` 同步上传（脚本 `scratch/upload_deliverables.cjs`），URL 前缀 `https://tkzsqxtxjncjeenwoyrv.supabase.co/storage/v1/object/public/deliverables/<相对路径>`
+
+### 历史状态（2026-10-24）
 
 - P0/P1/P2 全验收；对标 TapNow：双击菜单、血缘连线、小地图、换背景、AI 工具条挂载、45 套品牌库、灵感发现 **8 分类 × 50 = 405 条**（DB `home_discovery_*`）
 - 改名 Look + 首页重设计；中英 i18n；同源网关 + 双 CORS 修复（HTTP/WS）
@@ -69,7 +85,9 @@ Supabase 管理/直查脚本在本机 scratch：`sql.cjs`（REST rpc 直查）�
 
 ## 下一步待办（roadmap）
 
+- **邮箱验证 SMTP**：.env.local 填 SMTP_*（如 QQ 邮箱授权码）后注册验证码即真实发信（现在 503）
+- **灵感发现其余 9 类**：提示词提质 + 封面按案例重生成（品牌设计类已完成，脚本 SKIP/LIMIT 分批跑）
+- **示例区其余分类**（设计/插画/电商/影视/精选）双语提示词重写（同品牌设计 52 条标准）
 - 支付充值通道（需支付主体：微信/支付宝商户号）→ 付费积分正式化
-- 视频 API key 接入（BYO video 字段已预留）
-- 灵感发现封面：现为 13 张 showcase 轮换，可批量生成专属封面替换
+- 视频 API key 接入（BYO video 字段已预留；设置页视频/3D/音频卡片现为"即将支持"占位）
 - 云服务器 24/7 部署（用户暂缓，当前本机挂机 + 开机自启 + 防睡眠已配）

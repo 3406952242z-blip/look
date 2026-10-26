@@ -13,6 +13,7 @@ import { HomeDiscoveryGallery } from "@/components/home-discovery-gallery";
 import { DeleteProjectDialog } from "@/components/delete-project-dialog";
 import { HomeExampleBrowser } from "@/components/home-example-browser";
 import { HomePrompt, type HomePromptHandle } from "@/components/home-prompt";
+import { LogoMockupGuide } from "@/components/logo-mockup-guide";
 import { LoadingScreen } from "@/components/loading-screen";
 import { LoomicLogo } from "@/components/icons/loomic-logo";
 import { HomeProjectsSkeleton } from "@/components/skeletons/home-skeleton";
@@ -197,14 +198,22 @@ export default function HomePage() {
     [createNewProject, clearAttachments],
   );
 
-  const handleExampleSelect = useCallback((selection: HomeExampleSelection) => {
-    setSelectedExample(selection);
-    // Follow the language switch: use the Chinese prompt variant when the
-    // UI is Chinese (the model understands both).
-    promptRef.current?.fill(
-      locale === "zh" && selection.promptZh ? selection.promptZh : selection.prompt,
-    );
-  }, []);
+  const [logoGuideOpen, setLogoGuideOpen] = useState(false);
+
+  const handleExampleSelect = useCallback(
+    (selection: HomeExampleSelection) => {
+      setSelectedExample(selection);
+      // Follow the language switch: use the Chinese prompt variant when the
+      // UI is Chinese (the model understands both).
+      promptRef.current?.fill(
+        locale === "zh" && selection.promptZh ? selection.promptZh : selection.prompt,
+      );
+      // Guided flows (e.g. logo mockup) open a step-by-step panel instead of
+      // relying on the raw prompt alone.
+      setLogoGuideOpen(selection.guide === "logo-mockup");
+    },
+    [locale],
+  );
 
   const handleExampleClear = useCallback(() => {
     setSelectedExample(null);
@@ -261,6 +270,14 @@ export default function HomePage() {
 
         {/* Prompt input */}
         <motion.div variants={fadeUp} custom={3} className="w-full">
+          {logoGuideOpen && (
+            <LogoMockupGuide
+              locale={locale === "zh" ? "zh" : "en"}
+              onClose={() => setLogoGuideOpen(false)}
+              onLogo={(file) => addFiles([file])}
+              onGenerate={(prompt) => promptRef.current?.fill(prompt)}
+            />
+          )}
           <HomePrompt
             ref={promptRef}
             onSubmit={handlePromptSubmit}
