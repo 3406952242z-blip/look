@@ -408,6 +408,10 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
 
   const artifacts: ToolArtifact[] = [];
   const record = unwrapped;
+  const recModel =
+    typeof record.model === "string" && record.model.length > 0
+      ? record.model
+      : undefined;
 
   // New format: sub-agent structured response with url + placement
   if (typeof record.url === "string" && record.url.length > 0) {
@@ -426,7 +430,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     }
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
-      artifacts.push(result.data);
+      artifacts.push(
+        recModel ? { ...result.data, model: recModel } : result.data,
+      );
     }
   }
 
@@ -447,7 +453,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     }
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
-      artifacts.push(result.data);
+      artifacts.push(
+        recModel ? { ...result.data, model: recModel } : result.data,
+      );
     }
   }
 
@@ -462,7 +470,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     };
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
-      artifacts.push(result.data);
+      artifacts.push(
+        recModel ? { ...result.data, model: recModel } : result.data,
+      );
     }
   }
 
@@ -491,7 +501,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     }
     const result = videoArtifactSchema.safeParse(candidate);
     if (result.success) {
-      artifacts.push(result.data);
+      artifacts.push(
+        recModel ? { ...result.data, model: recModel } : result.data,
+      );
     }
   }
 

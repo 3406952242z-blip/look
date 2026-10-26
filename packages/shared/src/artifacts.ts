@@ -16,6 +16,8 @@ export const imageArtifactSchema = z.object({
   height: z.number().int().positive(),
   placement: placementSchema.optional(),
   jobId: z.string().optional(),
+  /** Which image model actually produced this (shown in canvas badge). */
+  model: z.string().optional(),
 });
 
 export const videoArtifactSchema = z.object({

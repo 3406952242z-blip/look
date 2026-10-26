@@ -108,6 +108,7 @@ type ImageGenerateInput = {
 type ImageGenerateResult = {
   summary: string;
   title?: string;
+  model?: string;
   elementId?: string;
   imageUrl?: string;
   mimeType?: string;
@@ -234,6 +235,7 @@ export async function runImageGenerate(
       const result: ImageGenerateResult = {
         summary: `Generated image (${jobResult.width ?? 0}x${jobResult.height ?? 0}) via ${input.model}`,
         title: input.title,
+        model: input.model,
         ...(jobResult.elementId != null ? { elementId: jobResult.elementId } : {}),
         imageUrl: jobResult.imageUrl ?? "",
         mimeType: jobResult.mimeType ?? "image/png",

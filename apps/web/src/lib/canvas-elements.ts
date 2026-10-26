@@ -70,6 +70,7 @@ export function createExcalidrawImageElement(opts: {
   source?: "generated" | "uploaded";
   storageUrl?: string;
   sourceElementIds?: string[];
+  model?: string;
 }): Record<string, unknown> {
   const element: Record<string, unknown> = {
     type: "image",
@@ -103,11 +104,18 @@ export function createExcalidrawImageElement(opts: {
     scale: [1, 1],
     crop: null,
   };
-  if (opts.title || opts.source || opts.storageUrl || opts.sourceElementIds) {
+  if (
+    opts.title ||
+    opts.source ||
+    opts.storageUrl ||
+    opts.sourceElementIds ||
+    opts.model
+  ) {
     element.customData = {
       ...(opts.title ? { title: opts.title } : {}),
       ...(opts.source ? { source: opts.source } : {}),
       ...(opts.storageUrl ? { storageUrl: opts.storageUrl } : {}),
+      ...(opts.model ? { model: opts.model } : {}),
       ...(opts.sourceElementIds && opts.sourceElementIds.length > 0
         ? { sourceElementIds: opts.sourceElementIds }
         : {}),
@@ -281,6 +289,7 @@ export async function insertImageOnCanvas(
     width,
     height,
     ...(artifact.title ? { title: artifact.title } : {}),
+    ...(artifact.model ? { model: artifact.model } : {}),
     ...(sourceElementIds && sourceElementIds.length > 0
       ? { sourceElementIds }
       : {}),

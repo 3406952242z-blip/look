@@ -83,22 +83,22 @@ export function useImageModelPreference() {
 
   const toggleModel = useCallback(
     (model: string) => {
-      const isSelected = preference.models.includes(model);
+      // Single-select: click a model to lock generation to it; click the
+      // active one again to unlock back to auto (Agent picks per task).
+      const isLocked =
+        preference.mode === "manual" && preference.models.includes(model);
 
-      if (isSelected && preference.models.length === 1) {
+      if (isLocked) {
+        setPreference({ mode: "auto", models: defaultPreference.models });
         return;
       }
 
-      const models = isSelected
-        ? preference.models.filter((item) => item !== model)
-        : [...preference.models, model];
-
       setPreference({
         mode: "manual",
-        models,
+        models: [model],
       });
     },
-    [preference.models, setPreference],
+    [preference.mode, preference.models, defaultPreference.models, setPreference],
   );
 
   const activeImageGenerationPreference =

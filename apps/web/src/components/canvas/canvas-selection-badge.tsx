@@ -14,6 +14,7 @@ type Badge = {
   title: string;
   dims: string;
   isAI: boolean;
+  model: string;
 };
 
 /**
@@ -47,12 +48,14 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
       const vx = (el.x + (app?.scrollX ?? 0)) * zoom + (app?.offsetLeft ?? 0);
       const vy =
         (el.y + (app?.scrollY ?? 0)) * zoom + (app?.offsetTop ?? 0) - 30;
+      const rawModel = (cd.model as string | undefined) || "";
       setBadge({
         x: vx,
         y: Math.max(8, vy),
         title: title || "",
         dims,
         isAI,
+        model: rawModel ? rawModel.split("/").pop() ?? rawModel : "",
       });
     } catch {
       /* mid-teardown */
@@ -75,6 +78,11 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
       {badge.title && (
         <span className="max-w-[220px] truncate font-medium text-foreground">
           {badge.title}
+        </span>
+      )}
+      {badge.model && (
+        <span className="rounded bg-muted px-1 py-px text-[10px] text-muted-foreground">
+          {badge.model}
         </span>
       )}
       <span className="tabular-nums text-muted-foreground">{badge.dims}</span>

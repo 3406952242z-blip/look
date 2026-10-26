@@ -139,20 +139,48 @@ export function ImageModelPreferencePopover({
                   currentPreference.mode === "auto" ? "bg-accent" : "bg-muted-foreground"
                 }`}
               />
-              {currentPreference.mode === "auto" ? "Auto" : "Manual"}
+              {currentPreference.mode === "auto" ? "自动" : "已指定"}
             </button>
           </div>
           <span className="text-[11px] text-muted-foreground">
             {currentPreference.mode === "auto"
-              ? `Agent automatically selects the best model for each ${activeTab} task`
-              : `Agent chooses from your selected models for each ${activeTab} task`}
+              ? "自动：Agent 按每次任务挑选不合适的模型（结果会标注实际模型）"
+              : "已指定：固定使用下方选中的这一个模型"}
           </span>
         </div>
 
         {/* Model list */}
         <div className="scrollbar-hidden max-h-[300px] space-y-0.5 overflow-y-auto px-1">
+          <button
+            type="button"
+            onClick={() => currentSetMode("auto")}
+            className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${
+              currentPreference.mode === "auto"
+                ? "bg-accent/10 hover:bg-accent/15"
+                : "hover:bg-muted"
+            }`}
+          >
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[13px]">
+              🤖
+            </span>
+            <div className="flex flex-1 flex-col">
+              <span className="text-[13px] font-medium text-foreground">
+                自动（Agent 挑选）
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                不锁定模型，由 Agent 按任务决定
+              </span>
+            </div>
+            {currentPreference.mode === "auto" && (
+              <svg className="h-4 w-4 text-accent" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M6.5 11.2 3.3 8l1.1-1.1 2.1 2.1 5-5L12.6 5z" />
+              </svg>
+            )}
+          </button>
           {currentModels.map((m) => {
-            const selected = currentPreference.models.includes(m.id);
+            const selected =
+              currentPreference.mode === "manual" &&
+              currentPreference.models.includes(m.id);
             return (
               <button
                 key={m.id}
