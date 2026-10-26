@@ -204,7 +204,30 @@ export async function insertImageOnCanvas(
   let width: number;
   let height: number;
 
-  if (artifact.placement) {
+  // Lineage size inheritance: an image generated FROM another canvas image
+  // keeps the source's on-canvas footprint (same visual size, own aspect
+  // ratio fitted inside) and lands right beside it — so the pair reads as
+  // parent/child instead of random rescaling.
+  const lineageSource =
+    sourceElementIds && sourceElementIds.length > 0
+      ? api
+          .getSceneElements()
+          .find((el: any) => el.id === sourceElementIds[0] && !el.isDeleted)
+      : undefined;
+
+  if (lineageSource) {
+    const k = Math.min(
+      (lineageSource.width ?? 600) / trueWidth,
+      (lineageSource.height ?? 600) / trueHeight,
+    );
+    width = Math.round(trueWidth * k);
+    height = Math.round(trueHeight * k);
+    const GAP = 48;
+    x = (lineageSource.x ?? 0) + (lineageSource.width ?? 0) + GAP;
+    y =
+      (lineageSource.y ?? 0) +
+      ((lineageSource.height ?? 0) - height) / 2;
+  } else if (artifact.placement) {
     // Agent-controlled placement — fit inside the box, keep the true ratio
     const p = artifact.placement;
     const fit = scaleToFit(trueWidth, trueHeight, Math.max(p.width, p.height));

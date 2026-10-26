@@ -12,6 +12,7 @@ import { saveCanvas, uploadThumbnail } from "../lib/server-api";
 import { VideoCanvasElement } from "./canvas/video-canvas-element";
 import { CanvasQuickAdd } from "./canvas/canvas-quick-add";
 import { CanvasLineOverlay } from "./canvas/canvas-line-overlay";
+import { CanvasSelectionBadge } from "./canvas/canvas-selection-badge";
 import { CanvasMinimap } from "./canvas/canvas-minimap";
 import { CanvasAIToolbar } from "./canvas-ai-toolbar";
 import { isVideoUrl } from "../lib/canvas-elements";
@@ -711,7 +712,10 @@ export function CanvasEditor({
           />
         )}
         {excalidrawApi && (
-          <CanvasLineOverlay api={excalidrawApi} version={sceneVersion} />
+          <>
+            <CanvasLineOverlay api={excalidrawApi} version={sceneVersion} />
+            <CanvasSelectionBadge api={excalidrawApi} version={sceneVersion} />
+          </>
         )}
         {excalidrawApi && (
           <CanvasMinimap api={excalidrawApi} version={sceneVersion} />
