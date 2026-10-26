@@ -74,9 +74,21 @@ registerExecutor("image_generation", async (jobId, _rawPayload, ctx: ExecutorCon
       });
     } catch (genError) {
       const detail = genError instanceof Error ? genError.message : String(genError);
-      const wrapped = new Error(`Image generation failed for model ${model}: ${detail}`);
-      (wrapped as Error & { code?: string }).code =
-        (genError as { code?: string })?.code ?? "executor_error";
+      // Content-policy rejections can never succeed on retry — mark them
+      // non-retryable so the job dead-letters in seconds instead of burning
+      // 3 attempts (~6 minutes) before giving up.
+      const isSafety = /safety system|rejected by the safety|content policy/i.test(detail);
+      const isClient4xx = /\b400\b|\b403\b|invalid_request/i.test(detail);
+      const wrapped = new Error(
+        isSafety
+          ? `内容被安全策略拦截：这幅画面触发了平台安全规则（常见于真实角色名、品牌冲突或暴力场面），换一种原创/更含蓄的描述再试。Image generation failed for model ${model}: ${detail}`
+          : `Image generation failed for model ${model}: ${detail}`,
+      );
+      (wrapped as Error & { code?: string }).code = isSafety
+        ? "safety_filter"
+        : isClient4xx
+          ? "invalid_input"
+          : ((genError as { code?: string })?.code ?? "executor_error");
       throw wrapped;
     }
     lap(`${providerName}_call_done`);

@@ -240,10 +240,14 @@ export class OpenAIImageProvider implements ImageProvider {
       };
     } catch (error) {
       if (error instanceof GenerationError) throw error;
+      const raw = error instanceof Error ? error.message : "Unknown OpenAI error";
+      const isSafety = /safety system|rejected by the safety|content policy/i.test(raw);
       throw new GenerationError(
         "openai",
-        "api_error",
-        error instanceof Error ? error.message : "Unknown OpenAI error",
+        isSafety ? "safety_filter" : "api_error",
+        isSafety
+          ? `内容被安全策略拦截：这幅画面触发了平台安全规则（常见于真实角色名、品牌冲突或暴力场面），换一种原创/更含蓄的描述再试。(${raw.slice(0, 160)})`
+          : raw,
       );
     }
   }
