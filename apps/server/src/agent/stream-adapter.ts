@@ -431,7 +431,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        recModel ? { ...result.data, model: recModel } : result.data,
+        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
       );
     }
   }
@@ -454,7 +454,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        recModel ? { ...result.data, model: recModel } : result.data,
+        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
       );
     }
   }
@@ -471,7 +471,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        recModel ? { ...result.data, model: recModel } : result.data,
+        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
       );
     }
   }
@@ -502,7 +502,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = videoArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        recModel ? { ...result.data, model: recModel } : result.data,
+        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
       );
     }
   }
