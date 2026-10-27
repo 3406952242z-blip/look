@@ -44,7 +44,9 @@ async function sendVerificationEmail(to: string, code: string) {
     },
   });
   await (transporter as unknown as { sendMail: (o: Record<string, unknown>) => Promise<unknown> }).sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    // display name only — the address itself must be the authorized SMTP
+    // account (QQ rejects any other From address).
+    from: process.env.SMTP_FROM || `look <${process.env.SMTP_USER}>`,
     to,
     subject: `【look】注册验证码 ${code}`,
     html: `
