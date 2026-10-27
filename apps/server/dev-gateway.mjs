@@ -7,7 +7,10 @@ import http from "node:http";
 import net from "node:net";
 
 const WEB = { host: "127.0.0.1", port: 3000 };
-const API = { host: "127.0.0.1", port: 3001 };
+const API = {
+  host: "127.0.0.1",
+  port: Number(process.env.LOOMIC_SERVER_PORT || 3001),
+};
 const LISTEN_PORT = 8080;
 
 const pick = (url) => ((url || "/").startsWith("/api/") ? API : WEB);

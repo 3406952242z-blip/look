@@ -12,6 +12,144 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.4"
   }
+  // Server-owned persistence schema, verified against the existing database.
+  langgraph: {
+    Tables: {
+      checkpoint_migrations: {
+        Row: { v: number }
+        Insert: { v: number }
+        Update: { v?: number }
+        Relationships: []
+      }
+      checkpoints: {
+        Row: {
+          thread_id: string
+          checkpoint_ns: string
+          checkpoint_id: string
+          parent_checkpoint_id: string | null
+          type: string | null
+          checkpoint: Json
+          metadata: Json
+        }
+        Insert: {
+          thread_id: string
+          checkpoint_ns?: string
+          checkpoint_id: string
+          parent_checkpoint_id?: string | null
+          type?: string | null
+          checkpoint: Json
+          metadata?: Json
+        }
+        Update: {
+          thread_id?: string
+          checkpoint_ns?: string
+          checkpoint_id?: string
+          parent_checkpoint_id?: string | null
+          type?: string | null
+          checkpoint?: Json
+          metadata?: Json
+        }
+        Relationships: []
+      }
+      checkpoint_blobs: {
+        Row: {
+          thread_id: string
+          checkpoint_ns: string
+          channel: string
+          version: string
+          type: string
+          blob: string | null
+        }
+        Insert: {
+          thread_id: string
+          checkpoint_ns?: string
+          channel: string
+          version: string
+          type: string
+          blob?: string | null
+        }
+        Update: {
+          thread_id?: string
+          checkpoint_ns?: string
+          channel?: string
+          version?: string
+          type?: string
+          blob?: string | null
+        }
+        Relationships: []
+      }
+      checkpoint_writes: {
+        Row: {
+          thread_id: string
+          checkpoint_ns: string
+          checkpoint_id: string
+          task_id: string
+          idx: number
+          channel: string
+          type: string | null
+          blob: string
+        }
+        Insert: {
+          thread_id: string
+          checkpoint_ns?: string
+          checkpoint_id: string
+          task_id: string
+          idx: number
+          channel: string
+          type?: string | null
+          blob: string
+        }
+        Update: {
+          thread_id?: string
+          checkpoint_ns?: string
+          checkpoint_id?: string
+          task_id?: string
+          idx?: number
+          channel?: string
+          type?: string | null
+          blob?: string
+        }
+        Relationships: []
+      }
+      store_migrations: {
+        Row: { v: number }
+        Insert: { v: number }
+        Update: { v?: number }
+        Relationships: []
+      }
+      store: {
+        Row: {
+          namespace_path: string
+          key: string
+          value: Json
+          created_at: string | null
+          updated_at: string | null
+          expires_at: string | null
+        }
+        Insert: {
+          namespace_path: string
+          key: string
+          value: Json
+          created_at?: string | null
+          updated_at?: string | null
+          expires_at?: string | null
+        }
+        Update: {
+          namespace_path?: string
+          key?: string
+          value?: Json
+          created_at?: string | null
+          updated_at?: string | null
+          expires_at?: string | null
+        }
+        Relationships: []
+      }
+    }
+    Views: { [_ in never]: never }
+    Functions: { [_ in never]: never }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+  }
   public: {
     Tables: {
       agent_runs: {

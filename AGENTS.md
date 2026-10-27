@@ -1,6 +1,6 @@
 # AGENTS.md — Look 项目交接文档（给任何 AI agent / 新协作者）
 
-> 读完这份文件即可接手本项目。最后更新：2026-10-24。
+> 读完这份文件即可接手本项目。最后更新：2026-10-27。
 
 ## 这是什么项目
 
@@ -37,6 +37,14 @@ node apps/server/dev-gateway.mjs        # 8080 网关
 5. 视频 API 未配置（待 key）；相关标注"待 key"
 6. 中英 i18n：文案先进 `apps/web/src/lib/i18n-dict.ts`（EN_DICT 中→英、ZH_DICT 英→中），组件用 `useLocale().t()`；**上游英文硬编码页面**要包 t()
 
+## 本机恢复状态（2026-10-27）
+
+- 完整仓库恢复至 `D:/aaaaaaaaa/ALOOK`，在 `recovery/windows-dev-20261027` 继续开发。
+- 当前统一入口 `http://localhost:8080`；web 3000、API 3002（保留占用 3001 的 ADB）、独立 Worker，已启动开发模式。
+- 完整构建与类型检查通过，现有测试 118 项通过；登录、旧画布两张图片和 WebSocket 已验证，24 份画布内容及时间指纹未变。
+- 配置与证书已安全恢复，修正旧电脑路径；付费生成、视频、发信本轮未测试。
+- 具体修正、开发命令与验证边界见 `docs/agent-handoff/RECOVERY_VALIDATION_2026-10-27.md`。
+
 ## 当前状态（2026-10-26 最新）
 
 ### 本轮完成（2026-10-26，全部已部署）
@@ -66,7 +74,7 @@ node apps/server/dev-gateway.mjs        # 8080 网关
 
 ## 测试账号
 
-`free@test.loomic.com` / `opensourceloomic`（其余 starter/pro/ultra 同密码，均无限档）。
+`free@test.loomic.com`（测试账号；密码仅从本人受保护凭据获取，不写入交接文档或日志）。
 Supabase 管理/直查脚本在本机 scratch：`sql.cjs`（REST rpc 直查）、`mint_session.cjs`（密码登录铸 session 注入 localStorage key `sb-tkzsqxtxjncjeenwoyrv-auth-token`）。
 
 ## 已知坑

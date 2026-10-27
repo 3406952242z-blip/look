@@ -8,7 +8,8 @@ const {
   mockGetSession,
   mockOnAuthStateChange,
   mockReplace,
-  mockSignUp,
+  mockSignIn,
+  mockFetch,
 } = vi.hoisted(() => ({
   mockFetchViewer: vi.fn().mockResolvedValue({
     workspace: { id: "w1" },
@@ -18,7 +19,8 @@ const {
   mockGetSession: vi.fn(),
   mockOnAuthStateChange: vi.fn(),
   mockReplace: vi.fn(),
-  mockSignUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+  mockSignIn: vi.fn(),
+  mockFetch: vi.fn(),
 }));
 
 vi.mock("../src/lib/server-api", () => ({
@@ -28,7 +30,7 @@ vi.mock("../src/lib/server-api", () => ({
 vi.mock("../src/lib/supabase-browser", () => ({
   getSupabaseBrowserClient: vi.fn(() => ({
     auth: {
-      signUp: mockSignUp,
+      signInWithPassword: mockSignIn,
       onAuthStateChange: mockOnAuthStateChange,
       getSession: mockGetSession,
       signOut: vi.fn(),
@@ -46,6 +48,9 @@ import { AuthProvider } from "../src/lib/auth-context";
 describe("Register page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal("fetch", mockFetch);
+    mockSignIn.mockResolvedValue({ data: { session: null }, error: null });
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
     mockOnAuthStateChange.mockReturnValue({
       data: { subscription: { unsubscribe: vi.fn() } },
@@ -54,33 +59,45 @@ describe("Register page", () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
-  it("creates an account and shows the confirmation state", async () => {
+  it("submits the email verification code before signing in", async () => {
     render(
       <AuthProvider>
         <RegisterPage />
       </AuthProvider>,
     );
 
-    fireEvent.change(await screen.findByLabelText(/^email$/i), {
+    fireEvent.change(await screen.findByLabelText("邮箱"), {
       target: { value: "new-user@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/^password$/i), {
+    fireEvent.change(screen.getByLabelText("密码（至少 8 位）"), {
       target: { value: "password-123" },
     });
     fireEvent.change(screen.getByLabelText(/confirm password/i), {
       target: { value: "password-123" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+    fireEvent.change(screen.getByLabelText("邮箱验证码"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "创建账号" }));
 
     await waitFor(() => {
-      expect(mockSignUp).toHaveBeenCalledWith({
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/auth\/signup$/),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            email: "new-user@example.com",
+            password: "password-123",
+            code: "123456",
+          }),
+        }),
+      );
+      expect(mockSignIn).toHaveBeenCalledWith({
         email: "new-user@example.com",
         password: "password-123",
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
       });
     });
 
@@ -88,8 +105,8 @@ describe("Register page", () => {
     expect(screen.getByRole("link", { name: /sign in/i }).getAttribute("href")).toBe("/login");
   });
 
-  it("bootstraps the viewer when sign-up returns an active session", async () => {
-    mockSignUp.mockResolvedValueOnce({
+  it("bootstraps the viewer after verified registration and sign-in", async () => {
+    mockSignIn.mockResolvedValueOnce({
       data: {
         session: {
           access_token: "fresh-token",
@@ -105,16 +122,19 @@ describe("Register page", () => {
       </AuthProvider>,
     );
 
-    fireEvent.change(await screen.findByLabelText(/^email$/i), {
+    fireEvent.change(await screen.findByLabelText("邮箱"), {
       target: { value: "new-user@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/^password$/i), {
+    fireEvent.change(screen.getByLabelText("密码（至少 8 位）"), {
       target: { value: "password-123" },
     });
     fireEvent.change(screen.getByLabelText(/confirm password/i), {
       target: { value: "password-123" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+    fireEvent.change(screen.getByLabelText("邮箱验证码"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "创建账号" }));
 
     await waitFor(() => {
       expect(mockFetchViewer).toHaveBeenCalledWith("fresh-token");

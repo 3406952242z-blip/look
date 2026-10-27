@@ -24,7 +24,7 @@ describe("OpenAIImageProvider", () => {
     mocks.edit.mockReset();
   });
 
-  it("exposes the three direct OpenAI models and returns decodable image data", async () => {
+  it("exposes the supported relay models and returns decodable image data", async () => {
     const png = await sharp({
       create: { width: 32, height: 24, channels: 4, background: "red" },
     })
@@ -39,6 +39,7 @@ describe("OpenAIImageProvider", () => {
       "openai-official/gpt-image-2.5-sunburst",
       "openai-official/gpt-image-2.5-flare",
       "openai-official/gpt-image-2",
+      "openai-official/gemini-3.1-flash-image",
     ]);
 
     const result = await provider.generate({

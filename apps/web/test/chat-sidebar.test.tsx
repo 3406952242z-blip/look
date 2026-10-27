@@ -44,6 +44,10 @@ if (typeof window !== "undefined" && !window.matchMedia) {
 }
 
 vi.mock("../src/lib/server-api", () => ({
+  fetchViewer: vi.fn(async () => ({
+    workspace: { id: "workspace-1" },
+    profile: { displayName: "Test user" },
+  })),
   fetchModels: vi.fn(async () => ({ models: [], agentModels: [] })),
   fetchImageModels: vi.fn(async () => ({ models: [] })),
   fetchWorkspaceSkills: vi.fn(async () => ({ skills: [] })),
@@ -53,6 +57,14 @@ vi.mock("../src/lib/server-api", () => ({
   fetchSessions: fetchSessionsMock,
   saveMessage: saveMessageMock,
   updateSessionTitle: updateSessionTitleMock,
+}));
+
+vi.mock("../src/lib/auth-context", () => ({
+  useAuth: () => ({
+    user: { id: "user-1" },
+    session: { access_token: "token_abc" },
+    loading: false,
+  }),
 }));
 
 function createMockWs(): WebSocketHandle {
