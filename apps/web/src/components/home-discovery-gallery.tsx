@@ -27,7 +27,8 @@ function DiscoveryTab({ active, label, onClick }: DiscoveryTabProps) {
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-full border px-3 py-1.5 text-sm transition-colors",
+        "rounded-full border px-3.5 py-2 text-[13px] transition-colors sm:px-3 sm:py-1.5 sm:text-sm",
+        "min-h-10 sm:min-h-0",
         active
           ? "border-foreground bg-foreground text-background"
           : "border-border bg-background text-muted-foreground hover:border-foreground/25 hover:text-foreground",
@@ -129,7 +130,7 @@ export function HomeDiscoveryGallery({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
         {visibleCases.map((item) => (
           <button
             key={item.id}

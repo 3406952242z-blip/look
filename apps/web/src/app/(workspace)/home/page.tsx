@@ -248,12 +248,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6 md:py-12 lg:py-16">
+    <div className="mx-auto flex h-full w-full max-w-[1160px] flex-col items-center overflow-auto px-4 pt-8 pb-28 sm:px-6 sm:pb-12 md:pt-12 lg:pt-16">
       {/* Hero */}
       <motion.div
         initial="hidden"
         animate="visible"
-        className="flex w-full max-w-3xl flex-col items-center text-center"
+        className="flex w-full max-w-[760px] flex-col items-center text-center"
       >
         {/* Logo + brand name */}
         <motion.div
@@ -316,7 +316,7 @@ export default function HomePage() {
       </motion.div>
 
       {/* Recent projects */}
-      <div className="mt-8 w-full sm:mt-10 md:mt-14">
+      <div className="mt-10 w-full sm:mt-12 md:mt-16">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -354,7 +354,7 @@ export default function HomePage() {
             variants={cardStagger}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
           >
             {/* New project card */}
             <motion.button

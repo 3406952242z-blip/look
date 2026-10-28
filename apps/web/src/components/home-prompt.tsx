@@ -1,5 +1,9 @@
 "use client";
 
+import type {
+  ImageGenerationPreference,
+  VideoGenerationPreference,
+} from "@loomic/shared";
 import {
   forwardRef,
   useCallback,
@@ -7,17 +11,19 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ImageGenerationPreference, VideoGenerationPreference } from "@loomic/shared";
 
-import type { ImageAttachmentState, ReadyAttachment } from "../hooks/use-image-attachments";
 import type { HomeExampleSelection } from "@/lib/home-example-seeds";
+import { useAgentModel } from "../hooks/use-agent-model";
+import type {
+  ImageAttachmentState,
+  ReadyAttachment,
+} from "../hooks/use-image-attachments";
+import { useImageModelPreference } from "../hooks/use-image-model-preference";
+import { useVideoModelPreference } from "../hooks/use-video-model-preference";
+import { useLocale } from "../lib/i18n";
 import { AgentModelSelector } from "./agent-model-selector";
 import { ImageAttachmentBar } from "./image-attachment-bar";
 import { ImageModelPreferencePopover } from "./image-model-preference";
-import { useAgentModel } from "../hooks/use-agent-model";
-import { useLocale } from "../lib/i18n";
-import { useImageModelPreference } from "../hooks/use-image-model-preference";
-import { useVideoModelPreference } from "../hooks/use-video-model-preference";
 
 export type HomePromptHandle = {
   /** Programmatically set the textarea value (e.g. from an example pill). */
@@ -108,7 +114,9 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
     const handleSubmit = useCallback(() => {
       const trimmed = value.trim();
       if (
-        (!trimmed && (!attachments || attachments.length === 0) && !selectedSeed) ||
+        (!trimmed &&
+          (!attachments || attachments.length === 0) &&
+          !selectedSeed) ||
         disabled ||
         isUploading
       )
@@ -152,7 +160,18 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
       }
-    }, [value, disabled, isUploading, onSubmit, attachments, readyAttachments, preference, videoPreference, agentModel, selectedSeed]);
+    }, [
+      value,
+      disabled,
+      isUploading,
+      onSubmit,
+      attachments,
+      readyAttachments,
+      preference,
+      videoPreference,
+      agentModel,
+      selectedSeed,
+    ]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
@@ -320,7 +339,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                             ? "生图模型：已手动指定（点击更改）"
                             : "生图模型：自动（点击指定，用自己的 API 时用这个）"
                         }
-                        className={`flex h-8 items-center gap-1 rounded-full border-[0.5px] px-2.5 text-[11px] font-medium transition-colors ${
+                        className={`flex h-10 items-center gap-1 rounded-full border-[0.5px] px-3 text-[11px] font-medium transition-colors sm:h-8 sm:px-2.5 ${
                           preference.mode === "manual"
                             ? "border-accent bg-accent/30 text-accent-foreground"
                             : "border-border text-foreground hover:bg-muted"
@@ -338,7 +357,13 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                           aria-label="生图模型"
                         >
                           <rect x="3" y="3" width="18" height="18" rx="2" />
-                          <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
+                          <circle
+                            cx="8.5"
+                            cy="8.5"
+                            r="1.5"
+                            fill="currentColor"
+                            stroke="none"
+                          />
                           <path d="m21 15-4.2-4.2a2 2 0 0 0-2.8 0L6 21" />
                         </svg>
                         生图模型

@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
-import { useAuth } from "@/lib/auth-context";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CreditHeaderButton } from "@/components/credits/credit-header-button";
-import { useLocale } from "@/lib/i18n";
 import { LoadingScreen } from "@/components/loading-screen";
 import { PageTransition } from "@/components/page-transition";
+import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 
 function LanguageToggle() {
   const { locale, setLocale } = useLocale();
@@ -19,7 +19,7 @@ function LanguageToggle() {
       onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
       title={locale === "zh" ? "Switch to English" : "切换到中文"}
       aria-label="Switch language"
-      className="flex h-8 items-center rounded-lg bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+      className="flex h-10 items-center rounded-lg bg-card/80 px-3 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground sm:h-8 sm:px-2.5"
     >
       {locale === "zh" ? "中" : "EN"}
     </button>

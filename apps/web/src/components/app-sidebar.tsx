@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import { LoomicLogo } from "@/components/icons/loomic-logo";
 import { CreditBalance } from "@/components/credits/credit-balance";
+import { LoomicLogo } from "@/components/icons/loomic-logo";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -108,7 +108,9 @@ function NavButton({
         xmlns="http://www.w3.org/2000/svg"
         className={cn(
           "relative h-[22px] w-[22px]",
-          active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
+          active
+            ? "text-foreground"
+            : "text-muted-foreground group-hover:text-foreground",
         )}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
@@ -170,7 +172,7 @@ function MobileBottomBar() {
             >
               <path d={item.icon} />
             </svg>
-            <span className="text-[10px] font-medium leading-none">
+            <span className="text-[11px] font-medium leading-none">
               {item.label}
             </span>
           </Link>
@@ -196,7 +198,7 @@ function MobileBottomBar() {
         >
           <path d={SETTINGS_ITEM.icon} />
         </svg>
-        <span className="text-[10px] font-medium leading-none">
+        <span className="text-[11px] font-medium leading-none">
           {SETTINGS_ITEM.label}
         </span>
       </Link>
@@ -242,11 +244,7 @@ export function AppSidebar() {
 
         {/* Top nav items */}
         {TOP_NAV_ITEMS.map((item) => (
-          <NavButton
-            key={item.href}
-            item={item}
-            active={isActive(item.href)}
-          />
+          <NavButton key={item.href} item={item} active={isActive(item.href)} />
         ))}
 
         {/* Spacer pushes bottom section down */}
@@ -256,10 +254,7 @@ export function AppSidebar() {
         <CreditBalance />
 
         {/* Settings / Profile */}
-        <NavButton
-          item={SETTINGS_ITEM}
-          active={isActive(SETTINGS_ITEM.href)}
-        />
+        <NavButton item={SETTINGS_ITEM} active={isActive(SETTINGS_ITEM.href)} />
 
         {/* Sign out */}
         <button
@@ -278,7 +273,10 @@ export function AppSidebar() {
             whileTap={{ scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
-            <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h5A2.5 2.5 0 0 1 13 4.5v1a.5.5 0 0 1-1 0v-1A1.5 1.5 0 0 0 10.5 3h-5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17h5a1.5 1.5 0 0 0 1.5-1.5v-1a.5.5 0 0 1 1 0v1A2.5 2.5 0 0 1 10.5 18h-5A2.5 2.5 0 0 1 3 15.5zm12.354-1.354a.5.5 0 0 0-.708.708L16.793 6H7.5a.5.5 0 0 0 0 1h9.293l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708z" transform="translate(0, 4)" />
+            <path
+              d="M3 4.5A2.5 2.5 0 0 1 5.5 2h5A2.5 2.5 0 0 1 13 4.5v1a.5.5 0 0 1-1 0v-1A1.5 1.5 0 0 0 10.5 3h-5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17h5a1.5 1.5 0 0 0 1.5-1.5v-1a.5.5 0 0 1 1 0v1A2.5 2.5 0 0 1 10.5 18h-5A2.5 2.5 0 0 1 3 15.5zm12.354-1.354a.5.5 0 0 0-.708.708L16.793 6H7.5a.5.5 0 0 0 0 1h9.293l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708z"
+              transform="translate(0, 4)"
+            />
           </motion.svg>
         </button>
       </aside>
