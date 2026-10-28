@@ -410,42 +410,115 @@ async function listGitHubDirectory(
 /**
  * Download a file's text content from its download_url.
  */
-async function downloadGitHubFile(downloadUrl: string): Promise<string> {
-  let response: Response;
-  try {
-    response = await fetch(downloadUrl, {
-      headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch (error) {
-    // A DNS/TCP timeout used to escape as a generic 500 "Failed to import
-    // skill."; name the transport failure instead so the UI can say "retry".
-    throw new SkillImportError(
-      "github_fetch_error",
-      `Could not reach raw.githubusercontent.com (${(error as Error).message}). Retry the import.`,
-    );
-  }
-
-  if (!response.ok) {
-    throw new SkillImportError(
-      "github_fetch_error",
-      `Failed to download file from GitHub: HTTP ${response.status} for ${downloadUrl}`,
-    );
-  }
-
-  return response.text();
+/**
+ * raw.githubusercontent.com is blackholed on some networks (connect timeouts,
+ * no cross-address fallback in undici). The same bytes are served by jsDelivr's
+ * GitHub mirror, so every download can fall back to it.
+ */
+function jsDelivrMirror(rawUrl: string): string | null {
+  const match = rawUrl.match(
+    /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/,
+  );
+  if (!match) return null;
+  const [, owner, repo, ref, filePath] = match;
+  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${ref}/${filePath}`;
 }
 
-/**
- * Recursively collect files from a GitHub directory that match
- * the allowed subdirectory pattern (scripts/, references/, assets/).
- */
+/** Directive names that never carry skill payload. */
+const SKIP_IMPORT_DIRS = new Set([
+  "node_modules",
+  ".git",
+  ".github",
+  "dist",
+  "build",
+  "coverage",
+  "__pycache__",
+  "vendor",
+  ".venv",
+  "venv",
+]);
+
 const MAX_IMPORT_FILES = 80;
 const MAX_IMPORT_FILE_BYTES = 512 * 1024;
 const MAX_IMPORT_TOTAL_BYTES = 8 * 1024 * 1024;
 
 type ImportBudget = { files: number; bytes: number };
 
+const DOWNLOAD_TIMEOUT_MS = 12_000;
+const PROBE_TIMEOUT_MS = 3_000;
+
+/**
+ * One reachability check per process. When raw.githubusercontent.com is
+ * blackholed, trying it first for every file would burn a full timeout each
+ * time — a 27-file skill then takes minutes and the client gives up.
+ */
+let rawHostReachable: boolean | null = null;
+
+async function isRawHostReachable(): Promise<boolean> {
+  if (rawHostReachable !== null) return rawHostReachable;
+  try {
+    const response = await fetch("https://raw.githubusercontent.com/", {
+      method: "HEAD",
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    rawHostReachable = response.status > 0;
+  } catch {
+    rawHostReachable = false;
+  }
+  console.log(
+    `[skill-import] raw.githubusercontent.com reachable: ${rawHostReachable}`,
+  );
+  return rawHostReachable;
+}
+
+async function downloadGitHubFile(downloadUrl: string): Promise<string> {
+  const mirror = jsDelivrMirror(downloadUrl);
+  const rawFirst = await isRawHostReachable();
+  const attempts = mirror
+    ? rawFirst
+      ? [downloadUrl, mirror]
+      : [mirror, downloadUrl]
+    : [downloadUrl];
+  const failures: string[] = [];
+
+  for (const url of attempts) {
+    const host = (() => {
+      try {
+        return new URL(url).host;
+      } catch {
+        return url;
+      }
+    })();
+    try {
+      const response = await fetch(url, {
+        headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      });
+      if (response.ok) return await response.text();
+      failures.push(`${host} HTTP ${response.status}`);
+      if (response.status === 404) break;
+    } catch (error) {
+      failures.push(`${host} ${(error as Error).message}`);
+    }
+  }
+
+  throw new SkillImportError(
+    "github_fetch_error",
+    `Could not download ${downloadUrl} (${failures.join("; ")}). Retry the import.`,
+  );
+}
+
+/**
+ * Recursively collect files from a GitHub directory that match
+ * the allowed subdirectory pattern (scripts/, references/, assets/).
+ */
+/**
+ * Recursively collect a skill's files from every subdirectory, skipping vendored
+ * noise and enforcing ImportBudget. Directory names are not prescribed: real
+ * skills park payload under canvas-fonts/, themes/, templates/…
+ * (skill_files_file_path_check was relaxed for this in migration 20261028120000;
+ * it still refuses absolute paths and traversal, so only relative paths are built).
+ */
 async function collectGitHubFiles(
   owner: string,
   repo: string,
@@ -456,6 +529,11 @@ async function collectGitHubFiles(
 ): Promise<ImportedSkillFile[]> {
   const items = await listGitHubDirectory(owner, repo, basePath, ref);
   const files: ImportedSkillFile[] = [];
+  const downloads: {
+    relativePath: string;
+    downloadUrl: string;
+    name: string;
+  }[] = [];
 
   for (const item of items) {
     const relativePath = parentRelative
@@ -463,19 +541,15 @@ async function collectGitHubFiles(
       : item.name;
 
     if (item.type === "file") {
-      // Skip binary files
       if (isBinaryFile(item.name)) {
-        console.log(`[skill-import] Skipping binary file: ${relativePath}`);
         continue;
       }
-
       if (!item.download_url) {
         console.warn(`[skill-import] No download URL for file: ${item.path}`);
         continue;
       }
-
       if (
-        budget.files >= MAX_IMPORT_FILES ||
+        budget.files + downloads.length >= MAX_IMPORT_FILES ||
         budget.bytes >= MAX_IMPORT_TOTAL_BYTES
       ) {
         console.warn(
@@ -483,24 +557,13 @@ async function collectGitHubFiles(
         );
         continue;
       }
-
-      const content = await downloadGitHubFile(item.download_url);
-      if (content.length > MAX_IMPORT_FILE_BYTES) {
-        console.warn(
-          `[skill-import] Skipping oversized file: ${relativePath} (${content.length} bytes)`,
-        );
-        continue;
-      }
-      budget.files += 1;
-      budget.bytes += content.length;
-
-      files.push({
-        filePath: relativePath,
-        content,
-        mimeType: detectMimeType(item.name),
+      downloads.push({
+        relativePath,
+        downloadUrl: item.download_url,
+        name: item.name,
       });
     } else if (item.type === "dir") {
-      // Recurse into subdirectories
+      if (SKIP_IMPORT_DIRS.has(item.name.toLowerCase())) continue;
       const nested = await collectGitHubFiles(
         owner,
         repo,
@@ -511,7 +574,44 @@ async function collectGitHubFiles(
       );
       files.push(...nested);
     }
-    // Skip symlinks and submodules silently
+  }
+
+  // Fetch this directory's files 8 at a time — sequential downloads dominated
+  // import time on skills with 20+ files.
+  for (let i = 0; i < downloads.length; i += 8) {
+    const batch = downloads.slice(i, i + 8);
+    const results = await Promise.all(
+      batch.map(async (entry) => {
+        try {
+          return {
+            ...entry,
+            content: await downloadGitHubFile(entry.downloadUrl),
+          };
+        } catch (error) {
+          console.warn(
+            `[skill-import] Skipping ${entry.relativePath}: ${(error as Error).message}`,
+          );
+          return null;
+        }
+      }),
+    );
+
+    for (const result of results) {
+      if (!result) continue;
+      if (result.content.length > MAX_IMPORT_FILE_BYTES) {
+        console.warn(
+          `[skill-import] Skipping oversized file: ${result.relativePath} (${result.content.length} bytes)`,
+        );
+        continue;
+      }
+      budget.files += 1;
+      budget.bytes += result.content.length;
+      files.push({
+        filePath: result.relativePath,
+        content: result.content,
+        mimeType: detectMimeType(result.name),
+      });
+    }
   }
 
   return files;
@@ -556,19 +656,20 @@ export async function importFromGitHub(
     `[skill-import] Parsed manifest: name="${manifest.name}" version="${manifest.version ?? "unversioned"}"`,
   );
 
-  // Step 3: Collect files from the directories the schema accepts.
-  // `skill_files_file_path_check` only allows scripts/ | references/ | assets/ —
-  // widening this list here would collect files the insert then rejects
-  // (silently, as a non-fatal error). Change the constraint first:
-  // supabase/migrations/20261028120000_widen_skill_files_paths.sql.
+  // Step 3: Collect files from every subdirectory, skipping vendored noise and
+  // enforcing the caps in ImportBudget. Directory names are not prescribed —
+  // real skills park their payload under canvas-fonts/, themes/, templates/…
+  // The matching relaxation of skill_files_file_path_check is migration
+  // 20261028120000_widen_skill_files_paths.sql (applied 2026-10-28); the
+  // constraint still refuses traversal and absolute paths, so keep collecting
+  // relative paths only.
   const files: ImportedSkillFile[] = [];
   const budget: ImportBudget = { files: 0, bytes: 0 };
-  const allowedDirs = ["scripts", "references", "assets"];
   const skippedDirs: string[] = [];
 
   for (const item of contents) {
     if (item.type !== "dir") continue;
-    if (!allowedDirs.includes(item.name.toLowerCase())) {
+    if (SKIP_IMPORT_DIRS.has(item.name.toLowerCase())) {
       skippedDirs.push(item.name);
       continue;
     }
@@ -584,9 +685,39 @@ export async function importFromGitHub(
     files.push(...dirFiles);
   }
 
+  // Root-level companion files (LICENSE.txt, test_cases.md, scripts that sit
+  // next to SKILL.md). They used to be dropped: only subdirectories were walked,
+  // so licence provenance and test fixtures never reached the database.
+  for (const item of contents) {
+    if (item.type !== "file" || !item.download_url) continue;
+    if (item.name.toUpperCase() === "SKILL.MD") continue;
+    if (isBinaryFile(item.name)) continue;
+    if (
+      budget.files >= MAX_IMPORT_FILES ||
+      budget.bytes >= MAX_IMPORT_TOTAL_BYTES
+    ) {
+      break;
+    }
+    try {
+      const content = await downloadGitHubFile(item.download_url);
+      if (content.length > MAX_IMPORT_FILE_BYTES) continue;
+      budget.files += 1;
+      budget.bytes += content.length;
+      files.push({
+        filePath: item.name,
+        content,
+        mimeType: detectMimeType(item.name),
+      });
+    } catch (error) {
+      console.warn(
+        `[skill-import] Skipping root file ${item.name}: ${(error as Error).message}`,
+      );
+    }
+  }
+
   if (skippedDirs.length > 0) {
     console.log(
-      `[skill-import] Skipped directories not allowed by skill_files_file_path_check: ${skippedDirs.join(", ")}`,
+      `[skill-import] Skipped vendored directories: ${skippedDirs.join(", ")}`,
     );
   }
 
