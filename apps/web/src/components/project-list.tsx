@@ -4,9 +4,9 @@ import type { ProjectSummary } from "@loomic/shared";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
-import { DeleteProjectDialog } from "./delete-project-dialog";
 import { useDeleteProject } from "@/hooks/use-delete-project";
 import { formatDate } from "@/lib/utils";
+import { DeleteProjectDialog } from "./delete-project-dialog";
 
 interface ProjectListProps {
   projects: ProjectSummary[];
@@ -34,7 +34,7 @@ export function ProjectList({
       </div>
 
       {/* Card grid -- consistent responsive breakpoints */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-4">
         {/* "+ 新建项目" card */}
         <div
           role="button"
@@ -100,7 +100,8 @@ export function ProjectList({
                   className="h-full w-full object-cover"
                   loading="lazy"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                    (e.currentTarget as HTMLImageElement).style.display =
+                      "none";
                   }}
                 />
               )}
