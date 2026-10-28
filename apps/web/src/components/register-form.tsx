@@ -3,15 +3,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
+import { getServerBaseUrl } from "../lib/env";
+import { fetchViewer } from "../lib/server-api";
+import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
-import { fetchViewer } from "../lib/server-api";
-import { getServerBaseUrl } from "../lib/env";
-import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 
 const stagger = {
   hidden: {},
@@ -149,10 +149,21 @@ export function RegisterForm() {
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 15 }}
+              transition={{
+                delay: 0.2,
+                type: "spring",
+                stiffness: 200,
+                damping: 15,
+              }}
               className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground"
             >
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-background" fill="none" stroke="currentColor" strokeWidth={2.5}>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6 text-background"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+              >
                 <motion.path
                   d="M5 13l4 4L19 7"
                   initial={{ pathLength: 0 }}
@@ -167,7 +178,10 @@ export function RegisterForm() {
             <p className="text-sm text-muted-foreground">
               We sent a confirmation link to <strong>{email}</strong>
             </p>
-            <Link href="/login" className="text-sm text-foreground underline underline-offset-4">
+            <Link
+              href="/login"
+              className="text-sm text-foreground underline underline-offset-4"
+            >
               Back to sign in
             </Link>
           </motion.div>
@@ -181,13 +195,19 @@ export function RegisterForm() {
             className="space-y-6"
           >
             <motion.div variants={fadeIn} className="space-y-2 text-center">
-              <h2 className="text-2xl font-semibold tracking-tight">Create your account</h2>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Create your account
+              </h2>
               <p className="text-sm text-muted-foreground">
                 Start with email and password
               </p>
             </motion.div>
 
-            <motion.form variants={fadeIn} onSubmit={handleSubmit} className="space-y-4">
+            <motion.form
+              variants={fadeIn}
+              onSubmit={handleSubmit}
+              className="space-y-4"
+            >
               <div className="space-y-2">
                 <Label htmlFor="register-email">邮箱</Label>
                 <Input
@@ -211,7 +231,9 @@ export function RegisterForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="register-confirm-password">Confirm password</Label>
+                <Label htmlFor="register-confirm-password">
+                  Confirm password
+                </Label>
                 <Input
                   id="register-confirm-password"
                   type="password"
@@ -231,7 +253,9 @@ export function RegisterForm() {
                     maxLength={6}
                     placeholder="6 位验证码"
                     value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
+                    onChange={(e) =>
+                      setCode(e.target.value.replace(/[^0-9]/g, ""))
+                    }
                     required
                   />
                   <Button
@@ -248,6 +272,12 @@ export function RegisterForm() {
                         : "获取验证码"}
                   </Button>
                 </div>
+                {codeCountdown > 0 && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    已发送到 {email.trim()}。若 1 分钟内没收到，请检查「垃圾邮件
+                    / 被拦截邮件」文件夹，或稍后重新发送。
+                  </p>
+                )}
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "创建中..." : "创建账号"}
@@ -270,13 +300,21 @@ export function RegisterForm() {
 
             <motion.div variants={fadeIn} className="flex items-center gap-4">
               <Separator className="flex-1" />
-              <span className="text-xs uppercase text-muted-foreground">or</span>
+              <span className="text-xs uppercase text-muted-foreground">
+                or
+              </span>
               <Separator className="flex-1" />
             </motion.div>
 
-            <motion.p variants={fadeIn} className="text-center text-sm text-muted-foreground">
+            <motion.p
+              variants={fadeIn}
+              className="text-center text-sm text-muted-foreground"
+            >
               已有账号？{" "}
-              <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
+              <Link
+                href="/login"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
                 Sign in
               </Link>
             </motion.p>
