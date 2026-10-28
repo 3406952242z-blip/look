@@ -92,7 +92,7 @@ function NavButton({
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
       aria-label={item.label}
-      className="group relative flex w-[52px] flex-col items-center gap-1 rounded-xl px-1 py-2"
+      className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5"
     >
       {/* Animated active background */}
       {active && (
@@ -120,7 +120,7 @@ function NavButton({
       </motion.svg>
       <span
         className={cn(
-          "relative text-[10px] leading-none tracking-wide",
+          "relative text-[12px] leading-none tracking-wide",
           active ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
@@ -168,7 +168,7 @@ function MobileBottomBar() {
               viewBox={vb}
               fill="currentColor"
               xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5"
+              className="h-6 w-6"
             >
               <path d={item.icon} />
             </svg>
@@ -194,7 +194,7 @@ function MobileBottomBar() {
           viewBox={`0 0 ${SETTINGS_ITEM.viewBox} ${SETTINGS_ITEM.viewBox}`}
           fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"
-          className="h-5 w-5"
+          className="h-6 w-6"
         >
           <path d={SETTINGS_ITEM.icon} />
         </svg>
@@ -226,7 +226,7 @@ export function AppSidebar() {
   return (
     <>
       {/* Desktop sidebar rail -- hidden below md */}
-      <aside className="hidden md:flex h-screen w-[60px] flex-col items-center border-r border-border bg-card py-3 gap-1">
+      <aside className="hidden md:flex h-screen w-[80px] flex-col items-center gap-1.5 border-r border-border bg-card py-4">
         {/* Logo */}
         <Link
           href="/home"
@@ -238,7 +238,7 @@ export function AppSidebar() {
             whileTap={{ scale: 0.9 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
-            <LoomicLogo className="size-7 text-foreground" />
+            <LoomicLogo className="size-9 text-foreground" />
           </motion.div>
         </Link>
 

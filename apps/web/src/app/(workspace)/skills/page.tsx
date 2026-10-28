@@ -353,7 +353,7 @@ export default function SkillsPage() {
     officialOnly;
 
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 2xl:max-w-[1440px]">
+    <div className="mx-auto w-full max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10 2xl:max-w-[1520px]">
       {/* Header */}
       <h1 className="text-base font-semibold sm:text-lg">Skills</h1>
       <p className="mt-1 mb-4 text-xs text-muted-foreground sm:mb-6 sm:text-sm">

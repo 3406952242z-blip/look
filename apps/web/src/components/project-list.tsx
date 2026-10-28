@@ -34,7 +34,7 @@ export function ProjectList({
       </div>
 
       {/* Card grid -- consistent responsive breakpoints */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5">
         {/* "+ 新建项目" card */}
         <div
           role="button"

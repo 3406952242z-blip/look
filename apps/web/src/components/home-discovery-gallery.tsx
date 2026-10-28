@@ -130,7 +130,7 @@ export function HomeDiscoveryGallery({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5">
         {visibleCases.map((item) => (
           <button
             key={item.id}

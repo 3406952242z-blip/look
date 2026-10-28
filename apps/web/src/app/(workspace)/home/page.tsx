@@ -248,12 +248,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-[1320px] flex-col items-center overflow-auto px-4 pt-8 pb-28 sm:px-6 sm:pb-12 md:pt-12 lg:pt-16 2xl:max-w-[1440px]">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col items-center px-5 pt-10 pb-28 sm:px-8 sm:pb-14 md:pt-14 lg:pt-20 2xl:max-w-[1520px]">
       {/* Hero */}
       <motion.div
         initial="hidden"
         animate="visible"
-        className="flex w-full max-w-[760px] flex-col items-center text-center"
+        className="flex w-full max-w-[860px] flex-col items-center text-center"
       >
         {/* Logo + brand name */}
         <motion.div
@@ -262,7 +262,7 @@ export default function HomePage() {
           className="mb-3 flex items-center gap-2 md:mb-4"
         >
           <LoomicLogo className="size-7 text-foreground md:size-8" />
-          <span className="text-lg font-semibold lowercase tracking-[0.18em] text-foreground md:text-xl">
+          <span className="text-xl font-semibold lowercase tracking-[0.18em] text-foreground md:text-2xl">
             look
           </span>
         </motion.div>
@@ -270,14 +270,14 @@ export default function HomePage() {
         <motion.h1
           variants={fadeUp}
           custom={1}
-          className="mb-1.5 text-xl font-bold text-foreground sm:text-2xl md:mb-2"
+          className="mb-2 text-2xl font-bold text-foreground sm:text-3xl md:mb-3"
         >
           {t("创造力的边界不止是星辰大海")}
         </motion.h1>
         <motion.p
           variants={fadeUp}
           custom={2}
-          className="mb-6 text-sm text-muted-foreground sm:text-base md:mb-8"
+          className="mb-7 text-[15px] text-muted-foreground sm:text-lg md:mb-9"
         >
           {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
@@ -316,19 +316,19 @@ export default function HomePage() {
       </motion.div>
 
       {/* Recent projects */}
-      <div className="mt-10 w-full sm:mt-12 md:mt-16">
+      <div className="mt-12 w-full sm:mt-14 md:mt-20">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.4, ease: "easeOut" }}
           className="mb-3 flex items-center justify-between md:mb-4"
         >
-          <h2 className="text-base font-medium text-foreground sm:text-lg">
+          <h2 className="text-lg font-semibold text-foreground sm:text-xl">
             {t("最近项目")}
           </h2>
           <Link
             href="/projects"
-            className="flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground sm:text-base"
+            className="flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground sm:text-[15px]"
           >
             {t("查看全部")}
             <span className="flex h-6 w-6 -rotate-90 items-center justify-center">
@@ -354,7 +354,7 @@ export default function HomePage() {
             variants={cardStagger}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-4"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5"
           >
             {/* New project card */}
             <motion.button
