@@ -1,0 +1,303 @@
+[
+  {
+    "id": "ee195127-ce8d-4e55-a404-152e785a0acd",
+    "cat": "design",
+    "slot": 0,
+    "title": "为电子音乐节设计包豪斯风格海报",
+    "title_en": "Bauhaus poster for an electronic music festival",
+    "prompt": "A poster for a three-day electronic music festival in the Bauhaus tradition: circle, triangle and rectangle composed into a sound-wave rhythm, primary palette of vermilion, cobalt and cream, oversized vertical sans-serif masthead, small type block listing three dates at the lower left, matte printed paper texture, flat color blocks with crisp edges, no photography.",
+    "prompt_zh": "为一场为期三天的电子音乐节设计包豪斯风格海报：用圆、三角、矩形构成声波节奏，以朱红、钴蓝、米白三原色为主，竖排超大无衬线主标题，左下角小字块列出三天日期，哑光纸印刷质感，色块边缘利落，纯平面无摄影元素。",
+    "style": "flat printed poster, matte paper texture"
+  },
+  {
+    "id": "06c0d7ab-ecf1-4e29-8b04-b8844e4dc8cf",
+    "cat": "design",
+    "slot": 1,
+    "title": "设计一套陶瓷餐具",
+    "title_en": "A ceramic dinnerware set",
+    "prompt": "A five-piece ceramic dinnerware set photographed on seamless white: small bowl, large bowl, small plate, large plate, mug. One family language across all pieces — Scandinavian restraint meeting Japanese wabi-sabi: warm off-white glaze with faint iron speckles, hand-thrown silhouettes with soft irregular rims, glaze pooling at the foot. Even studio product lighting, gentle contact shadow, high resolution.",
+    "prompt_zh": "在纯白背景上拍摄一套五件陶瓷餐具：小碗、大碗、小盘、大盘、马克杯。五件共享同一套设计语言——北欧的克制融合日式侘寂：暖白釉面带细微铁斑，手拉坯轮廓与柔和的不规则口沿，釉在圈足处自然积聚。均匀的影棚产品光，柔和接触阴影，高分辨率。",
+    "style": "clean studio product photography, seamless white background"
+  },
+  {
+    "id": "0f07aa14-3893-44f9-af82-9dc2d06a1c99",
+    "cat": "design",
+    "slot": 2,
+    "title": "为珠宝系列扩展新品",
+    "title_en": "New pieces for a fine jewelry collection",
+    "prompt": "Product photography on pure white of a matched jewelry trio — a pair of drop earrings, a band ring and a fine chain bracelet — sharing one design language: brushed 18k gold with a single baguette-cut stone set flush, no ornament, restrained proportions. Luxury brand homepage tone: minimal, elegant, timeless, three-point soft lighting, crisp metal highlights, subtle reflection on the surface.",
+    "prompt_zh": "纯白背景拍摄三件配套珠宝——一对水滴耳环、一枚素圈戒指、一条细链手链——共享同一设计语言：拉丝 18K 金镶嵌单颗长阶梯切割宝石，齐平嵌入，无多余装饰，比例克制。奢华品牌首页调性：极简、优雅、恒久，三点柔光，金属高光干净，台面有淡淡倒影。",
+    "style": "luxury jewelry product photography on white"
+  },
+  {
+    "id": "b4b238fe-aed8-49be-b0e8-7f96aae73da2",
+    "cat": "design",
+    "slot": 3,
+    "title": "为零食品牌做包装改版",
+    "title_en": "Packaging refresh for a snack brand",
+    "prompt": "Redesign a puffed-cereal snack box for a new cucumber-yogurt flavor: same structural carton, refreshed front panel with a cool mint-green and cream split, one flat illustrated cucumber slice as the hero graphic, crisp sans-serif flavor name at the top, small nutritional roundel at lower right, shelf-ready studio mockup with soft shadow on a light gray backdrop.",
+    "prompt_zh": "为膨化谷物零食盒做口味改版（青瓜酸奶味）：沿用同一盒型结构，正面重新设计为薄荷绿与奶油白的分割，主视觉是一片扁平插画的青瓜切片，顶部用利落无衬线字体标口味名，右下角一个小圆形营养标识，货架级影棚样机，浅灰背景带柔和投影。",
+    "style": "studio packaging mockup, light gray backdrop"
+  },
+  {
+    "id": "0e815715-f93d-4061-a92a-7557fef85830",
+    "cat": "design",
+    "slot": 4,
+    "title": "实验一把雕塑感单椅",
+    "title_en": "A sculptural tubular armchair",
+    "prompt": "A single sculptural armchair built from one continuous bent tube, upholstered in bright burnt-orange velvet, deep channel tufting along the curve, thin matte black steel base. Shot three-quarter view in an empty concrete gallery room, single large window light from the left, long soft shadow, muted gray walls, editorial furniture photography.",
+    "prompt_zh": "一张由单根连续弯管构成的雕塑感单椅，包裹亮橘色天鹅绒，沿曲线做深沟绗缝，配极细哑光黑钢底座。三分之四视角拍摄于空旷的混凝土展厅，左侧一扇大窗光，拉出长而柔的投影，墙面中性灰，杂志级家具摄影。",
+    "style": "editorial furniture photography, concrete gallery"
+  },
+  {
+    "id": "eff1d136-acdb-4149-98f6-0744795c36bb",
+    "cat": "design",
+    "slot": 5,
+    "title": "同一调性的五种室内空间",
+    "title_en": "Five interiors in one mood",
+    "prompt": "Five different interiors - a reading corner, a kitchen island, a bedroom, a stair landing, a bathroom - sharing one style and mood: warm limewash walls, pale oak, linen textiles, a single black metal accent, afternoon light raking across the floor. Different furniture and color accents per room, consistent palette and grain. Architectural interior photography, wide angle, no people.",
+    "prompt_zh": "五个不同的室内空间——阅读角、中岛厨房、卧室、楼梯平台、浴室——共享同一风格与情绪：暖调石灰墙面、浅橡木、亚麻织物、一处黑色金属点缀，午后的光斜掠地面。每间家具与强调色不同，但色调与材质肌理一致。建筑室内摄影，广角，无人物。",
+    "style": "architectural interior photography, natural daylight"
+  },
+  {
+    "id": "cfecae83-3801-464c-b8ca-a82223cea26f",
+    "cat": "illustration",
+    "slot": 0,
+    "title": "草图延展成五种插画风格",
+    "title_en": "One sketch, five illustration styles",
+    "prompt": "Five illustrations of the same curled-up cat in five distinct styles, arranged as a 5-panel grid with even gutters: (1) flat vector with two-tone shadows, (2) loose ink line with watercolor wash, (3) textured gouache, (4) mid-century screen-print with limited spot colors, (5) soft airbrush children's book. Identical pose and composition in every panel, white background, no text.",
+    "prompt_zh": "同一只蜷缩的猫，用五种截然不同风格各画一遍，排成五格等距网格：(1) 扁平矢量配双色阴影，(2) 松散墨线加水彩晕染，(3) 有肌理的厚涂水粉，(4) 中世纪丝网印刷限色，(5) 柔和喷绘童书风。每格姿态与构图完全一致，白底，无文字。",
+    "style": "illustration grid, white background, no text"
+  },
+  {
+    "id": "40c9ce00-970c-4c28-98b1-de2bf6a754fa",
+    "cat": "illustration",
+    "slot": 1,
+    "title": "把照片变成水墨画",
+    "title_en": "Turn a photo into an ink painting",
+    "prompt": "A photograph of a misty mountain river valley reinterpreted as a Chinese ink-wash painting: wet-on-wet ink washes for the receding ridges, dry brush strokes for the foreground rocks, one accent of pale mineral blue in the water, generous empty space in the upper left for a colophon, rice paper grain visible, restrained and quiet.",
+    "prompt_zh": "把一张雾中河谷的照片改写为水墨：远山用湿画法墨色层层后退，前景岩石用枯笔皴擦，水面点缀一处淡石青，左上留大片空白可题款，宣纸纹理可见，整体克制安静。",
+    "style": "chinese ink wash on rice paper, generous negative space"
+  },
+  {
+    "id": "76712b58-7706-4ee8-9e90-94e7ef727915",
+    "cat": "illustration",
+    "slot": 2,
+    "title": "做一张超现实主义画面",
+    "title_en": "A surrealist composition",
+    "prompt": "A surrealist scene in the manner of Magritte-era restraint: a doorway standing alone in an empty salt flat, its frame casting a shadow in the wrong direction, a flock of paper cranes emerging from the doorway and drifting upward, muted sky gradient from bone white to dust blue, hard noon light, long crisp shadows, no people, no text.",
+    "prompt_zh": "一幅克制路线的超现实画面：空旷盐湖上孤立一扇门，门框投影方向是与光相反的，一群纸鹤从门里飞出向上飘散，天空从骨白渐变到雾蓝，正午硬光，投影清晰拉长，无人物无文字。",
+    "style": "surrealist fine-art composition, hard noon light"
+  },
+  {
+    "id": "dd73fe34-728c-415f-a18d-8c222453e220",
+    "cat": "illustration",
+    "slot": 3,
+    "title": "生成可无缝拼接的图案",
+    "title_en": "A seamless repeating pattern",
+    "prompt": "A seamless repeating pattern of stylized teaware and citrus halves on a warm sand field, flat two-color screen print in terracotta and ink green, motifs spaced on a half-drop repeat with no visible seam, slight misregistration for a hand-printed feel, tileable in both directions, shown tiled three by three.",
+    "prompt_zh": "以风格化茶具与柑橘剖面组成的无缝循环图案，底色暖沙，陶土红与墨绿双色丝网印刷，图形按半错位循环排布、无可见接缝，轻微套印偏移带来手工印刷感，横竖方向均可拼接，以三乘三平铺展示。",
+    "style": "seamless repeat pattern, flat screen print"
+  },
+  {
+    "id": "9883e3df-520e-4c3a-8cd6-78d2863e77e0",
+    "cat": "illustration",
+    "slot": 4,
+    "title": "用你的标志性风格画一张照片",
+    "title_en": "Illustrate a scene in a signature style",
+    "prompt": "A quiet street corner with a bicycle leaning on a tiled wall, illustrated in a personal editorial style: confident single-weight line work, flat fills of dusty terracotta, sage and off-white, one spot of saturated red on the bicycle frame, slightly wonky perspective, risograph texture, no gradients, no text.",
+    "prompt_zh": "一个安静的街角，自行车靠在瓷砖墙边，用个人化的杂志插画风格表现：自信的单一线宽线条，陶土红、灰绿、米白的平涂色块，自行车架上一点高饱和红作强调，透视略显俏皮，孔版印刷肌理，无渐变无文字。",
+    "style": "editorial risograph illustration, flat fills"
+  },
+  {
+    "id": "c99a5766-ffbb-413e-b1ae-2af8a98efcfb",
+    "cat": "illustration",
+    "slot": 5,
+    "title": "把插画延展到画布之外",
+    "title_en": "Expand an illustration beyond the frame",
+    "prompt": "Show the same botanical illustration extended outward: a central framed panel of a fern and two seed pods, and around it the artwork continuing across the wall as if the frame were only a window, same palette and line quality, subtle paper texture on the wall surface, soft daylight from the side, no text.",
+    "prompt_zh": "展示同一植物插画向画框外延展的效果：中央是一幅装框的蕨类与两颗种荚，四周图案继续蔓延到墙面，仿佛画框只是取景窗口，配色与线条品质完全一致，墙面上保留轻微纸感，侧面柔和日光，无文字。",
+    "style": "illustration extended onto wall, soft daylight"
+  },
+  {
+    "id": "5540a0b7-3d46-4d0e-88ea-44ad9d67b0b1",
+    "cat": "e-commerce",
+    "slot": 0,
+    "title": "让模特穿上你的针织衫",
+    "title_en": "A sweater on a model",
+    "prompt": "A model wearing an oversized oatmeal ribbed knit sweater, standing in a bright empty studio with a bone-white cyclorama, three-quarter body framing, hands loosely in pockets, natural relaxed posture, soft even lighting with a gentle shadow at the feet, fabric ribbing and shoulder drape clearly visible, cool neutral white balance, no text.",
+    "prompt_zh": "模特穿着一件燕麦色宽松罗纹针织衫，站在明亮的纯白无缝影棚，三分之四身构图，双手松松插在口袋，姿态自然放松，柔匀光线在脚下留一层浅影，罗纹与肩部垂坠清晰可见，色温中性偏冷，无文字。",
+    "style": "e-commerce studio model photography, white cyclorama"
+  },
+  {
+    "id": "a0bd213b-14b8-4ebf-a8ef-ce592e9527d7",
+    "cat": "e-commerce",
+    "slot": 1,
+    "title": "补齐服装的多角度图",
+    "title_en": "More angles of the same garment",
+    "prompt": "Three views of the same outfit side by side in one frame - front, side and back - identical lighting, identical exposure, identical white cyclorama, model standing in a neutral stance with arms slightly away from the body, garment seams, hems and back details clearly readable, consistent color across all three so they can be cropped individually.",
+    "prompt_zh": "同一套服装的三个视角并排在一张图里——正面、侧面、背面——光线、曝光与白底完全一致，模特站姿中性、手臂微离身体，缝线、下摆与背部细节清晰可辨，三格颜色一致，可单独裁切使用。",
+    "style": "multi-angle garment photography, identical lighting"
+  },
+  {
+    "id": "60585f81-811f-4f9f-9d83-2d82745966bd",
+    "cat": "e-commerce",
+    "slot": 2,
+    "title": "把随手拍变成珠宝大片",
+    "title_en": "Snapshot to jewelry editorial",
+    "prompt": "A luxury jewelry editorial: a fine gold chain necklace with a single pearl, photographed on a black silk surface with one hard raking light from the upper left, deep shadows, a single water droplet beside the pearl, macro detail of the clasp, high contrast, restrained and expensive, no model, no text.",
+    "prompt_zh": "一组奢华珠宝杂志大片：一条细金链配单颗珍珠，置于黑丝绸表面，左上方一束硬側光，阴影深邃，珍珠旁一滴水珠，搭扣处微距细节，高对比，克制而昂贵的气质，无模特无文字。",
+    "style": "high-contrast jewelry editorial, black silk"
+  },
+  {
+    "id": "cfde5cae-9522-40f2-b8fd-997aaeff78ba",
+    "cat": "e-commerce",
+    "slot": 3,
+    "title": "为社交媒体做产品场景图",
+    "title_en": "Social-ready product scenes",
+    "prompt": "A handmade ceramic dish styled five ways for social media in a 4:5 crop: (1) holding two figs on a marble ledge, (2) with a linen napkin and a spoon, (3) on a breakfast table with morning light, (4) filled with olive oil and herbs, (5) held in one hand against a plaster wall. Minimal props, natural light, one consistent warm-neutral palette, no text.",
+    "prompt_zh": "一只手工陶瓷浅盘的五组社交媒体场景（4:5 构图）：(1) 大理石台面上放两颗无花果，(2) 配亚麻餐巾与小勺，(3) 早餐桌晨光下，(4) 盛橄榄油与香草，(5) 单手托举在石膏墙前。道具极简，自然光，统一暖中性色调，无文字。",
+    "style": "lifestyle product styling, natural light, 4:5"
+  },
+  {
+    "id": "32768f43-fc27-42d6-a5b8-d9e01eb411ed",
+    "cat": "e-commerce",
+    "slot": 4,
+    "title": "把产品放进生活方式场景",
+    "title_en": "Product in a lifestyle interior",
+    "prompt": "A low-profile linen sofa placed in a calm Scandinavian living room: whitewashed floor, one large window with sheer curtain, a wool throw folded on the armrest, a single ceramic vase on a side table, plaster walls, soft diffuse daylight from the left, wide but undistorted framing, muted neutral palette, no people, no text.",
+    "prompt_zh": "一张低矮亚麻沙发置于宁静的北欧客厅：刷白地板、一扇挂纱帘的大窗、扶手搭一条羊毛毯、边几上一只素陶花瓶、石膏墙面，左侧柔和漫射日光，构图偏宽但不变形，中性低饱和色调，无人物无文字。",
+    "style": "scandinavian interior lifestyle photography"
+  },
+  {
+    "id": "02cccbee-39dd-4386-9816-446d63811160",
+    "cat": "e-commerce",
+    "slot": 5,
+    "title": "为产品做一张极简广告海报",
+    "title_en": "Minimal ad poster for a product",
+    "prompt": "A minimalist perfume ad poster: frosted glass bottle centered in the lower third, smooth vertical gradient background from warm butter yellow at the top to pale cream at the bottom, a thin white rule under the bottle, small white sans-serif headline in the upper area, plenty of empty space, soft shadow under the bottle, matte print feel, no clutter.",
+    "prompt_zh": "一张极简香水广告海报：磨砂玻璃瓶居中偏下，背景是平滑竖向渐变（上方暖奶油黄、下方浅米），瓶下一条细白分割线，上方区域小号白色无衬线标题，大量留白，瓶底柔和投影，哑光印刷质感，无杂乱元素。",
+    "style": "minimal advertising poster, gradient background"
+  },
+  {
+    "id": "abcbb872-b98d-4f7d-81cf-6a1cc9367064",
+    "cat": "nano-banana-pro",
+    "slot": 0,
+    "title": "像素级精准的网页界面稿",
+    "title_en": "Pixel-precise web interface",
+    "prompt": "A high-fidelity UI mockup of an analytics dashboard on a 16-inch laptop screen, front-facing: left rail with four icon nav items, top bar with search and avatar, main area with one large line chart, three KPI cards and a compact data table, strict 8px grid, neutral gray and one accent teal, system sans type, no lorem ipsum gibberish, straight-on screenshot look.",
+    "prompt_zh": "一台 16 英寸笔记本屏幕上分析型仪表盘的高保真 UI 稿，正面平视：左侧一列四个图标导航，顶栏含搜索与头像，主区一张大折线图、三张 KPI 卡片与一个紧凑数据表，严格 8px 网格，中性灰配一个青绿强调色，系统无衬线字，不要乱码占位文字，正对屏幕的截图观感。",
+    "style": "high-fidelity UI mockup, straight-on screenshot"
+  },
+  {
+    "id": "7de07beb-bec3-4a6e-bcf9-62cd63ec6e69",
+    "cat": "nano-banana-pro",
+    "slot": 1,
+    "title": "在白板上推演一道复杂数学题",
+    "title_en": "Solving math on a whiteboard",
+    "prompt": "A photograph of a mathematics whiteboard covered in a clear, legible derivation: an integral transformed line by line, arrows connecting substitutions, a boxed final result at the lower right, blue and black marker with a single red correction, one hand holding a marker at the right edge, slight perspective, classroom lighting, chalk dust on the tray.",
+    "prompt_zh": "一张数学白板照片，板面上是一步步清晰可读的推导：一个积分逐行变换，箭头连接代换步骤，右下角方框标出最终结果，蓝色与黑色马克笔书写、仅一处红色修正，画面右缘一只手握着笔，轻微透视，教室光线，笔槽里有粉笔灰。",
+    "style": "documentary photo of a whiteboard derivation"
+  },
+  {
+    "id": "5fe52ed3-504e-497f-b024-8e929147aa94",
+    "cat": "nano-banana-pro",
+    "slot": 2,
+    "title": "画一页经典超级英雄漫画",
+    "title_en": "A classic superhero comic page",
+    "prompt": "A single comic book page in classic silver-age style: six panels, heavy black ink outlines with flat four-color fills and halftone dots, a hero silhouetted against a night skyline in the top panel, a mid-page close-up on determined eyes, a diagonal motion panel with speed lines, caption boxes and speech balloons left empty, newsprint texture, no lettering.",
+    "prompt_zh": "一页经典白银时代风格的漫画：六格分镜，粗黑墨线配四色平涂与网点，首格英雄剪影立于夜景天际线前，中段一格是坚毅眼神的近景，另有斜构图速度线动感格，旁白框与对白气泡留空，新闻纸质感，不写任何文字。",
+    "style": "silver-age comic page, halftone, empty balloons"
+  },
+  {
+    "id": "dcd02a33-f2f1-49b3-a1c3-6489a72f5822",
+    "cat": "nano-banana-pro",
+    "slot": 3,
+    "title": "做一份魔法世界报纸头版",
+    "title_en": "A wizard newspaper front page",
+    "prompt": "A fictional magical broadsheet front page: aged newsprint with foxing, a two-column masthead in ornate serif capitals, a large halftone photograph in the middle of a moving staircase inside a stone tower, a narrow sidebar of small print, an ink stamp in the corner, torn edge at the bottom, warm sepia palette, the photograph slightly animated in feel, no readable body text.",
+    "prompt_zh": "一份虚构魔法世界的大报头版：泛黄新闻纸带霉斑，双栏花体大写报头，中部一幅大幅网点照片（石塔内的活动楼梯），右侧一条小字边栏，角落一枚墨戳，底边撕裂，暖褐色调，照片有种正在运动的错觉，正文不写可读文字。",
+    "style": "aged magical newspaper front page, sepia"
+  },
+  {
+    "id": "19bdab72-df4e-40cf-abc1-d2ad6c3e19ef",
+    "cat": "nano-banana-pro",
+    "slot": 4,
+    "title": "生成专业工程制图",
+    "title_en": "Professional engineering drawings",
+    "prompt": "A technical drawing sheet for a small machined aluminum bracket: orthographic front, top and side views on a white sheet with a title block at the lower right, thin black line work with centerlines and dashed hidden lines, dimension lines with arrowheads, isometric view in the upper right with light gray shading, drawing frame with zone markers, no text labels.",
+    "prompt_zh": "一张小型铝制支架的工程制图：白纸面上排列正视、俯视、侧视三视图，右下角设标题栏，细黑线绘制并带中心线与虚线隐藏线，尺寸线配箭头，右上角一幅带浅灰明暗的轴测图，图框带分区标记，不写具体文字标注。",
+    "style": "engineering drawing sheet, thin technical linework"
+  },
+  {
+    "id": "105ebdf9-c8d6-44c8-9b92-b117f22e3171",
+    "cat": "nano-banana-pro",
+    "slot": 5,
+    "title": "把 Logo 放到一切物料上",
+    "title_en": "Put a logo on everything",
+    "prompt": "A grid of brand applications for one minimalist emblem logo: embossed on a matte business card, foil-stamped on a kraft paper bag, embroidered on a cap, etched on a glass cup, screen-printed on a cotton tote, and cut into a vinyl window decal. Consistent scale and placement, soft studio light, warm neutral surfaces, flat lay arrangement, no invented text.",
+    "prompt_zh": "一个极简徽标在六种物料上的应用网格：哑光名片压凹、牛皮纸袋烫金、帽子上刺绣、玻璃杯蚀刻、棉布托特包丝印、橱窗贴乙烯贴纸。尺寸与位置严格一致，柔和影棚光，暖中性材质底色，平铺排列，不编造文字。",
+    "style": "brand application flat lay grid",
+    "guide": "logo-mockup"
+  },
+  {
+    "id": "e511332d-0703-493c-9d7e-0ba1a011a95b",
+    "cat": "video",
+    "slot": 0,
+    "title": "把产品图变成 360° 环拍",
+    "title_en": "360° turntable from product photos",
+    "prompt": "A 360-degree turntable shot of a matte ceramic mug on a seamless light gray sweep: camera orbits the product at a constant radius and speed, the mug never deforms, highlights travel smoothly across the glaze, soft shadow rotates with the object, no cuts, no zoom, ten seconds, studio lighting held constant.",
+    "prompt_zh": "哑光陶瓷杯在浅灰无缝背景上的 360° 环拍：机位以恒定半径与速度绕产品一周，杯体不变形，高光在釉面上平滑移动，柔和投影随物体一同旋转，不切镜、不变焦，十秒，影棚灯光全程恒定。",
+    "style": "orbit camera, constant speed, seamless backdrop"
+  },
+  {
+    "id": "9a58dc1d-6db5-4620-bd38-b527e70993b4",
+    "cat": "video",
+    "slot": 1,
+    "title": "把静图广告做成动效",
+    "title_en": "Turn a static ad into motion",
+    "prompt": "Animate a flat product ad into a six-second loop: the color block background slides in from the right, the product rises into frame with a soft overshoot, the headline types on from the left, a thin rule draws itself beneath it, everything settles for one beat, then resets. Motion is crisp and mechanical with eased stops, brand colors held throughout, no morphing of the product.",
+    "prompt_zh": "把一张扁平产品广告做成六秒循环动效：色块背景自右滑入，产品带轻微过冲升起入画，标题自左逐字出现，下方细分割线自绘展开，整体停一拍后复位。运动干脆、机械感配缓停，全程保持品牌色，产品本身不发生形变。",
+    "style": "motion graphics loop, crisp mechanical easing"
+  },
+  {
+    "id": "be5e02b9-1ed1-4d48-af3e-0d978c8a91fd",
+    "cat": "video",
+    "slot": 2,
+    "title": "让模特走起来",
+    "title_en": "Make the model walk",
+    "prompt": "A model walking toward camera in a garment: five-second shot, steady gimbal tracking at walking pace, garment fabric swinging naturally with each step, hair and hem reacting to motion, background a long bright corridor with even light, full-body framing with headroom, no camera shake, no cuts.",
+    "prompt_zh": "模特穿着服装向镜头走来：五秒镜头，稳定器跟拍、速度与步频一致，面料随步伐自然摆动，头发与下摆有真实运动反应，背景是一条明亮的走廊，光线均匀，全身构图上方留量，无手持抖动，不切镜。",
+    "style": "gimbal tracking shot, walking pace"
+  },
+  {
+    "id": "f944d4aa-a47f-4e55-9806-4ab963066116",
+    "cat": "video",
+    "slot": 3,
+    "title": "生成一条带声短视频",
+    "title_en": "A short-form video with sound",
+    "prompt": "A nine-by-sixteen short-form video: an overhead shot of hands assembling a pour-over coffee setup on a dark wood counter, water hitting the grounds in slow motion, steam rising, ambient room tone with a soft cup clink, on-screen captions in the lower third reserved as empty space, warm low-key light, one continuous take.",
+    "prompt_zh": "一条 9:16 竖屏短视频：俯拍双手在深色木质台面上组装手冲咖啡器具，水注入咖啡粉的慢镜、蒸汽升起，环境底噪加一声轻柔的杯碰声，画面下方三分之一预留字幕空位，暖调低调光，一镜到底。",
+    "style": "overhead vertical short-form, slow motion detail"
+  },
+  {
+    "id": "89b7a33a-fc7e-4c0b-9b89-7edefc9e0f46",
+    "cat": "video",
+    "slot": 4,
+    "title": "生成一段带声的专业动画",
+    "title_en": "Professional animation with sound",
+    "prompt": "An eight-second 3D animation: a single ceramic vase rotates slowly on a turntable while a soft studio light sweeps across the glaze, delicate ambient pad in the soundtrack with a single chime as the light peaks, shallow depth of field, muted gradient backdrop, no text, no logos, loopable in and out.",
+    "prompt_zh": "一段八秒的三维动画：一只陶瓷花瓶在转台上缓慢旋转，柔和影棚光扫过釉面，配乐是一层轻微的环境铺底，加一记清音落在高光最强的瞬间，浅景深，低饱和渐变背景，无文字无标识，首尾可无缝循环。",
+    "style": "3d turntable animation, ambient sound design"
+  },
+  {
+    "id": "685e2de9-f9af-415f-9820-57c39d70a722",
+    "cat": "video",
+    "slot": 5,
+    "title": "生成电影感镜头",
+    "title_en": "Cinematic footage",
+    "prompt": "A cinematic six-second shot: a lone figure in a long coat walking away down a wet city street at dusk, anamorphic flares from shop signs, shallow depth of field with the figure sharp and the street falling into bokeh, slow dolly forward, rain on the lens, teal shadows against warm window light, film grain, no dialogue.",
+    "prompt_zh": "一段六秒电影感镜头：黄昏细雨中，一位穿长风衣的人独自沿湿漉漉的街道走远，店招产生变形宽银幕光晕，浅景深使人物清晰、街景化开，缓慢推镜，镜片上有雨珠，青调阴影对比暖色窗光，胶片颗粒，无对白。",
+    "style": "cinematic anamorphic, dusk rain, film grain"
+  }
+]

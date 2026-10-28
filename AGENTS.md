@@ -39,6 +39,31 @@ node apps/server/dev-gateway.mjs        # 8080 网关
 
 **生产模式改动必须 rebuild web + 重启 3000 才生效**；server 是 --watch（改 src 自动重启，但改 `.env.local` 必须整进程重启）。
 
+## 批量内容管道（2026-10-28 新增，脚本入库）
+
+内容表（`home_discovery_cases` / `home_example_examples`）的填充走 `scripts/content/`，不再依赖仓库外的 scratch 目录（旧脚本丢失过一次）：
+
+```bash
+cd scripts/content
+# 灵感发现某分类：内容 JSON → 生图 → 传 project-assets/discovery-covers/ → upsert
+node --env-file=../../.env.local gen-discovery.mjs <categoryKey> content-<categoryKey>.json
+# 示例区双语重写 + 预览图（写 title / prompt / image_urls / input_mentions）
+node --env-file=../../.env.local gen-examples.mjs content-examples.json
+# 登录态 RLS 校验（建临时号→登录→带 token 查→删号，只打计数）
+node --env-file=../../.env.local verify-rls.mjs
+```
+
+规则与坑：
+- **内容先于像素**：文案全写进 JSON 并复核再批量生图；改 prompt 比重画 100 张便宜。
+- **幂等断点续跑**：id 固定为 `<category>-NN`，已有 cover/自有 asset 的行自动跳过；每项追加一行 `state/<job>.jsonl`，重跑不重复计费。
+- **限流按模型不按账号**：`qwen-image-2.0-pro` 会 `Throttling.RateQuota`，同 key 的 `2.1-pro / 2.0 / z-image-turbo` 正常。用 `IMG_MODEL` 切，`GAP_MS` 调间隔，`LIMIT`/`START` 分批。
+- **长任务必须脱离进程树**：`node` 从 Hermes 后台直跑会 `stdin is not a tty` 秒退 → `powershell Start-Process -WindowStyle Hidden -FilePath cmd -ArgumentList '/c','cd /d ... && node ... >> run.log 2>&1'`。
+- `scripts/content/state/` 已 gitignore，不要提交。
+
+## 邮件发送池（2026-10-28）
+
+`apps/server/src/email/smtp-pool.ts`：`POST /api/auth/send-code` 经此发送。单账号沿用 `SMTP_HOST/PORT/USER/PASS/FROM`；要多号轮换就在 `.env.local` 配 `SMTP_ACCOUNTS`（JSON 数组），可选 `SMTP_DAILY_LIMIT`（默认 40）、`SMTP_COOLDOWN_MS`（默认 10 分钟）。策略：最少使用优先 + 日上限 + 失败冷却 + 发送失败自动 failover 到下一账号，全挂才抛错。7 项单测在 `smtp-pool.test.ts`。
+
 ## 铁律（违反会出事）
 
 1. **`.env.local` 永不进 git**（gitignore 第 36 行 `.env*.local`）；密钥只写这里
@@ -104,10 +129,10 @@ Supabase 管理/直查脚本在本机 scratch：`sql.cjs`（REST rpc 直查）�
 
 ## 下一步待办（roadmap）
 
-- **SMTP 扩容**：已用 3406952242@qq.com（授权码在 .env.local，50 封/天）；日注册接近 30+ 时多注册几个邮箱号做发送轮换池（代码加 SMTP 数组轮询即可），或切阿里云 DirectMail（免费 2000 封/月）
+- **SMTP 扩容**：轮换池代码已完成（多号只需配 `SMTP_ACCOUNTS`，见上）；实际多注册几个邮箱号即可扩容，或切阿里云 DirectMail（免费 2000 封/月）
 - **云服务器 24/7 部署**（用户计划中：先多号轮换，后上服务器；当前本机挂机方案继续）
-- **灵感发现其余 9 类**：提示词提质 + 封面按案例重生成（品牌设计类已完成，脚本 SKIP/LIMIT 分批跑）
-- **示例区其余分类**（设计/插画/电商/影视/精选）双语提示词重写（同品牌设计 52 条标准）
+- **灵感发现其余 9 类**：封面齐全无缺失；`packaging-design` / `ecommerce-design` 两个空分类已于 2026-10-28 各补 50 条案例 + 封面。其余 8 类的「封面按提示词重生成」仍可选做（纯提质，需付费生图）
+- ~~示例区其余分类双语提示词重写~~：2026-10-28 已完成（5 类各 6 条，含新预览图）
 - 支付充值通道（需支付主体：微信/支付宝商户号）→ 付费积分正式化
 - 视频 API key 接入（BYO video 字段已预留；设置页视频/3D/音频卡片现为"即将支持"占位）
 - 云服务器 24/7 部署（用户暂缓，当前本机挂机 + 开机自启 + 防睡眠已配）
