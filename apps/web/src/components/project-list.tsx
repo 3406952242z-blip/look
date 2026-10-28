@@ -46,7 +46,7 @@ export function ProjectList({
               onCreateClick();
             }
           }}
-          className="aspect-[286/208] cursor-pointer rounded-xl bg-card p-2 shadow-card transition-all duration-300 hover:shadow-md sm:rounded-2xl sm:p-3"
+          className="press surface-card aspect-[286/208] cursor-pointer bg-card p-2.5 sm:p-3.5"
         >
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-muted sm:gap-3">
             <svg
@@ -73,7 +73,7 @@ export function ProjectList({
           <Link
             key={project.id}
             href={`/canvas?id=${project.primaryCanvas.id}`}
-            className={`group relative block aspect-[286/208] rounded-lg bg-card p-2 cursor-pointer shadow-card transition-all duration-300 hover:shadow-md sm:p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1${
+            className={`press surface-card group relative block aspect-[286/208] cursor-pointer bg-card p-2.5 sm:p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1${
               highlightId === project.id ? " ring-2 ring-border" : ""
             }`}
           >
@@ -92,7 +92,7 @@ export function ProjectList({
             </button>
 
             {/* Thumbnail */}
-            <div className="aspect-[395/227] w-full overflow-hidden rounded-lg bg-muted">
+            <div className="aspect-[395/227] w-full overflow-hidden rounded-lg bg-muted [&_img]:transition-transform [&_img]:duration-[240ms] [&_img]:ease-[cubic-bezier(0.23,1,0.32,1)] [&_img]:will-change-transform group-hover:[&_img]:scale-[1.03]">
               {project.thumbnailUrl && (
                 <img
                   src={project.thumbnailUrl}

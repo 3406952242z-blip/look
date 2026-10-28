@@ -139,14 +139,14 @@ export function HomeDiscoveryGallery({
             onClick={() =>
               handleCaseClick(item.categoryKey, item.categoryLabel, item)
             }
-            className="group overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+            className="press surface-card group overflow-hidden border border-border/70 bg-card"
           >
             <div className="relative aspect-[4/5] overflow-hidden bg-muted">
               <img
                 src={item.coverImageUrl}
                 alt={item.title}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                className="h-full w-full object-cover transition-transform duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform group-hover:scale-[1.03]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-4">
                 <span className="inline-flex rounded-full bg-white/12 px-2 py-1 text-[11px] text-white/85 backdrop-blur-sm">

@@ -92,7 +92,7 @@ function NavButton({
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
       aria-label={item.label}
-      className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5"
+      className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
     >
       {/* Animated active background */}
       {active && (

@@ -207,7 +207,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
     }, []);
 
     return (
-      <div className="overflow-hidden rounded-xl border-[0.5px] border-border bg-muted shadow-[0_4px_8px_rgba(0,0,0,0.04)] sm:rounded-2xl">
+      <div className="overflow-hidden rounded-xl border-[0.5px] border-border bg-muted shadow-soft transition-[box-shadow,border-color] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] focus-within:border-foreground/25 focus-within:shadow-lift sm:rounded-2xl">
         {attachments && onRemoveAttachment && (
           <ImageAttachmentBar
             attachments={attachments}

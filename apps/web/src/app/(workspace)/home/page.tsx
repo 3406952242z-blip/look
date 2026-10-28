@@ -34,6 +34,7 @@ import {
   type HomeExampleSelection,
   homeExampleSeedCategories,
 } from "@/lib/home-example-seeds";
+import { EASE_OUT, hoverLift } from "@/lib/motion";
 import { ApiAuthError, fetchProjects } from "@/lib/server-api";
 import { formatDate } from "@/lib/utils";
 import { Trash2 } from "lucide-react";
@@ -44,16 +45,13 @@ const RECENT_PROJECTS_LIMIT = 4;
 // ---------------------------------------------------------------------------
 // Animation variants
 // ---------------------------------------------------------------------------
+// 与 lib/motion.ts 同一个缓动：入场快、收尾稳，位移只有 10px
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 10 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: {
-      delay: i * 0.1,
-      duration: 0.5,
-      ease: [0.25, 0.46, 0.45, 0.94] as const,
-    },
+    transition: { delay: i * 0.06, duration: 0.24, ease: EASE_OUT },
   }),
 };
 
@@ -359,12 +357,12 @@ export default function HomePage() {
             {/* New project card */}
             <motion.button
               variants={cardItem}
-              whileHover={{ y: -4 }}
+              whileHover={hoverLift}
               whileTap={{ scale: 0.98 }}
               type="button"
               disabled={creating}
               onClick={() => createNewProject()}
-              className="aspect-[286/208] cursor-pointer rounded-xl bg-card p-2 shadow-card transition-shadow duration-300 hover:shadow-md sm:rounded-2xl sm:p-3"
+              className="press surface-card aspect-[286/208] cursor-pointer bg-card p-2.5 sm:p-3.5"
             >
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-muted sm:gap-3">
                 <svg
@@ -391,8 +389,8 @@ export default function HomePage() {
               <motion.div
                 key={project.id}
                 variants={cardItem}
-                whileHover={{ y: -4 }}
-                className="group relative aspect-[286/208] cursor-pointer rounded-lg bg-card p-2 text-left shadow-card transition-shadow duration-300 hover:shadow-md sm:p-3"
+                whileHover={hoverLift}
+                className="press surface-card group relative aspect-[286/208] cursor-pointer bg-card p-2.5 text-left sm:p-3.5"
                 onClick={() =>
                   router.push(`/canvas?id=${project.primaryCanvas.id}`)
                 }

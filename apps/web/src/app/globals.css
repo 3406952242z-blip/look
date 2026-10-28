@@ -498,3 +498,60 @@
 .dark .landing-hero-glow-1 { opacity: 0.15 !important; }
 .dark .landing-hero-glow-2 { opacity: 0.12 !important; }
 
+
+
+/* ── Motion & surface tokens ────────────────────────────────────────────────
+   Durations follow what shipping products use (Linear: 0.1/0.15/0.2/0.4s;
+   guidance: micro feedback 100-150ms, standard enter 200-300ms). Entrances use
+   ease-out so the元素 arrives fast and settles, exits use ease-in.
+   Two-layer shadows instead of one heavy blur: a 1px contact shadow plus a wide
+   soft one, which reads as depth rather than glow. */
+@theme {
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-soft: cubic-bezier(0.77, 0, 0.175, 1);
+  --radius-card: 18px;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 28px -14px rgb(0 0 0 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.05), 0 20px 44px -18px rgb(0 0 0 / 0.22);
+}
+
+@layer utilities {
+  @keyframes loomic-rise {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes loomic-shimmer {
+    from { background-position: -200% 0; }
+    to   { background-position: 200% 0; }
+  }
+
+  .animate-rise {
+    animation: loomic-rise 420ms var(--ease-out-soft) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+  .skeleton-shimmer {
+    background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.08) 45%, transparent 90%);
+    background-size: 200% 100%;
+    animation: loomic-shimmer 1.6s linear infinite;
+  }
+  .surface-card {
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+    transition: box-shadow 180ms var(--ease-out-soft), transform 180ms var(--ease-out-soft);
+  }
+  .surface-card:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translate3d(0, -2px, 0);
+  }
+  .press {
+    transition: transform 120ms var(--ease-out-soft);
+  }
+  .press:active {
+    transform: scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
+  .surface-card, .surface-card:hover, .press, .press:active { transition: none; transform: none; }
+  .skeleton-shimmer { animation: none; }
+}
