@@ -2,18 +2,18 @@
 import type { FastifyInstance } from "fastify";
 
 import {
-  canAccessModel,
-  getImageCreditCost,
   MODEL_MIN_TIER,
   type SubscriptionPlan,
+  canAccessModel,
+  getImageCreditCost,
 } from "@loomic/shared";
 
+import { loadServerEnv } from "../config/env.js";
+import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type { CreditService } from "../features/credits/credit-service.js";
 import { getAvailableImageModels } from "../generation/providers/registry.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 import { createUserSupabaseClientFactory } from "../supabase/user.js";
-import { loadServerEnv } from "../config/env.js";
-import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 
 export async function registerImageModelRoutes(
   app: FastifyInstance,
@@ -33,24 +33,29 @@ export async function registerImageModelRoutes(
       const user = await options.auth.authenticate(request);
       if (user) {
         const viewer = await options.viewerService.ensureViewer(user);
-        const balance = await options.creditService.getBalance(
-          viewer.workspace.id,
-        );
+        const env = loadServerEnv();
+        // balance and the BYO model config are independent — one round trip each,
+        // so run them together instead of stacking ~450ms twice.
+        const [balance, cfgResult] = await Promise.all([
+          options.creditService.getBalance(viewer.workspace.id),
+          (async () => {
+            try {
+              const client = createUserSupabaseClientFactory(env)(
+                user.accessToken,
+              );
+              return await client
+                .from("user_api_configs")
+                .select("image_model")
+                .eq("user_id", user.id)
+                .maybeSingle();
+            } catch {
+              return { data: null } as const;
+            }
+          })(),
+        ]);
         userPlan = balance.plan;
-        // BYO API: surface the user's own model (uses their key, no credits)
-        try {
-          const client = createUserSupabaseClientFactory(loadServerEnv())(
-            user.accessToken,
-          );
-          const { data: cfg } = await client
-            .from("user_api_configs")
-            .select("image_model")
-            .eq("user_id", user.id)
-            .maybeSingle();
-          if (cfg?.image_model) customModel = cfg.image_model;
-        } catch {
-          /* config lookup non-fatal */
-        }
+        const cfg = "data" in cfgResult ? cfgResult.data : null;
+        if (cfg?.image_model) customModel = cfg.image_model;
       }
     } catch {
       // Auth failure is non-fatal — just show models as inaccessible

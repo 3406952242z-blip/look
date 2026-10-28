@@ -25,40 +25,78 @@ export class BootstrapError extends Error {
 export function createViewerService(options: {
   getAdminClient: () => AdminSupabaseClient;
 }): ViewerService {
+  // ensureViewer costs three sequential Supabase round trips (bootstrap RPC →
+  // personal workspace → profile/membership). Every authenticated endpoint
+  // calls it, and a round trip to the hosted project is ~450ms from here, so
+  // without a cache the same 1.3s is paid on every single request. The viewer
+  // row changes only on signup / profile edits, so a short TTL is safe and
+  // keeps a rename visible within a minute.
+  const CACHE_TTL_MS = 60_000;
+  const CACHE_MAX = 500;
+  const cache = new Map<
+    string,
+    { viewer: ViewerResponse; expiresAt: number }
+  >();
+
+  async function loadViewer(user: AuthenticatedUser): Promise<ViewerResponse> {
+    const admin = options.getAdminClient();
+
+    const { error: rpcError } = await admin.rpc("bootstrap_viewer", {
+      p_user_id: user.id,
+      p_email: user.email,
+      p_user_meta: user.userMetadata as Json,
+    });
+
+    if (rpcError) {
+      throw new BootstrapError();
+    }
+
+    // workspace + profile + membership are independent once bootstrap ran.
+    const [workspace, profile] = await Promise.all([
+      loadPersonalWorkspace(admin, user.id),
+      loadProfile(admin, user.id),
+    ]);
+
+    if (!workspace) {
+      throw new BootstrapError();
+    }
+
+    const membership = await loadMembership(admin, workspace.id, user.id);
+
+    if (!profile || !membership) {
+      throw new BootstrapError();
+    }
+
+    return viewerResponseSchema.parse({
+      membership,
+      profile,
+      workspace,
+    });
+  }
+
   return {
     async ensureViewer(user) {
-      const admin = options.getAdminClient();
-
-      const { error: rpcError } = await admin.rpc("bootstrap_viewer", {
-        p_user_id: user.id,
-        p_email: user.email,
-        p_user_meta: user.userMetadata as Json,
-      });
-
-      if (rpcError) {
-        throw new BootstrapError();
+      const cached = cache.get(user.id);
+      if (cached && Date.now() < cached.expiresAt) {
+        return cached.viewer;
       }
 
-      const workspace = await loadPersonalWorkspace(admin, user.id);
+      const viewer = await loadViewer(user);
 
-      if (!workspace) {
-        throw new BootstrapError();
+      if (cache.size >= CACHE_MAX) {
+        const now = Date.now();
+        for (const [key, entry] of cache) {
+          if (now >= entry.expiresAt) cache.delete(key);
+        }
+        // Still full: drop the oldest insertion (Map keeps insertion order).
+        if (cache.size >= CACHE_MAX) {
+          const oldest = cache.keys().next().value;
+          if (oldest !== undefined) cache.delete(oldest);
+        }
       }
 
-      const [profile, membership] = await Promise.all([
-        loadProfile(admin, user.id),
-        loadMembership(admin, workspace.id, user.id),
-      ]);
-
-      if (!profile || !membership) {
-        throw new BootstrapError();
-      }
-
-      return viewerResponseSchema.parse({
-        membership,
-        profile,
-        workspace,
-      });
+      cache.set(user.id, { viewer, expiresAt: Date.now() + CACHE_TTL_MS });
+      return viewer;
     },
   };
 }

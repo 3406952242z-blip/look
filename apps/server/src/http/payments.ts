@@ -1,18 +1,18 @@
-// @credits-system — Payment API routes: checkout, subscription status, plan change, cancellation
-import type { FastifyInstance, FastifyReply } from "fastify";
 import type { BillingPeriod, SubscriptionPlan } from "@loomic/shared";
 import {
-  subscriptionPlanSchema,
-  billingPeriodSchema,
   applicationErrorResponseSchema,
+  billingPeriodSchema,
+  subscriptionPlanSchema,
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
+// @credits-system — Payment API routes: checkout, subscription status, plan change, cancellation
+import type { FastifyInstance, FastifyReply } from "fastify";
 
-import {
-  PaymentServiceError,
-  type PaymentService,
-} from "../features/payments/payment-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
+import {
+  type PaymentService,
+  PaymentServiceError,
+} from "../features/payments/payment-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
 export async function registerPaymentRoutes(
@@ -128,8 +128,7 @@ export async function registerPaymentRoutes(
           applicationErrorResponseSchema.parse({
             error: {
               code: "invalid_request",
-              message:
-                "Cannot change to the free plan. Use cancel instead.",
+              message: "Cannot change to the free plan. Use cancel instead.",
             },
           }),
         );
@@ -188,4 +187,42 @@ function sendPaymentError(
       },
     }),
   );
+}
+
+/**
+ * Self-use / unlimited-credits deployments run without Lemon Squeezy, so the
+ * real payment routes are never registered — yet the web client always calls
+ * GET /api/payments/subscription from use-subscription, and a 404 there puts
+ * the billing panel into an error state. Register just that route with the
+ * self-hosted truth instead of leaving a hole in the API surface.
+ */
+export async function registerSelfUseSubscriptionRoute(
+  app: FastifyInstance,
+  options: {
+    auth: RequestAuthenticator;
+    viewerService: ViewerService;
+  },
+) {
+  app.get("/api/payments/subscription", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+
+      // Touch the viewer so a first-time login still bootstraps its workspace.
+      await options.viewerService.ensureViewer(user);
+
+      return reply.code(200).send({
+        plan: "ultra",
+        billingPeriod: null,
+        status: "active",
+        lemonSqueezySubscriptionId: null,
+        currentPeriodEnd: null,
+        canceledAt: null,
+        customerPortalUrl: null,
+        selfHosted: true,
+      });
+    } catch (error) {
+      return sendPaymentError(error, reply, "subscription_not_found");
+    }
+  });
 }
