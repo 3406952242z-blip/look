@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Question {
   question: string;
@@ -23,6 +23,10 @@ interface QuestionsCardProps {
 /**
  * Lovart-style multiple-choice question card: the agent asks before
  * generating; clicking an option submits it as the next message.
+ *
+ * Preset options are a starting point, not a constraint — every question also
+ * takes a free-form answer, because a real brief rarely fits the four choices
+ * the model guessed.
  */
 export function QuestionsCard({
   questions,
@@ -31,12 +35,26 @@ export function QuestionsCard({
   onSend,
 }: QuestionsCardProps) {
   const [picked, setPicked] = useState<Record<number, string>>({});
+  /** Only one free-form answer is open at a time, so a single ref can focus it. */
+  const [openCustomQi, setOpenCustomQi] = useState<number | null>(null);
+  const [customText, setCustomText] = useState<Record<number, string>>({});
+  const customInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (openCustomQi !== null) customInputRef.current?.focus();
+  }, [openCustomQi]);
 
   const submit = (qi: number, option: string) => {
     const q = questions[qi];
     if (!q || picked[qi] || disabled) return;
     setPicked((p) => ({ ...p, [qi]: option }));
     onSend(`${q.question}：${option}`);
+  };
+
+  const submitCustom = (qi: number) => {
+    const text = (customText[qi] ?? "").trim();
+    if (!text) return;
+    submit(qi, text);
   };
 
   return (
@@ -47,38 +65,94 @@ export function QuestionsCard({
         </svg>
         生成前先确认几个问题
         {context ? ` · ${context}` : ""}
+        <span className="ml-auto text-[11px] font-normal text-muted-foreground/80">
+          也可自己写
+        </span>
       </div>
       <div className="space-y-3">
-        {questions.map((q, qi) => (
-          <div key={qi}>
-            <div className="mb-1.5 text-sm font-medium text-foreground">
-              {q.question}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {q.options.map((opt) => {
-                const done = picked[qi];
-                const isPicked = done === opt;
-                return (
+        {questions.map((q, qi) => {
+          const done = picked[qi];
+          const isCustom = openCustomQi === qi;
+          return (
+            <div key={qi}>
+              <div className="mb-1.5 text-sm font-medium text-foreground">
+                {q.question}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {q.options.map((opt) => {
+                  const isPicked = done === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      disabled={disabled || !!done}
+                      onClick={() => submit(qi, opt)}
+                      className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                        isPicked
+                          ? "border-accent bg-accent/20 text-accent-foreground"
+                          : done || disabled
+                            ? "border-border text-muted-foreground opacity-50"
+                            : "border-border text-foreground hover:border-accent hover:text-accent-foreground cursor-pointer"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+                {!done && (
                   <button
-                    key={opt}
                     type="button"
-                    disabled={disabled || !!done}
-                    onClick={() => submit(qi, opt)}
-                    className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                      isPicked
-                        ? "border-accent bg-accent/20 text-accent-foreground"
-                        : done || disabled
-                          ? "border-border text-muted-foreground opacity-50"
-                          : "border-border text-foreground hover:border-accent hover:text-accent-foreground cursor-pointer"
+                    disabled={disabled}
+                    onClick={() =>
+                      setOpenCustomQi((prev) => (prev === qi ? null : qi))
+                    }
+                    className={`rounded-full border border-dashed px-3 py-1.5 text-xs transition-colors ${
+                      disabled
+                        ? "border-border text-muted-foreground opacity-50"
+                        : "cursor-pointer border-border text-muted-foreground hover:border-accent hover:text-accent-foreground"
                     }`}
                   >
-                    {opt}
+                    {isCustom ? "收起" : "自定义…"}
                   </button>
-                );
-              })}
+                )}
+              </div>
+              {isCustom && !done && (
+                <div className="mt-2 flex items-center gap-1.5">
+                  <input
+                    ref={customInputRef}
+                    value={customText[qi] ?? ""}
+                    disabled={disabled}
+                    placeholder="直接写你的想法，回车发送"
+                    onChange={(event) =>
+                      setCustomText((prev) => ({
+                        ...prev,
+                        [qi]: event.target.value,
+                      }))
+                    }
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.nativeEvent.isComposing
+                      ) {
+                        event.preventDefault();
+                        submitCustom(qi);
+                      }
+                    }}
+                    className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-accent"
+                  />
+                  <button
+                    type="button"
+                    disabled={disabled || !(customText[qi] ?? "").trim()}
+                    onClick={() => submitCustom(qi)}
+                    className="h-8 shrink-0 rounded-md border border-border px-3 text-xs text-foreground transition-colors hover:border-accent disabled:opacity-50"
+                  >
+                    发送
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {disabled && (
         <div className="mt-3 text-[11px] text-muted-foreground">

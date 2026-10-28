@@ -1,21 +1,24 @@
 "use client";
 
-import type { ImageGenerationPreference, ProjectSummary, VideoGenerationPreference } from "@loomic/shared";
 import type { ReadyAttachment } from "@/hooks/use-image-attachments";
+import { useLocale } from "@/lib/i18n";
+import type {
+  ImageGenerationPreference,
+  ProjectSummary,
+  VideoGenerationPreference,
+} from "@loomic/shared";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocale } from "@/lib/i18n";
 
-import { Trash2 } from "lucide-react";
-import { HomeDiscoveryGallery } from "@/components/home-discovery-gallery";
 import { DeleteProjectDialog } from "@/components/delete-project-dialog";
+import { HomeDiscoveryGallery } from "@/components/home-discovery-gallery";
 import { HomeExampleBrowser } from "@/components/home-example-browser";
 import { HomePrompt, type HomePromptHandle } from "@/components/home-prompt";
-import { LogoMockupGuide } from "@/components/logo-mockup-guide";
-import { LoadingScreen } from "@/components/loading-screen";
 import { LoomicLogo } from "@/components/icons/loomic-logo";
+import { LoadingScreen } from "@/components/loading-screen";
+import { LogoMockupGuide } from "@/components/logo-mockup-guide";
 import { HomeProjectsSkeleton } from "@/components/skeletons/home-skeleton";
 import { useCreateProject } from "@/hooks/use-create-project";
 import { useDeleteProject } from "@/hooks/use-delete-project";
@@ -23,16 +26,17 @@ import { useImageAttachments } from "@/hooks/use-image-attachments";
 import { useAuth } from "@/lib/auth-context";
 import { loadHomeDiscoveryCategories } from "@/lib/home-discovery-library";
 import {
-  homeDiscoverySeedCategories,
   type HomeDiscoverySelection,
+  homeDiscoverySeedCategories,
 } from "@/lib/home-discovery-seeds";
 import { loadHomeExampleCategories } from "@/lib/home-example-library";
 import {
-  homeExampleSeedCategories,
   type HomeExampleSelection,
+  homeExampleSeedCategories,
 } from "@/lib/home-example-seeds";
 import { ApiAuthError, fetchProjects } from "@/lib/server-api";
 import { formatDate } from "@/lib/utils";
+import { Trash2 } from "lucide-react";
 
 /** Maximum number of recent projects shown on the home page. */
 const RECENT_PROJECTS_LIMIT = 4;
@@ -45,7 +49,11 @@ const fadeUp = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.1, duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as const },
+    transition: {
+      delay: i * 0.1,
+      duration: 0.5,
+      ease: [0.25, 0.46, 0.45, 0.94] as const,
+    },
   }),
 };
 
@@ -186,12 +194,8 @@ export default function HomePage() {
       createNewProject({
         prompt,
         ...(attachments && attachments.length > 0 ? { attachments } : {}),
-        ...(imageGenerationPreference
-          ? { imageGenerationPreference }
-          : {}),
-        ...(videoGenerationPreference
-          ? { videoGenerationPreference }
-          : {}),
+        ...(imageGenerationPreference ? { imageGenerationPreference } : {}),
+        ...(videoGenerationPreference ? { videoGenerationPreference } : {}),
         ...(model ? { model } : {}),
       });
     },
@@ -206,7 +210,9 @@ export default function HomePage() {
       // Follow the language switch: use the Chinese prompt variant when the
       // UI is Chinese (the model understands both).
       promptRef.current?.fill(
-        locale === "zh" && selection.promptZh ? selection.promptZh : selection.prompt,
+        locale === "zh" && selection.promptZh
+          ? selection.promptZh
+          : selection.prompt,
       );
       // Guided flows (e.g. logo mockup) open a step-by-step panel instead of
       // relying on the raw prompt alone.
@@ -219,11 +225,19 @@ export default function HomePage() {
     setSelectedExample(null);
   }, []);
 
+  /**
+   * A discovery card is a reference, not a command: fill the composer with the
+   * case brief so the user can edit it, add detail, or send it as-is. Previously
+   * this created a project and started a run the user never asked for.
+   */
   const handleDiscoverySelect = useCallback(
     (selection: HomeDiscoverySelection) => {
-      createNewProject({ prompt: selection.prompt });
+      promptRef.current?.fill(selection.prompt);
+      // A discovery card and an example card are two different sources for the
+      // same composer — keep one at a time.
+      setSelectedExample(null);
     },
-    [createNewProject],
+    [],
   );
 
   // -----------------------------------------------------------------------

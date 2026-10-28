@@ -9,21 +9,38 @@ import { z } from "zod";
  * in chat; the user's pick comes back as the next user message, and the
  * agent continues. This tool itself is a pure broadcast — it does not block.
  */
+const questionListSchema = z
+  .array(
+    z.object({
+      question: z.string().min(1).describe("要问用户的问题（一句话）"),
+      options: z
+        .array(z.string().min(1))
+        .min(1)
+        .max(6)
+        .describe("2-6 个可选答案，用户点选其一"),
+    }),
+  )
+  .min(1)
+  .max(3)
+  .describe("1-3 个关键问题，问完再开始生成");
+
+/**
+ * Qwen/OpenAI-compatible tool calling may serialize a nested array argument as
+ * a JSON string (often with a leading newline). Normalize it at the tool
+ * boundary; rejecting the call here made the model say it had asked questions
+ * while no card could exist because the tool never ran.
+ */
+const questionsInputSchema = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value.trim());
+  } catch {
+    return value;
+  }
+}, questionListSchema);
+
 const askQuestionsSchema = z.object({
-  questions: z
-    .array(
-      z.object({
-        question: z.string().min(1).describe("要问用户的问题（一句话）"),
-        options: z
-          .array(z.string().min(1))
-          .min(1)
-          .max(6)
-          .describe("2-6 个可选答案，用户点选其一"),
-      }),
-    )
-    .min(1)
-    .max(3)
-    .describe("1-3 个关键问题，问完再开始生成"),
+  questions: questionsInputSchema,
   context: z
     .string()
     .optional()

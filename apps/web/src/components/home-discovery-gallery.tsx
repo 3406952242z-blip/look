@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useCallback, useMemo, useState } from "react";
 
 import type {
-  HomeDiscoveryCategory,
   HomeDiscoveryCase,
+  HomeDiscoveryCategory,
   HomeDiscoverySelection,
 } from "@/lib/home-discovery-seeds";
 import { cn } from "@/lib/utils";
@@ -105,7 +105,9 @@ export function HomeDiscoveryGallery({
           <div>
             <h2 className="text-lg font-medium text-foreground">灵感发现</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {t("点击卡片后会直接按这条案例思路新建 Look 项目，并进入 agent 对话流。")}
+              {t(
+                "点击卡片会把案例的完整提示词填进输入框，你可以直接改、补充细节或原样发送。",
+              )}
             </p>
           </div>
         </div>
@@ -168,7 +170,7 @@ export function HomeDiscoveryGallery({
                   </span>
                 </div>
                 <p className="mt-1 text-left text-xs text-muted-foreground">
-                  点击后直接作为 Look 的起始需求
+                  点击填入输入框，可自由修改
                 </p>
               </div>
 

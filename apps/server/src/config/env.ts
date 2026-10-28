@@ -7,14 +7,23 @@ export const DEFAULT_SERVER_PORT = 3001;
 export const DEFAULT_WEB_ORIGIN = "http://localhost:3000";
 
 /**
- * Resolve the default agent model based on available provider configuration.
- * When Google/Vertex is configured but OpenAI is not, defaults to Gemini 2.5 Flash.
+ * Resolve the workspace's default agent model.
+ *
+ * An explicitly configured agent model wins: deployments that point
+ * LOOMIC_AGENT_MODEL at a relay/provider (dashscope:qwen3.8-max, a self-hosted
+ * endpoint, …) must not have new workspaces fall back to a hard-coded OpenAI
+ * name that the deployment cannot reach — that produced runs failing with
+ * "AI 服务暂时不可用" for every freshly created account.
  */
 export function resolveDefaultAgentModel(env: {
+  agentModel?: string | undefined;
   googleApiKey?: string | undefined;
   googleVertexProject?: string | undefined;
   openAIApiKey?: string | undefined;
 }): string {
+  const configured = env.agentModel?.trim();
+  if (configured) return configured;
+
   const hasOpenAI = !!env.openAIApiKey;
   const hasGoogle = !!(env.googleApiKey || env.googleVertexProject);
 
