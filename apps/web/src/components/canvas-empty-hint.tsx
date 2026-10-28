@@ -64,9 +64,7 @@ export function CanvasEmptyHint({
             // Sidebar might animate open; retry once more.
             setTimeout(() => {
               document
-                .querySelector<HTMLTextAreaElement>(
-                  "textarea[data-chat-input]",
-                )
+                .querySelector<HTMLTextAreaElement>("textarea[data-chat-input]")
                 ?.focus();
             }, 100);
           }
@@ -84,13 +82,23 @@ export function CanvasEmptyHint({
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3">
       {/* TapNow-style hint pill */}
       <div className="flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm font-medium text-foreground/80 shadow-card backdrop-blur-lg">
-        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-          <path d="M15 14l4.5-4.5M9 19l-4 2 2-4L16.5 6.5a2.12 2.12 0 0 1 3 3L11 19z" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          className="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            d="M15 14l4.5-4.5M9 19l-4 2 2-4L16.5 6.5a2.12 2.12 0 0 1 3 3L11 19z"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         输入想法开始创作，或从下面选一个方向
       </div>
       {/* Quick-action chips → dispatched to the tool menu */}
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+      <div className="pointer-events-auto hidden flex-wrap items-center justify-center gap-2 sm:flex">
         {(
           [
             { action: "image", label: "文生图" },

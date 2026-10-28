@@ -1,14 +1,14 @@
 // @credits-system — Header button showing credit balance + upgrade CTA (Lovart style)
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronRight, Gift, Zap } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Zap, ChevronRight, Gift } from "lucide-react";
-import Link from "next/link";
 
-import { useAuth } from "@/lib/auth-context";
 import { useCredits } from "@/hooks/use-credits";
+import { useAuth } from "@/lib/auth-context";
 
 // ── Plan badge color map ─────────────────────────────────────
 
@@ -110,12 +110,11 @@ export function CreditHeaderButton() {
   return (
     <>
       <div ref={btnRef} className="flex items-center gap-2">
-
         {/* Credit balance button */}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex h-8 items-center gap-1.5 rounded-lg bg-muted px-3 text-xs font-medium tabular-nums text-foreground transition-colors hover:bg-accent"
+          className="flex h-10 items-center gap-1.5 rounded-lg bg-muted px-3 text-xs font-medium tabular-nums text-foreground transition-colors hover:bg-accent sm:h-8"
         >
           <Zap className="h-3 w-3 text-muted-foreground fill-muted-foreground" />
           <span>{formatBalance(balance)}</span>
@@ -189,7 +188,7 @@ export function CreditHeaderButton() {
                         animate={{ rotate: 360 }}
                         transition={{
                           duration: 0.6,
-                          repeat: Infinity,
+                          repeat: Number.POSITIVE_INFINITY,
                           ease: "linear",
                         }}
                       />
