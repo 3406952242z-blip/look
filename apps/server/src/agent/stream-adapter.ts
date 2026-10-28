@@ -14,6 +14,44 @@ import type { StreamEvent, ToolArtifact } from "@loomic/shared";
 
 import { sanitizeErrorForClient } from "../utils/error-sanitizer.js";
 
+/** Parse a value that may be an already-parsed object or a JSON string. */
+function parseMaybeJson(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return value;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Tool arguments arrive wrapped by the LangChain runtime. Unwrap a single-key
+ * { input | args | payload } envelope, in any combination of object or JSON
+ * string, and return plain arguments or undefined.
+ */
+function normalizeToolInput(raw: unknown): Record<string, unknown> | undefined {
+  let value = parseMaybeJson(raw);
+
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const envelope = value as Record<string, unknown>;
+    const keys = Object.keys(envelope);
+    const onlyKey = keys.length === 1 ? keys[0] : undefined;
+    if (onlyKey && ["input", "args", "payload"].includes(onlyKey)) {
+      const inner = parseMaybeJson(envelope[onlyKey]);
+      if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+        value = inner;
+      }
+    }
+  }
+
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return undefined;
+}
+
 /**
  * Shape of a LangChain v2 stream event from `streamEvents()`.
  */
@@ -66,7 +104,9 @@ export async function* adaptDeepAgentStream(
   // Announce loaded workspace skills as a visible tool status (Lovart-style
   // "技能加载完成" timeline entry) before the model starts talking.
   if ((options.workspaceSkills?.length ?? 0) > 0) {
-    const names = (options.workspaceSkills ?? []).map((s) => s.name).slice(0, 6);
+    const names = (options.workspaceSkills ?? [])
+      .map((s) => s.name)
+      .slice(0, 6);
     yield {
       type: "tool.completed",
       runId: options.runId,
@@ -213,12 +253,13 @@ export async function* adaptDeepAgentStream(
         if (seenStartedToolCalls.has(toolCallId)) continue;
         seenStartedToolCalls.add(toolCallId);
 
-        // Extract tool input arguments for frontend display
-        const rawInput = evt.data?.input;
-        const toolInput =
-          rawInput && typeof rawInput === "object" && !Array.isArray(rawInput)
-            ? (rawInput as Record<string, unknown>)
-            : undefined;
+        // Extract tool input arguments for frontend display. LangChain hands
+        // on_tool_start an envelope: { input: '<json string of the real args>' }
+        // (the key is input/args/payload depending on the runtime). Emitting it
+        // raw made every consumer read `input.questions`, `input.model`… off the
+        // envelope and get undefined — the clarifying-questions card never
+        // rendered and tool blocks showed no arguments.
+        const toolInput = normalizeToolInput(evt.data?.input ?? evt.data?.args ?? evt.data?.payload);
 
         // Track sub-agent parent tools so we can detect nested inner calls.
         if (SUB_AGENT_PARENT_TOOLS.has(toolName)) {
@@ -251,8 +292,13 @@ export async function* adaptDeepAgentStream(
         // suppress its artifacts because the parent will re-emit them.
         const isNestedInSubAgent =
           INNER_SUB_AGENT_TOOLS.has(toolName) && activeSubAgentRuns.size > 0;
-        const extractedArtifacts = isNestedInSubAgent ? undefined : extractArtifacts(output);
-        const extractedOutput = extractOutput(output, (extractedArtifacts?.length ?? 0) > 0);
+        const extractedArtifacts = isNestedInSubAgent
+          ? undefined
+          : extractArtifacts(output);
+        const extractedOutput = extractOutput(
+          output,
+          (extractedArtifacts?.length ?? 0) > 0,
+        );
         yield {
           output: extractedOutput,
           outputSummary: summarizeOutput(output),
@@ -333,7 +379,8 @@ function unwrapCommandOutput(
     const content = messages[0]?.kwargs?.content ?? messages[0]?.content;
     if (typeof content !== "string") return record;
     const inner = JSON.parse(content);
-    if (inner && typeof inner === "object") return inner as Record<string, unknown>;
+    if (inner && typeof inner === "object")
+      return inner as Record<string, unknown>;
   } catch {
     // fall through
   }
@@ -431,7 +478,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
+        (recModel
+          ? { ...result.data, model: recModel }
+          : result.data) as ToolArtifact,
       );
     }
   }
@@ -454,7 +503,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
+        (recModel
+          ? { ...result.data, model: recModel }
+          : result.data) as ToolArtifact,
       );
     }
   }
@@ -471,7 +522,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
+        (recModel
+          ? { ...result.data, model: recModel }
+          : result.data) as ToolArtifact,
       );
     }
   }
@@ -502,7 +555,9 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     const result = videoArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
-        (recModel ? { ...result.data, model: recModel } : result.data) as ToolArtifact,
+        (recModel
+          ? { ...result.data, model: recModel }
+          : result.data) as ToolArtifact,
       );
     }
   }

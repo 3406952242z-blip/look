@@ -143,10 +143,7 @@ const UserMessage = React.memo(function UserMessage({
                 <ImagePill
                   key={idx}
                   src={(block as { url: string }).url}
-                  name={
-                    (block as { name?: string }).name ??
-                    `image-${idx + 1}`
-                  }
+                  name={(block as { name?: string }).name ?? `image-${idx + 1}`}
                 />
               ))}
             </span>
@@ -172,9 +169,7 @@ const UserMessage = React.memo(function UserMessage({
             <ImagePill
               key={idx}
               src={(block as { url: string }).url}
-              name={
-                (block as { name?: string }).name ?? `image-${idx + 1}`
-              }
+              name={(block as { name?: string }).name ?? `image-${idx + 1}`}
             />
           ))}
         </div>
@@ -182,6 +177,82 @@ const UserMessage = React.memo(function UserMessage({
     </motion.div>
   );
 });
+
+/* ------------------------------------------------------------------ */
+/*  ask_user_questions payload resolution                               */
+/* ------------------------------------------------------------------ */
+
+const ASK_QUESTIONS_TOOL = "ask_user_questions";
+
+type AskQuestion = { question: string; options: string[] };
+type AskQuestionsPayload = { questions: AskQuestion[]; context?: string };
+
+/** Parse a value that may be a JSON string; returns null when unparseable. */
+function parseMaybeJson(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/** Normalize one candidate payload into questions, or null when it has none. */
+function normalizeQuestions(value: unknown): AskQuestionsPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const payload = value as { questions?: unknown; context?: unknown };
+  if (!Array.isArray(payload.questions)) return null;
+
+  const questions: AskQuestion[] = [];
+  for (const item of payload.questions) {
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as { question?: unknown; options?: unknown };
+    if (typeof candidate.question !== "string" || !candidate.question.trim()) {
+      continue;
+    }
+    if (!Array.isArray(candidate.options)) continue;
+    const options = candidate.options.filter(
+      (opt): opt is string => typeof opt === "string" && opt.trim().length > 0,
+    );
+    if (options.length === 0) continue;
+    questions.push({ question: candidate.question, options });
+  }
+  if (questions.length === 0) return null;
+
+  return {
+    questions,
+    ...(typeof payload.context === "string" && payload.context.trim()
+      ? { context: payload.context }
+      : {}),
+  };
+}
+
+/**
+ * Resolve the clarifying-questions payload carried by an ask_user_questions
+ * tool block.
+ *
+ * LangChain trace payloads expose the tool's single argument as a JSON string
+ * nested under `input`, so a live `tool.started` block holds
+ * `{ input: { input: '{"questions":[...]}' } }` instead of a flat
+ * `{ questions: [...] }`. The tool result carries the same questions under
+ * `output` (`{ summary, questions }`), which also covers persisted messages.
+ * Accept all three shapes so the card never silently disappears.
+ */
+function readAskQuestions(block: ToolBlock): AskQuestionsPayload | null {
+  const input = block.input as Record<string, unknown> | undefined;
+  const output = block.output as Record<string, unknown> | undefined;
+  const candidates: unknown[] = [
+    input,
+    parseMaybeJson(input?.input),
+    output,
+    parseMaybeJson(output?.output),
+  ];
+  for (const candidate of candidates) {
+    const parsed = normalizeQuestions(candidate);
+    if (parsed) return parsed;
+  }
+  return null;
+}
 
 /* ------------------------------------------------------------------ */
 /*  AssistantMessage                                                    */
@@ -222,10 +293,13 @@ const AssistantMessage = React.memo(function AssistantMessage({
 
   // Only generation results belong in the chat. Internal homework
   // (read_file / list_dir / skill lookups ...) stays invisible.
+  // ask_user_questions renders its own interactive card, so it counts as
+  // visible content too.
   const isResultTool = (name?: string) =>
     name === "generate_image" ||
     name === "generate_video" ||
-    name === "load_skills";
+    name === "load_skills" ||
+    name === ASK_QUESTIONS_TOOL;
   const visibleToolCount = contentBlocks.filter(
     (b) => b.type === "tool" && isResultTool(b.toolName),
   ).length;
@@ -269,9 +343,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
             <ThinkingBlockView
               key={`thinking-${idx}`}
               thinking={block.thinking}
-              isStreaming={
-                isStreaming && idx === contentBlocks.length - 1
-              }
+              isStreaming={isStreaming && idx === contentBlocks.length - 1}
             />
           );
         }
@@ -289,17 +361,15 @@ const AssistantMessage = React.memo(function AssistantMessage({
 
         if (block.type === "tool") {
           // Lovart-style clarifying questions — interactive card, pick = send.
-          if (block.toolName === "ask_user_questions" && onSend) {
-            const input = (block.input ?? {}) as {
-              questions?: { question: string; options: string[] }[];
-              context?: string;
-            };
-            if (Array.isArray(input.questions) && input.questions.length > 0) {
+          if (block.toolName === ASK_QUESTIONS_TOOL && onSend) {
+            const ask = readAskQuestions(block);
+            if (ask) {
               return (
                 <QuestionsCard
                   key={block.toolCallId}
-                  questions={input.questions}
-                  context={input.context}
+                  questions={ask.questions}
+                  context={ask.context}
+                  disabled={isStreaming}
                   onSend={onSend}
                 />
               );

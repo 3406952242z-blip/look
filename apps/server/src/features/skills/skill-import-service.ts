@@ -303,9 +303,7 @@ interface GitHubContentItem {
  */
 function parseGitHubUrl(url: string): GitHubUrlInfo {
   const parsed = new URL(url);
-  const segments = parsed.pathname
-    .split("/")
-    .filter((s) => s.length > 0);
+  const segments = parsed.pathname.split("/").filter((s) => s.length > 0);
 
   if (segments.length < 2) {
     throw new SkillImportError(
@@ -322,7 +320,10 @@ function parseGitHubUrl(url: string): GitHubUrlInfo {
   let path = "";
 
   // Handle /tree/{ref}/... or /blob/{ref}/... patterns
-  if (segments.length >= 4 && (segments[2] === "tree" || segments[2] === "blob")) {
+  if (
+    segments.length >= 4 &&
+    (segments[2] === "tree" || segments[2] === "blob")
+  ) {
     ref = segments[3]!;
     path = segments.slice(4).join("/");
   } else if (segments.length > 2) {
@@ -387,7 +388,9 @@ async function listGitHubDirectory(
   path: string,
   ref: string | null,
 ): Promise<GitHubContentItem[]> {
-  const encodedPath = path ? `/${encodeURIComponent(path).replace(/%2F/g, "/")}` : "";
+  const encodedPath = path
+    ? `/${encodeURIComponent(path).replace(/%2F/g, "/")}`
+    : "";
   let apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents${encodedPath}`;
   if (ref) {
     apiUrl += `?ref=${encodeURIComponent(ref)}`;
@@ -408,9 +411,20 @@ async function listGitHubDirectory(
  * Download a file's text content from its download_url.
  */
 async function downloadGitHubFile(downloadUrl: string): Promise<string> {
-  const response = await fetch(downloadUrl, {
-    headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
-  });
+  let response: Response;
+  try {
+    response = await fetch(downloadUrl, {
+      headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (error) {
+    // A DNS/TCP timeout used to escape as a generic 500 "Failed to import
+    // skill."; name the transport failure instead so the UI can say "retry".
+    throw new SkillImportError(
+      "github_fetch_error",
+      `Could not reach raw.githubusercontent.com (${(error as Error).message}). Retry the import.`,
+    );
+  }
 
   if (!response.ok) {
     throw new SkillImportError(
@@ -426,12 +440,19 @@ async function downloadGitHubFile(downloadUrl: string): Promise<string> {
  * Recursively collect files from a GitHub directory that match
  * the allowed subdirectory pattern (scripts/, references/, assets/).
  */
+const MAX_IMPORT_FILES = 80;
+const MAX_IMPORT_FILE_BYTES = 512 * 1024;
+const MAX_IMPORT_TOTAL_BYTES = 8 * 1024 * 1024;
+
+type ImportBudget = { files: number; bytes: number };
+
 async function collectGitHubFiles(
   owner: string,
   repo: string,
   basePath: string,
   ref: string | null,
   parentRelative: string,
+  budget: ImportBudget,
 ): Promise<ImportedSkillFile[]> {
   const items = await listGitHubDirectory(owner, repo, basePath, ref);
   const files: ImportedSkillFile[] = [];
@@ -453,7 +474,26 @@ async function collectGitHubFiles(
         continue;
       }
 
+      if (
+        budget.files >= MAX_IMPORT_FILES ||
+        budget.bytes >= MAX_IMPORT_TOTAL_BYTES
+      ) {
+        console.warn(
+          `[skill-import] Import budget reached, skipping ${relativePath}`,
+        );
+        continue;
+      }
+
       const content = await downloadGitHubFile(item.download_url);
+      if (content.length > MAX_IMPORT_FILE_BYTES) {
+        console.warn(
+          `[skill-import] Skipping oversized file: ${relativePath} (${content.length} bytes)`,
+        );
+        continue;
+      }
+      budget.files += 1;
+      budget.bytes += content.length;
+
       files.push({
         filePath: relativePath,
         content,
@@ -467,6 +507,7 @@ async function collectGitHubFiles(
         item.path,
         ref,
         relativePath,
+        budget,
       );
       files.push(...nested);
     }
@@ -485,7 +526,9 @@ async function collectGitHubFiles(
  *
  * Downloads SKILL.md and all files under scripts/, references/, assets/.
  */
-export async function importFromGitHub(repoUrl: string): Promise<ImportedSkill> {
+export async function importFromGitHub(
+  repoUrl: string,
+): Promise<ImportedSkill> {
   const { owner, repo, path, ref } = parseGitHubUrl(repoUrl);
   console.log(
     `[skill-import] Importing from GitHub: ${owner}/${repo} path="${path}" ref="${ref ?? "default"}"`,
@@ -513,12 +556,20 @@ export async function importFromGitHub(repoUrl: string): Promise<ImportedSkill> 
     `[skill-import] Parsed manifest: name="${manifest.name}" version="${manifest.version ?? "unversioned"}"`,
   );
 
-  // Step 3: Collect files from allowed subdirectories
-  const allowedDirs = ["scripts", "references", "assets"];
+  // Step 3: Collect files from the directories the schema accepts.
+  // `skill_files_file_path_check` only allows scripts/ | references/ | assets/ —
+  // widening this list here would collect files the insert then rejects
+  // (silently, as a non-fatal error). Change the constraint first:
+  // supabase/migrations/20261028120000_widen_skill_files_paths.sql.
   const files: ImportedSkillFile[] = [];
+  const budget: ImportBudget = { files: 0, bytes: 0 };
+  const allowedDirs = ["scripts", "references", "assets"];
+  const skippedDirs: string[] = [];
 
   for (const item of contents) {
-    if (item.type !== "dir" || !allowedDirs.includes(item.name.toLowerCase())) {
+    if (item.type !== "dir") continue;
+    if (!allowedDirs.includes(item.name.toLowerCase())) {
+      skippedDirs.push(item.name);
       continue;
     }
 
@@ -528,8 +579,15 @@ export async function importFromGitHub(repoUrl: string): Promise<ImportedSkill> 
       item.path,
       ref,
       item.name,
+      budget,
     );
     files.push(...dirFiles);
+  }
+
+  if (skippedDirs.length > 0) {
+    console.log(
+      `[skill-import] Skipped directories not allowed by skill_files_file_path_check: ${skippedDirs.join(", ")}`,
+    );
   }
 
   console.log(
@@ -644,7 +702,9 @@ async function extractTarballEntries(buffer: Buffer): Promise<TarballEntry[]> {
  * Downloads the tarball, extracts SKILL.md, and collects files under
  * scripts/, references/, assets/.
  */
-export async function importFromTarballUrl(url: string): Promise<ImportedSkill> {
+export async function importFromTarballUrl(
+  url: string,
+): Promise<ImportedSkill> {
   console.log(`[skill-import] Downloading tarball: ${url}`);
 
   const response = await fetch(url, {
@@ -668,9 +728,7 @@ export async function importFromTarballUrl(url: string): Promise<ImportedSkill> 
   const entries = await extractTarballEntries(buffer);
 
   // Find SKILL.md (case-insensitive, at the root level after prefix stripping)
-  const skillMdEntry = entries.find(
-    (e) => e.path.toUpperCase() === "SKILL.MD",
-  );
+  const skillMdEntry = entries.find((e) => e.path.toUpperCase() === "SKILL.MD");
 
   // Also look for SKILL.md in subdirectories (multi-skill packages like skills/xxx/SKILL.md)
   const nestedSkillMd = !skillMdEntry
@@ -678,12 +736,8 @@ export async function importFromTarballUrl(url: string): Promise<ImportedSkill> 
     : null;
 
   // Fallback: use README.md + package.json when no SKILL.md exists
-  const readmeEntry = entries.find(
-    (e) => e.path.toUpperCase() === "README.MD",
-  );
-  const pkgJsonEntry = entries.find(
-    (e) => e.path === "package.json",
-  );
+  const readmeEntry = entries.find((e) => e.path.toUpperCase() === "README.MD");
+  const pkgJsonEntry = entries.find((e) => e.path === "package.json");
 
   const effectiveSkillMd = skillMdEntry ?? nestedSkillMd;
 
@@ -713,13 +767,16 @@ export async function importFromTarballUrl(url: string): Promise<ImportedSkill> 
     if (pkgJson.version) manifest.version = pkgJson.version as string;
     if (pkgJson.license) manifest.license = pkgJson.license as string;
     if (typeof pkgJson.author === "string") manifest.author = pkgJson.author;
-    else if (pkgJson.author && typeof (pkgJson.author as any).name === "string") {
+    else if (
+      pkgJson.author &&
+      typeof (pkgJson.author as any).name === "string"
+    ) {
       manifest.author = (pkgJson.author as any).name;
     }
 
     // Use README.md as skill content, or a minimal placeholder
-    skillContent = readmeEntry?.content
-      ?? `# ${shortName}\n\n${manifest.description}`;
+    skillContent =
+      readmeEntry?.content ?? `# ${shortName}\n\n${manifest.description}`;
 
     console.log(
       `[skill-import] No SKILL.md found, using package.json + README.md fallback for "${shortName}"`,
@@ -783,7 +840,9 @@ export async function importFromTarballUrl(url: string): Promise<ImportedSkill> 
 export async function importSkillFromUrl(url: string): Promise<ImportedSkill> {
   const source = detectImportSource(url);
 
-  console.log(`[skill-import] Import requested: url="${url}" detected="${source}"`);
+  console.log(
+    `[skill-import] Import requested: url="${url}" detected="${source}"`,
+  );
 
   switch (source) {
     case "github":

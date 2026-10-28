@@ -10,6 +10,12 @@ interface Question {
 interface QuestionsCardProps {
   questions: Question[];
   context?: string | undefined;
+  /**
+   * True while the assistant reply is still streaming. The chat sidebar drops
+   * sends during an active run, so options must wait instead of failing
+   * silently on click.
+   */
+  disabled?: boolean | undefined;
   /** Send the picked answer back to the agent as the next user message. */
   onSend: (text: string) => void;
 }
@@ -18,12 +24,17 @@ interface QuestionsCardProps {
  * Lovart-style multiple-choice question card: the agent asks before
  * generating; clicking an option submits it as the next message.
  */
-export function QuestionsCard({ questions, context, onSend }: QuestionsCardProps) {
+export function QuestionsCard({
+  questions,
+  context,
+  disabled,
+  onSend,
+}: QuestionsCardProps) {
   const [picked, setPicked] = useState<Record<number, string>>({});
 
   const submit = (qi: number, option: string) => {
     const q = questions[qi];
-    if (!q || picked[qi]) return;
+    if (!q || picked[qi] || disabled) return;
     setPicked((p) => ({ ...p, [qi]: option }));
     onSend(`${q.question}：${option}`);
   };
@@ -51,12 +62,12 @@ export function QuestionsCard({ questions, context, onSend }: QuestionsCardProps
                   <button
                     key={opt}
                     type="button"
-                    disabled={!!done}
+                    disabled={disabled || !!done}
                     onClick={() => submit(qi, opt)}
                     className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
                       isPicked
                         ? "border-accent bg-accent/20 text-accent-foreground"
-                        : done
+                        : done || disabled
                           ? "border-border text-muted-foreground opacity-50"
                           : "border-border text-foreground hover:border-accent hover:text-accent-foreground cursor-pointer"
                     }`}
@@ -69,9 +80,15 @@ export function QuestionsCard({ questions, context, onSend }: QuestionsCardProps
           </div>
         ))}
       </div>
+      {disabled && (
+        <div className="mt-3 text-[11px] text-muted-foreground">
+          回复生成中，稍候即可点选
+        </div>
+      )}
       {Object.keys(picked).length > 0 && (
         <div className="mt-3 text-[11px] text-muted-foreground">
-          已提交 {Object.keys(picked).length}/{questions.length} — Agent 会据此继续
+          已提交 {Object.keys(picked).length}/{questions.length} — Agent
+          会据此继续
         </div>
       )}
     </div>
