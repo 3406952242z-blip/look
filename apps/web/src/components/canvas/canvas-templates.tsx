@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Layers, Trash2 } from "lucide-react";
+import { randomId } from "../../lib/random-id";
 
 const STORAGE_KEY = "look_canvas_templates";
 
@@ -52,7 +53,7 @@ export function saveTemplateFromSelection(api: any, name: string): boolean {
     return copy;
   });
   const tpl: CanvasTemplate = {
-    id: crypto.randomUUID(),
+    id: randomId(),
     name: name.trim() || "未命名模板",
     savedAt: Date.now(),
     elements,
@@ -67,14 +68,14 @@ export function applyTemplate(api: any, tpl: CanvasTemplate, at: { x: number; y:
   const fileIdMap = new Map<string, string>();
   const newFiles: { id: string; dataURL: string; mimeType: string; created: number }[] = [];
   for (const [oldId, dataURL] of Object.entries(tpl.files)) {
-    const newId = crypto.randomUUID();
+    const newId = randomId();
     fileIdMap.set(oldId, newId);
     newFiles.push({ id: newId, dataURL, mimeType: "image/png", created: Date.now() });
   }
   if (newFiles.length > 0) api.addFiles(newFiles);
   const elements = tpl.elements.map((el) => {
     const copy = JSON.parse(JSON.stringify(el));
-    copy.id = crypto.randomUUID();
+    copy.id = randomId();
     copy.x = (copy.x ?? 0) + at.x;
     copy.y = (copy.y ?? 0) + at.y;
     copy.version = 1;

@@ -6,6 +6,7 @@ import { TemplatePicker } from "./canvas-templates";
 
 import { generateImageDirect } from "@/lib/server-api";
 import { insertImageOnCanvas, measureImage } from "@/lib/canvas-elements";
+import { randomId } from "../../lib/random-id";
 
 interface QuickAddStatus {
   kind: "busy" | "ok" | "error";
@@ -149,7 +150,7 @@ export function CanvasQuickAdd({
         elements: [
           ...excalidrawApi.getSceneElements(),
           {
-            id: crypto.randomUUID(),
+            id: randomId(),
             type: "text",
             x: sceneCoords.x,
             y: sceneCoords.y,
@@ -201,7 +202,7 @@ export function CanvasQuickAdd({
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(file);
       });
-      const fileId = crypto.randomUUID();
+      const fileId = randomId();
       excalidrawApi.addFiles([
         { id: fileId, dataURL, mimeType: file.type, created: Date.now() },
       ]);
@@ -216,7 +217,7 @@ export function CanvasQuickAdd({
         elements: [
           ...excalidrawApi.getSceneElements(),
           {
-            id: crypto.randomUUID(),
+            id: randomId(),
             type: "image",
             x: sceneCoords.x,
             y: sceneCoords.y,

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uploadFile } from "../lib/server-api";
+import { randomId } from "../lib/random-id";
 
 export type ImageAttachmentState = {
   id: string;
@@ -67,7 +68,7 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
           continue;
         }
         if (file.size > MAX_FILE_SIZE_BYTES) {
-          const id = crypto.randomUUID();
+          const id = randomId();
           newAttachments.push({
             id,
             file,
@@ -80,7 +81,7 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
           continue;
         }
 
-        const id = crypto.randomUUID();
+        const id = randomId();
         const preview = URL.createObjectURL(file);
         newAttachments.push({
           id,
@@ -123,7 +124,7 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
   );
 
   const addCanvasRef = useCallback((ref: CanvasImageRef) => {
-    const id = crypto.randomUUID();
+    const id = randomId();
     setAttachments((prev) => [
       ...prev,
       {

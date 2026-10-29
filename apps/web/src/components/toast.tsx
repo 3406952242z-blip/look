@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { randomId } from "../lib/random-id";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,8 +50,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback(
     (message: string, variant: ToastVariant = "info") => {
-      // Use crypto.randomUUID() for collision-safe IDs across concurrent renders
-      const id = crypto.randomUUID();
+      // Use randomId() for collision-safe IDs across concurrent renders
+      const id = randomId();
       setToasts((prev) => [...prev, { id, message, variant }]);
       setTimeout(() => remove(id), TOAST_DURATION);
     },
