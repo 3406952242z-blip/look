@@ -202,10 +202,17 @@ export type Database = {
           byte_size: number | null
           created_at: string
           created_by: string | null
+          height: number | null
           id: string
+          metadata: Json
           mime_type: string | null
+          name: string
           object_path: string
           project_id: string | null
+          source: string
+          tags: string[]
+          updated_at: string
+          width: number | null
           workspace_id: string
         }
         Insert: {
@@ -213,10 +220,17 @@ export type Database = {
           byte_size?: number | null
           created_at?: string
           created_by?: string | null
+          height?: number | null
           id?: string
+          metadata?: Json
           mime_type?: string | null
+          name?: string
           object_path: string
           project_id?: string | null
+          source?: string
+          tags?: string[]
+          updated_at?: string
+          width?: number | null
           workspace_id: string
         }
         Update: {
@@ -224,10 +238,17 @@ export type Database = {
           byte_size?: number | null
           created_at?: string
           created_by?: string | null
+          height?: number | null
           id?: string
+          metadata?: Json
           mime_type?: string | null
+          name?: string
           object_path?: string
           project_id?: string | null
+          source?: string
+          tags?: string[]
+          updated_at?: string
+          width?: number | null
           workspace_id?: string
         }
         Relationships: [
