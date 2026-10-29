@@ -27,6 +27,8 @@ type ImageInsertOpts = {
     runId?: string;
     sessionId?: string;
     source?: string;
+    parentElementIds?: string[];
+    createdAt?: string;
   };
 };
 
@@ -64,9 +66,27 @@ function calculateAutoPlacement(
   assetWidth: number,
   assetHeight: number,
   maxSize: number,
+  parentElementIds?: string[],
 ): Placement {
   const scaled = scaleToFit(assetWidth, assetHeight, maxSize);
   const visible = elements.filter((el) => !el.isDeleted);
+  const parents = parentElementIds?.length
+    ? visible.filter((el) => parentElementIds.includes(String(el.id)))
+    : [];
+  if (parents.length > 0) {
+    const parent = parents.reduce((current, candidate) =>
+      (Number(candidate.x) || 0) + (Number(candidate.width) || 0) >
+      (Number(current.x) || 0) + (Number(current.width) || 0)
+        ? candidate
+        : current,
+    );
+    return {
+      x: (Number(parent.x) || 0) + (Number(parent.width) || 0) + 48,
+      y: (Number(parent.y) || 0) + ((Number(parent.height) || 0) - scaled.height) / 2,
+      width: scaled.width,
+      height: scaled.height,
+    };
+  }
 
   if (visible.length === 0) {
     // Empty canvas: center around origin
@@ -147,7 +167,7 @@ function buildImageElement(
     customData: {
       ...(opts.title ? { title: opts.title } : {}),
       source: "generated" as const,
-      ...(opts.provenance ? { loomic: opts.provenance } : {}),
+      ...(opts.provenance ? { loomic: { ...opts.provenance, createdAt: opts.provenance.createdAt ?? new Date().toISOString() } } : {}),
     },
   };
 }
@@ -253,10 +273,16 @@ export async function insertImageElement(
     explicitPlacement?.width ?? opts.width,
     explicitPlacement?.height ?? opts.height,
     IMAGE_MAX_SIZE,
+    opts.provenance?.parentElementIds,
+  );
+  const hasCanvasParent = Boolean(
+    opts.provenance?.parentElementIds?.some((id) =>
+      elements.some((element) => !element.isDeleted && String(element.id) === id),
+    ),
   );
   const placement: Placement = {
-    x: explicitPlacement?.x ?? auto.x,
-    y: explicitPlacement?.y ?? auto.y,
+    x: hasCanvasParent ? auto.x : explicitPlacement?.x ?? auto.x,
+    y: hasCanvasParent ? auto.y : explicitPlacement?.y ?? auto.y,
     width: explicitPlacement?.width ?? auto.width,
     height: explicitPlacement?.height ?? auto.height,
   };

@@ -17,6 +17,7 @@ import type { ReviewFix } from "../../lib/canvas-review";
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
 import { ResearchReportsPanel } from "../../components/research-reports-panel";
+import { CanvasLineagePanel } from "../../components/canvas-lineage-panel";
 
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 import { EditableProjectName } from "../../components/editable-project-name";
@@ -108,6 +109,7 @@ function CanvasPageContent() {
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [lineageOpen, setLineageOpen] = useState(false);
   const [brief, setBrief] = useState<CanvasBrief>({});
 
   const signOutRef = useRef(signOut);
@@ -517,6 +519,19 @@ function CanvasPageContent() {
           >
             分享
           </button>
+          <button
+            type="button"
+            onClick={() => setLineageOpen((v) => !v)}
+            aria-pressed={lineageOpen}
+            title="查看生成来源、版本与父子关系"
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              lineageOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            来源
+          </button>
         </div>
       </div>
       {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
@@ -535,6 +550,11 @@ function CanvasPageContent() {
           />
         )}
         <ResearchReportsPanel accessToken={accessToken} projectId={canvasData.projectId} />
+        <CanvasLineagePanel
+          api={excalidrawApi}
+          open={lineageOpen}
+          onClose={() => setLineageOpen(false)}
+        />
         <CanvasReviewPanel
           brief={brief}
           open={reviewOpen}

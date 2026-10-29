@@ -78,6 +78,10 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
       .describe(
         "Reference image URLs for editing/transformation. Google models accept up to 14, Flux models accept 1. Imagen 4 and Recraft V3 are text-only.",
       ),
+    parentElementIds: z
+      .array(z.string().min(1))
+      .optional()
+      .describe("Canvas element IDs or reference asset IDs that informed this generation."),
     placementX: z
       .number()
       .optional()
@@ -111,6 +115,7 @@ type ImageGenerateInput = {
   quality?: string;
   outputFormat?: string;
   inputImages?: string[];
+  parentElementIds?: string[];
   placementX?: number;
   placementY?: number;
   placementWidth?: number;
@@ -130,6 +135,9 @@ type ImageGenerateResult = {
   jobId?: string;
   jobType?: "image_generation";
   placement?: { x: number; y: number; width: number; height: number };
+  prompt?: string;
+  parentElementIds?: string[];
+  createdAt?: string;
   /** Colour audit against the bound brand kit, when one is in play. */
   brandCheck?: unknown;
 };
@@ -155,6 +163,7 @@ export type SubmitImageJobFn = (input: {
   aspectRatio: string;
   inputImages?: string[];
   quality?: string;
+  parentElementIds?: string[];
 }) => Promise<{
   jobId: string;
   elementId?: string;
@@ -218,6 +227,7 @@ export async function runImageGenerate(
         aspectRatio: input.aspectRatio ?? "1:1",
         ...(input.quality ? { quality: input.quality } : {}),
         ...(input.inputImages ? { inputImages: input.inputImages } : {}),
+        ...(input.parentElementIds ? { parentElementIds: input.parentElementIds } : {}),
       });
 
       if (jobResult.error) {
@@ -250,6 +260,9 @@ export async function runImageGenerate(
         summary: `Generated image (${jobResult.width ?? 0}x${jobResult.height ?? 0}) via ${input.model}`,
         title: input.title,
         model: input.model,
+        prompt: input.prompt,
+        ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+        createdAt: new Date().toISOString(),
         ...(jobResult.elementId != null ? { elementId: jobResult.elementId } : {}),
         imageUrl: jobResult.imageUrl ?? "",
         mimeType: jobResult.mimeType ?? "image/png",
@@ -305,6 +318,10 @@ export async function runImageGenerate(
       mimeType: result.mimeType,
       width: result.width,
       height: result.height,
+      model: input.model,
+      prompt: input.prompt,
+      ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+      createdAt: new Date().toISOString(),
     };
     if (input.placementX != null && input.placementY != null) {
       directResult.placement = {
@@ -344,11 +361,17 @@ export function createImageGenerateTool(deps?: {
       const attachmentMap =
         (config as any)?.configurable?.user_attachment_map as
           Record<string, string> | undefined;
+      const configuredParentElementIds = (config as any)?.configurable?.parent_element_ids as
+        | string[]
+        | undefined;
+      const inputWithLineage = configuredParentElementIds?.length && !input.parentElementIds?.length
+        ? { ...input, parentElementIds: configuredParentElementIds }
+        : input;
 
       // Brand kit is applied here, not left to the model's memory: colours and fonts
       // go into the prompt, logos become reference images.
       let kitColors: string[] = [];
-      let prepared = input;
+      let prepared = inputWithLineage;
       const accessToken = (config as any)?.configurable?.access_token as string | undefined;
       if (deps?.brandKitId && deps.createUserClient && accessToken) {
         try {
@@ -360,7 +383,7 @@ export function createImageGenerateTool(deps?: {
             const existing = (input.inputImages ?? []).filter(Boolean);
             const merged = [...logos, ...existing.filter((url) => !logos.includes(url))];
             prepared = {
-              ...input,
+              ...inputWithLineage,
               prompt: `${input.prompt}\n\n${brandPromptSuffix(constraints)}`,
               ...(merged.length > 0 ? { inputImages: merged } : {}),
             };

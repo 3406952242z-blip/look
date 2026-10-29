@@ -44,11 +44,14 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
       const title = (cd.title as string | undefined)?.trim();
       const dims = `${Math.round(el.width)} × ${Math.round(el.height)}`;
       const isAI =
-        cd.source === "generated" || !!cd.sourceElementIds?.length;
+        cd.source === "generated" || !!cd.sourceElementIds?.length || !!cd.loomic?.parentElementIds?.length;
       const vx = (el.x + (app?.scrollX ?? 0)) * zoom + (app?.offsetLeft ?? 0);
       const vy =
         (el.y + (app?.scrollY ?? 0)) * zoom + (app?.offsetTop ?? 0) - 30;
-      const rawModel = (cd.model as string | undefined) || "";
+      const rawModel =
+        (cd.loomic?.model as string | undefined) ||
+        (cd.model as string | undefined) ||
+        "";
       setBadge({
         x: vx,
         y: Math.max(8, vy),

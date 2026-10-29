@@ -82,6 +82,8 @@ export const runCreateRequestSchema = z.object({
   mentions: z.array(messageMentionSchema).optional(),
   accessToken: z.string().optional(),
   model: z.string().optional(),
+  /** Canvas elements/reference assets that informed this run. */
+  parentElementIds: z.array(z.string().min(1)).optional(),
 });
 
 export const runCreateResponseSchema = z.object({

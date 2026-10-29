@@ -71,6 +71,11 @@ export function createExcalidrawImageElement(opts: {
   storageUrl?: string;
   sourceElementIds?: string[];
   model?: string;
+  prompt?: string;
+  runId?: string;
+  sessionId?: string;
+  parentElementIds?: string[];
+  createdAt?: string;
 }): Record<string, unknown> {
   const element: Record<string, unknown> = {
     type: "image",
@@ -109,7 +114,12 @@ export function createExcalidrawImageElement(opts: {
     opts.source ||
     opts.storageUrl ||
     opts.sourceElementIds ||
-    opts.model
+    opts.model ||
+    opts.prompt ||
+    opts.runId ||
+    opts.sessionId ||
+    opts.parentElementIds?.length ||
+    opts.createdAt
   ) {
     element.customData = {
       ...(opts.title ? { title: opts.title } : {}),
@@ -119,6 +129,15 @@ export function createExcalidrawImageElement(opts: {
       ...(opts.sourceElementIds && opts.sourceElementIds.length > 0
         ? { sourceElementIds: opts.sourceElementIds }
         : {}),
+      loomic: {
+        source: opts.source ?? "generated",
+        ...(opts.model ? { model: opts.model } : {}),
+        ...(opts.prompt ? { prompt: opts.prompt } : {}),
+        ...(opts.runId ? { runId: opts.runId } : {}),
+        ...(opts.sessionId ? { sessionId: opts.sessionId } : {}),
+        ...(opts.parentElementIds?.length ? { parentElementIds: opts.parentElementIds } : {}),
+        ...(opts.createdAt ? { createdAt: opts.createdAt } : { createdAt: new Date().toISOString() }),
+      },
     };
   }
   return element;
@@ -290,8 +309,11 @@ export async function insertImageOnCanvas(
     height,
     ...(artifact.title ? { title: artifact.title } : {}),
     ...(artifact.model ? { model: artifact.model } : {}),
-    ...(sourceElementIds && sourceElementIds.length > 0
-      ? { sourceElementIds }
+    ...(artifact.prompt ? { prompt: artifact.prompt } : {}),
+    ...(artifact.runId ? { runId: artifact.runId } : {}),
+    ...(artifact.sessionId ? { sessionId: artifact.sessionId } : {}),
+    ...(artifact.parentElementIds?.length || sourceElementIds?.length
+      ? { parentElementIds: [...new Set([...(artifact.parentElementIds ?? []), ...(sourceElementIds ?? [])])] }
       : {}),
     source: "generated",
     storageUrl: artifact.url,

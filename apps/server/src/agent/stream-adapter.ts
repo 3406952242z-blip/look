@@ -292,9 +292,14 @@ export async function* adaptDeepAgentStream(
         // suppress its artifacts because the parent will re-emit them.
         const isNestedInSubAgent =
           INNER_SUB_AGENT_TOOLS.has(toolName) && activeSubAgentRuns.size > 0;
-        const extractedArtifacts = isNestedInSubAgent
+        const rawArtifacts = isNestedInSubAgent
           ? undefined
           : extractArtifacts(output);
+        const extractedArtifacts = rawArtifacts?.map((artifact) =>
+          artifact.type === "image"
+            ? { ...artifact, runId: options.runId, sessionId: options.sessionId }
+            : artifact,
+        );
         const extractedOutput = extractOutput(
           output,
           (extractedArtifacts?.length ?? 0) > 0,
@@ -459,6 +464,11 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     typeof record.model === "string" && record.model.length > 0
       ? record.model
       : undefined;
+  const copyImageMetadata = (candidate: Record<string, unknown>) => {
+    for (const key of ["prompt", "runId", "sessionId", "parentElementIds", "createdAt"] as const) {
+      if (record[key] !== undefined) candidate[key] = record[key];
+    }
+  };
 
   // New format: sub-agent structured response with url + placement
   if (typeof record.url === "string" && record.url.length > 0) {
@@ -475,6 +485,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     if (record.placement && typeof record.placement === "object") {
       candidate.placement = record.placement;
     }
+    copyImageMetadata(candidate);
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
@@ -500,6 +511,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
     if (record.placement && typeof record.placement === "object") {
       candidate.placement = record.placement;
     }
+    copyImageMetadata(candidate);
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
@@ -519,6 +531,7 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
       width: typeof record.width === "number" ? record.width : 1024,
       height: typeof record.height === "number" ? record.height : 1024,
     };
+    copyImageMetadata(candidate);
     const result = imageArtifactSchema.safeParse(candidate);
     if (result.success) {
       artifacts.push(
