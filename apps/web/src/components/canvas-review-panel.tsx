@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   reviewCanvas,
   summarizeReview,
+  type ReviewBrief,
   type ReviewElement,
   type ReviewFix,
   type ReviewIssue,
@@ -20,6 +21,8 @@ type CanvasReviewPanelProps = {
   /** Select and scroll to the elements behind an issue. */
   onFocusElements: (ids: string[]) => void;
   onApplyFix: (fix: ReviewFix) => void;
+  /** Project requirements from the share panel; review checks against them too. */
+  brief?: ReviewBrief;
 };
 
 const SEVERITY_STYLE: Record<ReviewSeverity, { dot: string; label: string }> = {
@@ -35,6 +38,7 @@ export function CanvasReviewPanel({
   getBackground,
   onFocusElements,
   onApplyFix,
+  brief,
 }: CanvasReviewPanelProps) {
   const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [runCount, setRunCount] = useState(0);
@@ -43,7 +47,7 @@ export function CanvasReviewPanel({
   // manual-on-open avoids scanning the scene on every keystroke.
   useEffect(() => {
     if (!open) return;
-    const found = reviewCanvas(getElements(), getBackground());
+    const found = reviewCanvas(getElements(), getBackground(), brief);
     setIssues(found);
     setRunCount((n) => n + 1);
   }, [open, getElements, getBackground]);
@@ -62,7 +66,7 @@ export function CanvasReviewPanel({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setIssues(reviewCanvas(getElements(), getBackground()))}
+            onClick={() => setIssues(reviewCanvas(getElements(), getBackground(), brief))}
             className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
             title={`第 ${runCount} 次检查`}
           >

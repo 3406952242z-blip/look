@@ -1,0 +1,131 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+
+import { ShareError, type ShareService } from "../features/share/share-service.js";
+import type { RequestAuthenticator } from "../supabase/user.js";
+
+const commentSchema = z.object({
+  body: z.string().trim().min(1).max(1000),
+  authorName: z.string().trim().max(40).optional(),
+  elementId: z.string().max(120).nullish(),
+  x: z.number().finite().optional(),
+  y: z.number().finite().optional(),
+});
+
+const briefSchema = z.object({
+  requiredText: z.array(z.string()).max(12).optional(),
+  brandColors: z.array(z.string()).max(8).optional(),
+  forbiddenText: z.array(z.string()).max(12).optional(),
+  targetSize: z.string().max(40).optional(),
+});
+
+export async function registerShareRoutes(
+  app: FastifyInstance,
+  options: { auth: RequestAuthenticator; shares: ShareService },
+): Promise<void> {
+  const fail = (
+    error: unknown,
+    reply: { code: (n: number) => { send: (b: unknown) => unknown } },
+  ) => {
+    if (error instanceof ShareError) {
+      return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message } });
+    }
+    const message = error instanceof Error ? error.message : "unknown error";
+    return reply.code(500).send({ error: { code: "share_error", message } });
+  };
+
+  app.post("/api/canvases/:id/share", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      return reply.code(200).send(await options.shares.create(user, id));
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.delete("/api/canvases/:id/share", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      await options.shares.revoke(user, id);
+      return reply.code(204).send();
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  // Public: the token is the credential.
+  app.get("/api/share/:token", async (request, reply) => {
+    const { token } = request.params as { token: string };
+    try {
+      return reply.code(200).send(await options.shares.readByToken(token));
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.post("/api/share/:token/comments", async (request, reply) => {
+    const { token } = request.params as { token: string };
+    const parsed = commentSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+      });
+    }
+    try {
+      const comment = await options.shares.commentByToken(token, {
+        body: parsed.data.body,
+        ...(parsed.data.authorName ? { authorName: parsed.data.authorName } : {}),
+        elementId: parsed.data.elementId ?? null,
+        ...(parsed.data.x != null ? { x: parsed.data.x } : {}),
+        ...(parsed.data.y != null ? { y: parsed.data.y } : {}),
+      });
+      return reply.code(201).send({ comment });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.get("/api/canvases/:id/comments", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      return reply.code(200).send({ comments: await options.shares.listComments(user, id) });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.post("/api/canvases/:id/comments/:commentId/resolve", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id, commentId } = request.params as { id: string; commentId: string };
+    try {
+      await options.shares.resolveComment(user, id, commentId);
+      return reply.code(204).send();
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.put("/api/canvases/:id/brief", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    const parsed = briefSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+      });
+    }
+    try {
+      return reply.code(200).send({ brief: await options.shares.updateBrief(user, id, parsed.data) });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+}

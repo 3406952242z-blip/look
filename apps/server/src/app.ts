@@ -97,8 +97,10 @@ import { registerSettingsRoutes } from "./http/settings.js";
 import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
 import { registerCommissionRoutes } from "./http/commissions.js";
 import { registerMemoryRoutes } from "./http/memories.js";
+import { registerShareRoutes } from "./http/share.js";
 import { createCommissionService } from "./features/commissions/commission-service.js";
 import { createMemoryService } from "./features/memory/memory-service.js";
+import { createShareService } from "./features/share/share-service.js";
 import { registerSkillDistillRoute } from "./http/skills-distill.js";
 import { registerSkillRoutes } from "./http/skills.js";
 import { registerStoryboardRoutes } from "./http/storyboard.js";
@@ -368,6 +370,13 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   }
   void registerSkillRoutes(app, { auth, createUserClient, viewerService });
   void registerSkillDistillRoute(app, { auth, createUserClient });
+  void registerShareRoutes(app, {
+    auth,
+    shares: createShareService({
+      createUserClient,
+      adminClient: getAdminClient(),
+    }),
+  });
   void registerMemoryRoutes(app, {
     auth,
     memories: createMemoryService({ createUserClient }),

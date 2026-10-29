@@ -718,6 +718,13 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                       height: result.height ?? 1024,
                       mimeType: result.mime_type ?? "image/png",
                       title: input.title,
+                      provenance: {
+                        ...(input.model ? { model: input.model } : {}),
+                        ...(input.prompt ? { prompt: input.prompt.slice(0, 600) } : {}),
+                        runId,
+                        ...(sessionId ? { sessionId } : {}),
+                        source: "agent",
+                      },
                     },
                     explicitPlacement,
                   );

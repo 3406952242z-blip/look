@@ -15,6 +15,7 @@ import type { CanvasImageItem } from "../../components/canvas-image-picker";
 
 import type { ReviewFix } from "../../lib/canvas-review";
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
+import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
 
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 import { EditableProjectName } from "../../components/editable-project-name";
@@ -105,6 +106,8 @@ function CanvasPageContent() {
   const excalidrawApiRef = useRef<any>(null);
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [brief, setBrief] = useState<CanvasBrief>({});
 
   const signOutRef = useRef(signOut);
   signOutRef.current = signOut;
@@ -500,6 +503,19 @@ function CanvasPageContent() {
           >
             巡检
           </button>
+          <button
+            type="button"
+            onClick={() => setShareOpen((v) => !v)}
+            aria-pressed={shareOpen}
+            title="生成甲方可见链接、收评论、写项目要求"
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              shareOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            分享
+          </button>
         </div>
       </div>
       {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
@@ -509,7 +525,16 @@ function CanvasPageContent() {
           <ThemeToggle />
           <CreditHeaderButton />
         </div>
+        {shareOpen && (
+          <CanvasSharePanel
+            canvasId={canvasData.id}
+            accessToken={accessToken ?? ""}
+            onClose={() => setShareOpen(false)}
+            onBriefSaved={setBrief}
+          />
+        )}
         <CanvasReviewPanel
+          brief={brief}
           open={reviewOpen}
           onClose={() => setReviewOpen(false)}
           getElements={getReviewElements}

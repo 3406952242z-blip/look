@@ -15,6 +15,18 @@ type ImageInsertOpts = {
   height: number;
   mimeType: string;
   title?: string;
+  /**
+   * Where this image came from: model, prompt, run id. Written into the element's
+   * customData so "which run made this" survives on the canvas itself, instead of only
+   * living in a job table nobody opens.
+   */
+  provenance?: {
+    model?: string;
+    prompt?: string;
+    runId?: string;
+    sessionId?: string;
+    source?: string;
+  };
 };
 
 type VideoInsertOpts = {
@@ -134,6 +146,7 @@ function buildImageElement(
     customData: {
       ...(opts.title ? { title: opts.title } : {}),
       source: "generated" as const,
+      ...(opts.provenance ? { loomic: opts.provenance } : {}),
     },
   };
 }

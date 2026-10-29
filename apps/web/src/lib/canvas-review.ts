@@ -39,6 +39,13 @@ export type ReviewIssue = {
   fix?: ReviewFix;
 };
 
+export type ReviewBrief = {
+  requiredText?: string[] | undefined;
+  forbiddenText?: string[] | undefined;
+  brandColors?: string[] | undefined;
+  targetSize?: string | undefined;
+};
+
 export type ReviewElement = {
   id: string;
   type: string;
@@ -161,6 +168,7 @@ function findArtboard(live: readonly ReviewElement[]): ReviewElement | null {
 export function reviewCanvas(
   elements: readonly ReviewElement[],
   canvasBackground = "#FFFFFF",
+  brief?: ReviewBrief,
 ): ReviewIssue[] {
   const live = elements.filter(isVisible);
   const issues: ReviewIssue[] = [];
@@ -325,6 +333,64 @@ export function reviewCanvas(
         detail: `${group.length} 个元素看起来应该对齐，但左边缘差了 ${spread.toFixed(1)}px。`,
         elementIds: group.map((element) => element.id),
       });
+    }
+  }
+
+  // 8. Brief constraints — the half that physics cannot check.
+  //
+  // These come from the project requirements, not from the drawing: text that must be
+  // present, text that must not be, and a palette to stay inside.
+  if (brief) {
+    const allText = textElements.map((element) => element.text ?? "").join("\n");
+
+    for (const required of brief.requiredText ?? []) {
+      const needle = required.trim();
+      if (needle === "") continue;
+      if (!allText.includes(needle)) {
+        issues.push({
+          id: `brief-missing-${needle}`,
+          severity: "error",
+          title: `缺少必现文案「${needle}」`,
+          detail: "项目要求里写明必须出现，现在画布上找不到。",
+          elementIds: [],
+        });
+      }
+    }
+
+    for (const forbidden of brief.forbiddenText ?? []) {
+      const needle = forbidden.trim();
+      if (needle === "") continue;
+      const hit = textElements.find((element) => (element.text ?? "").includes(needle));
+      if (hit) {
+        issues.push({
+          id: `brief-forbidden-${needle}`,
+          severity: "error",
+          title: `出现禁用词「${needle}」`,
+          detail: "项目要求里明确不能出现。",
+          elementIds: [hit.id],
+        });
+      }
+    }
+
+    const brandColors = (brief.brandColors ?? []).map((hex) => hex.toUpperCase());
+    if (brandColors.length > 0) {
+      const used = new Set(
+        live
+          .flatMap((element) => [element.strokeColor, element.backgroundColor])
+          .filter((color): color is string => typeof color === "string")
+          .map((color) => color.toUpperCase())
+          .filter((color) => /^#[0-9A-F]{6}$/.test(color)),
+      );
+      const offBrief = [...used].filter((color) => !brandColors.includes(color));
+      if (used.size > 0 && offBrief.length === used.size) {
+        issues.push({
+          id: "brief-palette",
+          severity: "warn",
+          title: "画面颜色都不在品牌色里",
+          detail: `项目要求配色为 ${brandColors.join(" / ")}，当前用到 ${[...used].slice(0, 6).join(" / ")}。`,
+          elementIds: [],
+        });
+      }
     }
   }
 

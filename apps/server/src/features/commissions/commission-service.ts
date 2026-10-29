@@ -188,6 +188,11 @@ async function fileIntoProject(
       height: 1024,
       mimeType: "image/png",
       title: commission.name,
+      provenance: {
+        model: getDefaultImageModelId() ?? "unknown",
+        prompt: commission.prompt.slice(0, 600),
+        source: `commission:${commission.id}`,
+      },
     });
     return { canvasId, elementId: inserted.elementId };
   } catch (error) {
