@@ -92,6 +92,10 @@ function CanvasPageContent() {
   accessTokenRef.current = accessToken;
 
   const getToken = useCallback(() => accessTokenRef.current ?? null, []);
+  // The auth context can flip loading=false a tick before the session token is
+  // readable. Without this in the deps the load effect ran once, hit
+  // `if (!token) return`, and never ran again — an endless loading screen.
+  const hasToken = Boolean(accessToken);
   const ws = useWebSocket(getToken);
 
   const handleApiReady = useCallback((api: any) => {
@@ -216,7 +220,15 @@ function CanvasPageContent() {
     if (!canvasId || !token) return;
 
     setPageLoading(true);
-    fetchCanvas(token, canvasId)
+    // A request that never settles used to leave the spinner up forever;
+    // 20s is past any honest cold start, so fail loudly instead.
+    const withTimeout = Promise.race([
+      fetchCanvas(token, canvasId),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("canvas_load_timeout")), 20_000),
+      ),
+    ]);
+    withTimeout
       .then((data) => {
         const c = data.canvas;
         setCanvasData({
@@ -252,7 +264,7 @@ function CanvasPageContent() {
     // (ref wrappers) from deps — only re-run when auth resolves, user changes, or
     // canvasId changes. Token refresh (e.g. tab switch) must NOT trigger a reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, userId, canvasId]);
+  }, [authLoading, userId, canvasId, hasToken]);
 
   if (!canvasId) {
     return (

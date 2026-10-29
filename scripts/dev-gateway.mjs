@@ -21,7 +21,13 @@ const API = { host: "127.0.0.1", port: Number(process.env.API_PORT ?? 3002) };
 function forward(req, res, target) {
   const headers = { ...req.headers, host: `${target.host}:${target.port}` };
   const proxy = http.request(
-    { host: target.host, port: target.port, method: req.method, path: req.url, headers },
+    {
+      host: target.host,
+      port: target.port,
+      method: req.method,
+      path: req.url,
+      headers,
+    },
     (upstream) => {
       res.writeHead(upstream.statusCode ?? 502, upstream.headers);
       upstream.pipe(res);
@@ -30,7 +36,13 @@ function forward(req, res, target) {
   proxy.on("error", (err) => {
     if (res.headersSent) return;
     res.writeHead(502, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "upstream_unreachable", target: `${target.host}:${target.port}`, detail: err.message }));
+    res.end(
+      JSON.stringify({
+        error: "upstream_unreachable",
+        target: `${target.host}:${target.port}`,
+        detail: err.message,
+      }),
+    );
   });
   req.pipe(proxy);
 }
@@ -49,7 +61,9 @@ server.on("upgrade", (req, socket, head) => {
     const headerLines = Object.entries(req.headers)
       .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
       .join("\r\n");
-    upstream.write(`${req.method} ${req.url} HTTP/1.1\r\n${headerLines}\r\n\r\n`);
+    upstream.write(
+      `${req.method} ${req.url} HTTP/1.1\r\n${headerLines}\r\n\r\n`,
+    );
     if (head?.length) upstream.write(head);
     upstream.pipe(socket);
     socket.pipe(upstream);
@@ -59,5 +73,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[gateway] http://0.0.0.0:${PORT}  api -> ${API.port}  web -> ${WEB.port}`);
+  console.log(
+    `[gateway] http://0.0.0.0:${PORT}  api -> ${API.port}  web -> ${WEB.port}`,
+  );
 });
