@@ -760,6 +760,15 @@ export function ChatSidebar({
     [addCanvasRef],
   );
 
+  // Picking a skill from the empty-state grid is the same act as picking it from the
+  // @ menu: it attaches a mention the agent resolves to /workspace-skills/<slug>.
+  const handlePickSkill = useCallback(
+    (skill: SkillMentionItem) => {
+      handleMentionSelect(skill);
+    },
+    [handleMentionSelect],
+  );
+
   const handleRemoveMention = useCallback((mention: MessageMention) => {
     setMessageMentions((prev) =>
       prev.filter(
@@ -1034,7 +1043,14 @@ export function ChatSidebar({
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-foreground" />
             </div>
           ) : messages.length === 0 ? (
-            <ChatSkills onSend={handleSend} />
+            <ChatSkills
+              onSend={handleSend}
+              skills={skillMentionItems}
+              onPickSkill={handlePickSkill}
+              activeSkillSlugs={messageMentions.flatMap((m) =>
+                m.mentionType === "skill" ? [m.slug] : [],
+              )}
+            />
           ) : (
             messages.map((msg) => (
               <ChatMessage
