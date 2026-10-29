@@ -1,11 +1,51 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 /**
  * Full-screen loading screen with the animated look "framing eye".
  * - Corner brackets: gentle pulse (the viewfinder breathing)
  * - Accent ticks + catchlight: the brand's spark of attention
  */
 export function LoadingScreen() {
+  // A spinner with no information is unanswerable: "it keeps loading" could be a
+  // stale bundle, a dead API or an auth that never resolved. After a few seconds
+  // this reports the running build, whether the API answers, and lets the user
+  // reload — which turns a screenshot into a diagnosis.
+  const [probe, setProbe] = useState<{ build: string; api: string } | null>(null);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const started = Date.now();
+
+    (async () => {
+      let build = "?";
+      let api = "?";
+      try {
+        const r = await fetch("/build-id", { cache: "no-store" });
+        build = ((await r.json()) as { buildId?: string }).buildId ?? "?";
+      } catch {
+        build = "unreachable";
+      }
+      try {
+        const t = Date.now();
+        const r = await fetch("/api/health", { cache: "no-store" });
+        api = `${r.status} ${Date.now() - t}ms`;
+      } catch {
+        api = "unreachable";
+      }
+      if (!cancelled) setProbe({ build, api });
+    })();
+
+    const timer = setTimeout(() => setSlow(true), 5_000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      void started;
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-5">
@@ -51,6 +91,21 @@ export function LoadingScreen() {
           <span className="h-1 w-1 rounded-full bg-foreground/30 animate-loading-dot [animation-delay:160ms]" />
           <span className="h-1 w-1 rounded-full bg-foreground/30 animate-loading-dot [animation-delay:320ms]" />
         </div>
+
+        {slow && (
+          <div className="mt-2 flex flex-col items-center gap-2 text-center">
+            <p className="max-w-[280px] text-xs leading-relaxed text-foreground/50">
+              加载超过 5 秒 · 构建 {probe?.build ?? "读取中"} · 接口 {probe?.api ?? "读取中"}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-md border border-foreground/20 px-3 py-1 text-xs text-foreground/70"
+            >
+              重新加载
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
