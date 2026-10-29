@@ -71,6 +71,19 @@ export function firstAvailableImageModelId(): string | null {
   return null;
 }
 
+/**
+ * The deployment's preferred image model. IMAGE_DEFAULT_MODEL lets the default move
+ * (e.g. to a faster model) without touching code; otherwise the first registered wins.
+ */
+export function getDefaultImageModelId(): string | null {
+  const preferred = process.env.IMAGE_DEFAULT_MODEL?.trim();
+  if (preferred) {
+    const exists = getAvailableImageModels().some((model) => model.id === preferred);
+    if (exists) return preferred;
+  }
+  return firstAvailableImageModelId();
+}
+
 /** Returns all video models from all registered providers. */
 export function getAvailableVideoModels(): AvailableVideoModel[] {
   return [...videoProviders.values()].flatMap((p) =>

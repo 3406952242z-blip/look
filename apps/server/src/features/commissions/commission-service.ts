@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { generateImage } from "../../generation/image-generation.js";
 import {
-  firstAvailableImageModelId,
+  getDefaultImageModelId,
   resolveImageProviderName,
 } from "../../generation/providers/registry.js";
 import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.js";
@@ -123,7 +123,7 @@ export async function executeCommission(
   client: UserSupabaseClient,
   commission: Commission,
 ): Promise<RunResult> {
-  const modelId = firstAvailableImageModelId();
+  const modelId = getDefaultImageModelId();
   if (!modelId) throw new CommissionError("no_image_model", "没有可用的生图模型。", 503);
 
   const palette = await brandKitPalette(client, commission.brandKitId);

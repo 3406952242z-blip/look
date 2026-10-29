@@ -3,9 +3,16 @@ import { z } from "zod";
 
 import { randomUUID } from "node:crypto";
 
+import {
+  brandPromptSuffix,
+  checkBrandColors,
+  fetchImageBytes,
+  loadBrandKitConstraints,
+} from "../../features/brand-kit/brand-enforcement.js";
 import { generateImage } from "../../generation/image-generation.js";
 import {
   getAvailableImageModels,
+  getDefaultImageModelId,
   resolveImageProviderName,
   type AvailableModel,
 } from "../../generation/providers/registry.js";
@@ -18,9 +25,14 @@ const DEFAULT_MODEL = "black-forest-labs/flux-kontext-pro";
  */
 function buildImageGenerateSchema(models: AvailableModel[]) {
   const modelIds = models.map((m) => m.id);
-  const defaultModel = modelIds.includes(DEFAULT_MODEL)
-    ? DEFAULT_MODEL
-    : modelIds[0] ?? DEFAULT_MODEL;
+  // IMAGE_DEFAULT_MODEL wins (so the default can move without a code change), then the
+  // historical constant, then whatever the first provider offers.
+  const envDefault = getDefaultImageModelId();
+  const defaultModel = envDefault && modelIds.includes(envDefault)
+    ? envDefault
+    : modelIds.includes(DEFAULT_MODEL)
+      ? DEFAULT_MODEL
+      : modelIds[0] ?? DEFAULT_MODEL;
 
   const modelDescription = models.length
     ? `Model to use. Available:\n${models.map((m) => `- ${m.id}: ${m.displayName} — ${m.description}`).join("\n")}`
@@ -118,6 +130,8 @@ type ImageGenerateResult = {
   jobId?: string;
   jobType?: "image_generation";
   placement?: { x: number; y: number; width: number; height: number };
+  /** Colour audit against the bound brand kit, when one is in play. */
+  brandCheck?: unknown;
 };
 
 /**
@@ -315,6 +329,9 @@ export function createImageGenerateTool(deps?: {
   submitImageJob?: SubmitImageJobFn;
   /** Override for testing — defaults to querying the provider registry. */
   availableModels?: AvailableModel[];
+  /** Brand kit bound to this conversation, if any. */
+  brandKitId?: string | null;
+  createUserClient?: (accessToken: string) => any;
 }) {
   const models = deps?.availableModels ?? getAvailableImageModels();
 
@@ -327,12 +344,58 @@ export function createImageGenerateTool(deps?: {
       const attachmentMap =
         (config as any)?.configurable?.user_attachment_map as
           Record<string, string> | undefined;
-      return await runImageGenerate(
-        input,
+
+      // Brand kit is applied here, not left to the model's memory: colours and fonts
+      // go into the prompt, logos become reference images.
+      let kitColors: string[] = [];
+      let prepared = input;
+      const accessToken = (config as any)?.configurable?.access_token as string | undefined;
+      if (deps?.brandKitId && deps.createUserClient && accessToken) {
+        try {
+          const client = deps.createUserClient(accessToken);
+          const constraints = await loadBrandKitConstraints(client, deps.brandKitId);
+          if (constraints) {
+            kitColors = constraints.colors.map((color) => color.hex);
+            const logos = constraints.logoUrls.slice(0, 3);
+            const existing = (input.inputImages ?? []).filter(Boolean);
+            const merged = [...logos, ...existing.filter((url) => !logos.includes(url))];
+            prepared = {
+              ...input,
+              prompt: `${input.prompt}\n\n${brandPromptSuffix(constraints)}`,
+              ...(merged.length > 0 ? { inputImages: merged } : {}),
+            };
+          }
+        } catch {
+          // A kit that cannot be read must not block generation.
+        }
+      }
+
+      const result = await runImageGenerate(
+        prepared,
         deps?.persistImage,
         deps?.submitImageJob,
         attachmentMap,
       );
+
+      // Verify instead of trusting: report a measurable colour distance.
+      if (kitColors.length > 0 && result.imageUrl) {
+        const bytes = await fetchImageBytes(result.imageUrl);
+        if (bytes) {
+          const brandCheck = await checkBrandColors(bytes, kitColors);
+          const note = brandCheck.offBrand
+            ? `\n\n⚠️ 品牌色校验未通过：${brandCheck.note} 已生成的主色：${brandCheck.palette
+                .slice(0, 4)
+                .map((entry) => entry.hex)
+                .join("、")}。可以重新生成或调整提示词后再出。`
+            : `\n\n品牌色校验：${brandCheck.note}`;
+          return {
+            ...result,
+            summary: `${result.summary}${note}`,
+            brandCheck,
+          };
+        }
+      }
+      return result;
     },
     {
       name: "generate_image",
