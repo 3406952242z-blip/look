@@ -28,21 +28,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
+    // getSession() can hang instead of rejecting: it takes the refresh lock and,
+    // if another tab holds it or the refresh request never settles, the promise
+    // simply never resolves. Nothing used to clear `loading` in that case, so
+    // every route gated on authLoading sat on the loading screen forever. It also
+    // had no catch, so a rejection bricked the app the same way.
+    let settled = false;
+    const finish = (next: Session | null) => {
+      if (settled) return;
+      settled = true;
+      setSession(next);
+      setUser(next?.user ?? null);
       setLoading(false);
-    });
+    };
+
+    const authTimeout = setTimeout(() => {
+      if (settled) return;
+      finish(null);
+    }, 10_000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        clearTimeout(authTimeout);
+        finish(data.session);
+      })
+      .catch(() => {
+        clearTimeout(authTimeout);
+        finish(null);
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      setLoading(false);
+      clearTimeout(authTimeout);
+      finish(newSession);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(authTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function signOut() {

@@ -52,6 +52,11 @@ function CanvasPageContent() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
+  // The loading screen used to be the only possible outcome of a stall:
+  // no timeout on auth, no message, no way out. After this many seconds
+  // show what is actually missing instead of spinning forever.
+  const [stalled, setStalled] = useState(false);
+  const stalledRef = useRef(false);
   // Default chat open on desktop, closed on mobile/tablet to avoid blocking canvas
   const [chatOpen, setChatOpen] = useState(() => {
     if (typeof window === "undefined") return true;
@@ -224,9 +229,20 @@ function CanvasPageContent() {
   const userId = user?.id;
 
   useEffect(() => {
+    if (!authLoading && !pageLoading) return;
+    const timer = setTimeout(() => {
+      stalledRef.current = true;
+      setStalled(true);
+    }, 12_000);
+    return () => clearTimeout(timer);
+  }, [authLoading, pageLoading]);
+
+  useEffect(() => {
     if (authLoading) return;
     if (!userId) {
-      routerRef.current.replace("/login");
+      // A session that never resolved (hung refresh) also lands here. Let the
+      // watchdog surface it rather than silently bouncing to /login.
+      if (!stalledRef.current) routerRef.current.replace("/login");
       return;
     }
     const token = accessTokenRef.current;
@@ -270,7 +286,12 @@ function CanvasPageContent() {
           signOutRef.current().then(() => routerRef.current.replace("/login"));
           return;
         }
-        setError("Failed to load canvas.");
+        const detail = err instanceof Error ? err.message : String(err);
+        setError(
+          detail === "canvas_load_timeout"
+            ? "读取画布超时（服务端 20 秒未返回）。"
+            : `读取画布失败：${detail}`,
+        );
         setPageLoading(false);
       });
     // Intentionally omitting accessTokenRef (stable ref) and signOutRef/routerRef
@@ -287,14 +308,56 @@ function CanvasPageContent() {
     );
   }
 
+  if ((authLoading || pageLoading) && stalled) {
+    const stage = authLoading
+      ? "登录状态（/api/viewer 未返回）"
+      : "画布数据（/api/canvases 未返回）";
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-base font-medium">加载停在了：{stage}</p>
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>画布 ID：{canvasId ?? "（缺失）"}</p>
+          <p>登录 token：{hasToken ? "已就绪" : "未就绪"}</p>
+          <p>已等待超过 12 秒</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            重新加载
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStalled(false);
+              setPageLoading(false);
+            }}
+            className="rounded-lg border px-4 py-2 text-sm font-medium"
+          >
+            先以空白画布进入
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (authLoading || pageLoading) {
     return <LoadingScreen />;
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-sm text-destructive">{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-lg border px-4 py-2 text-sm font-medium"
+        >
+          重新加载
+        </button>
       </div>
     );
   }
