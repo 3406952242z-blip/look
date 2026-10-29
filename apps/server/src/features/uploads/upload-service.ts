@@ -1,4 +1,5 @@
 import type { AssetBucket, AssetObject } from "@loomic/shared";
+import sharp from "sharp";
 
 import type {
   AuthenticatedUser,
@@ -88,9 +89,13 @@ export function createUploadService(options: {
           mime_type: input.mimeType,
           byte_size: input.fileBuffer.length,
           created_by: user.id,
+          name: input.fileName,
+          source: "upload",
+          tags: [],
           ...(input.projectId ? { project_id: input.projectId } : {}),
+          ...(await imageDimensions(input.fileBuffer)),
         })
-        .select("id, bucket, object_path, mime_type, byte_size, workspace_id, project_id, created_at")
+        .select("id, bucket, object_path, mime_type, byte_size, workspace_id, project_id, name, source, tags, width, height, metadata, created_at, updated_at")
         .single();
 
       if (insertError || !assetRow) {
@@ -188,6 +193,14 @@ function buildObjectPath(
     return `${workspaceId}/${projectId}/${timestamp}-${safeName}`;
   }
   return `${workspaceId}/${timestamp}-${safeName}`;
+}
+
+async function imageDimensions(fileBuffer: Buffer): Promise<{ width?: number; height?: number }> {
+  const metadata = await sharp(fileBuffer).metadata();
+  return {
+    ...(metadata.width ? { width: metadata.width } : {}),
+    ...(metadata.height ? { height: metadata.height } : {}),
+  };
 }
 
 async function getAssetUrl(

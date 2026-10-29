@@ -11,6 +11,7 @@ type CanvasElement = Record<string, unknown>;
 type ImageInsertOpts = {
   canvasId: string;
   objectPath: string;       // Storage path for oss:// marker (already uploaded by worker)
+  bucket?: string;          // Defaults to project-assets; brand assets use brand-kit-assets
   width: number;
   height: number;
   mimeType: string;
@@ -219,7 +220,7 @@ export async function insertImageElement(
 ): Promise<InsertResult> {
   // 1. Download image from storage and convert to base64 dataURL
   const { data: blob, error: dlError } = await client
-    .storage.from(CANVAS_FILES_BUCKET)
+    .storage.from(opts.bucket ?? CANVAS_FILES_BUCKET)
     .download(opts.objectPath);
 
   if (dlError || !blob) {

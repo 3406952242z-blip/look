@@ -72,8 +72,12 @@ import {
   type UploadService,
   createUploadService,
 } from "./features/uploads/upload-service.js";
+import {
+  createAssetLibraryService,
+} from "./features/assets/asset-library-service.js";
 import { registerAllProviders } from "./generation/providers/register-all.js";
 import { registerAuthRoutes } from "./http/auth.js";
+import { registerAssetRoutes } from "./http/assets.js";
 import { registerBrandKitRoutes } from "./http/brand-kits.js";
 import { registerCanvasRoutes } from "./http/canvases.js";
 import { registerChatRoutes } from "./http/chat.js";
@@ -202,6 +206,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     });
   const uploadService =
     options.uploadService ?? createUploadService({ createUserClient });
+  const assetLibraryService = createAssetLibraryService({ createUserClient });
   const pgmq = env.supabaseDbUrl
     ? createPgmqClient(env.supabaseDbUrl)
     : undefined;
@@ -333,6 +338,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void registerUploadRoutes(app, {
     auth,
     uploadService,
+    viewerService,
+  });
+  void registerAssetRoutes(app, {
+    auth,
+    assets: assetLibraryService,
+    createUserClient,
     viewerService,
   });
   void registerSubjectsRoutes(app, {

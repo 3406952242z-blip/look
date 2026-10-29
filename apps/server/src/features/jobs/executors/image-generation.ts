@@ -170,6 +170,12 @@ registerExecutor(
           object_path: objectPath,
           mime_type: generated.mimeType ?? "image/png",
           byte_size: buffer.length,
+          name: `generated-${jobId.slice(0, 8)}.png`,
+          source: "generated",
+          tags: ["generated"],
+          width: generated.width,
+          height: generated.height,
+          metadata: { jobId, model },
           ...(createdBy ? { created_by: createdBy } : {}),
         })
         .select("id")
