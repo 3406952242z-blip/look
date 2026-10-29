@@ -1105,6 +1105,14 @@ export type Database = {
         Args: { p_email: string; p_user_id: string; p_user_meta: Json }
         Returns: string
       }
+      load_viewer: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      bootstrap_and_load_viewer: {
+        Args: { p_email: string; p_user_id: string; p_user_meta: Json }
+        Returns: Json
+      }
       claim_daily_credits: {
         Args: { p_workspace_id: string; p_amount: number }
         Returns: boolean

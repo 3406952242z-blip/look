@@ -41,17 +41,35 @@ export function createViewerService(options: {
   async function loadViewer(user: AuthenticatedUser): Promise<ViewerResponse> {
     const admin = options.getAdminClient();
 
-    const { error: rpcError } = await admin.rpc("bootstrap_viewer", {
-      p_user_id: user.id,
-      p_email: user.email,
-      p_user_meta: user.userMetadata as Json,
-    });
+    // Single round trip: bootstrap + workspace + profile + membership
+    // (public.bootstrap_and_load_viewer). Cold ensureViewer used to cost four
+    // cross-border trips (~3s) before any product data was read.
+    const { data: snapshot, error: snapshotError } = await admin.rpc(
+      "bootstrap_and_load_viewer",
+      {
+        p_user_id: user.id,
+        p_email: user.email,
+        p_user_meta: user.userMetadata as Json,
+      },
+    );
 
-    if (rpcError) {
-      throw new BootstrapError();
+    if (!snapshotError && snapshot) {
+      const parsed = snapshot as {
+        workspace?: ViewerResponse["workspace"] | null;
+        profile?: ViewerResponse["profile"] | null;
+        membership?: ViewerResponse["membership"] | null;
+      };
+
+      if (parsed.workspace && parsed.profile && parsed.membership) {
+        return viewerResponseSchema.parse({
+          membership: parsed.membership,
+          profile: parsed.profile,
+          workspace: parsed.workspace,
+        });
+      }
     }
 
-    // workspace + profile + membership are independent once bootstrap ran.
+    // Fallback: the individual queries, for a database that predates the RPC.
     const [workspace, profile] = await Promise.all([
       loadPersonalWorkspace(admin, user.id),
       loadProfile(admin, user.id),
