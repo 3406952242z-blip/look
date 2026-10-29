@@ -23,6 +23,7 @@ import { createPersistSandboxFileTool } from "./persist-sandbox-file.js";
 import { createReadLocalFolderTool } from "./read-local-folder.js";
 import { createProposePlanTool } from "./propose-plan.js";
 import { createUserQuestionsTool } from "./ask-user-questions.js";
+import { createDesignResearchTool } from "./design-research.js";
 
 export { createImageGenerateTool } from "./image-generate.js";
 export { createVideoGenerateTool } from "./video-generate.js";
@@ -61,6 +62,9 @@ export function createMainAgentTools(
   backend: BackendProtocol | BackendFactory,
   deps: {
     createUserClient: (accessToken: string) => any;
+    accessToken?: string;
+    userId?: string;
+    projectId?: string | null;
     brandKitId?: string | null;
     connectionManager?: ConnectionManager;
     persistImage?: PersistImageFn;
@@ -89,6 +93,13 @@ export function createMainAgentTools(
       ...(deps.persistImage ? { persistImage: deps.persistImage } : {}),
       ...(deps.submitImageJob ? { submitImageJob: deps.submitImageJob } : {}),
       ...(deps.brandKitId ? { brandKitId: deps.brandKitId } : {}),
+      createUserClient: deps.createUserClient,
+    }),
+    // Research only reads public URLs; it never invents inaccessible sources.
+    createDesignResearchTool({
+      ...(deps.accessToken ? { accessToken: deps.accessToken } : {}),
+      ...(deps.projectId ? { projectId: deps.projectId } : {}),
+      ...(deps.userId ? { userId: deps.userId } : {}),
       createUserClient: deps.createUserClient,
     }),
     createVideoGenerateTool({

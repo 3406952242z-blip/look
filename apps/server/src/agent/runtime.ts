@@ -1323,6 +1323,8 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           agent = resolvedAgentFactory({
             backendResult,
             ...(memories.length > 0 ? { memories } : {}),
+            ...(run.accessToken ? { accessToken: run.accessToken } : {}),
+            ...(run.userId ? { userId: run.userId } : {}),
             ...(projectId ? { projectId } : {}),
             ...(brandKitId ? { brandKitId } : {}),
             ...(run.canvasId ? { canvasId: run.canvasId } : {}),

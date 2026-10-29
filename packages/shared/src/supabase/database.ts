@@ -1069,6 +1069,66 @@ export type Database = {
           },
         ]
       }
+      project_connectors: {
+        Row: {
+          id: string
+          workspace_id: string
+          name: string
+          url: string
+          kind: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          name: string
+          url: string
+          kind?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          name?: string
+          url?: string
+          kind?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      design_research_reports: {
+        Row: {
+          id: string
+          project_id: string
+          created_by: string
+          query: string
+          sources: Json
+          results: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          created_by: string
+          query: string
+          sources?: Json
+          results?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          project_id?: string
+          created_by?: string
+          query?: string
+          sources?: Json
+          results?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
       workspaces: {
         Row: {
           created_at: string

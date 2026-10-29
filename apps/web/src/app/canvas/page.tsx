@@ -16,6 +16,7 @@ import type { CanvasImageItem } from "../../components/canvas-image-picker";
 import type { ReviewFix } from "../../lib/canvas-review";
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
+import { ResearchReportsPanel } from "../../components/research-reports-panel";
 
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 import { EditableProjectName } from "../../components/editable-project-name";
@@ -533,6 +534,7 @@ function CanvasPageContent() {
             onBriefSaved={setBrief}
           />
         )}
+        <ResearchReportsPanel accessToken={accessToken} projectId={canvasData.projectId} />
         <CanvasReviewPanel
           brief={brief}
           open={reviewOpen}
