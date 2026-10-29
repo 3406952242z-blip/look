@@ -44,7 +44,7 @@ import {
 } from "./canvas-image-picker";
 import { ChatInput } from "./chat-input";
 import { ChatMessage } from "./chat-message";
-import { ChatSkills } from "./chat-skills";
+import { ChatSkills, describeSkill, sortSkills } from "./chat-skills";
 import { CreditInsufficientDialog } from "./credits/credit-insufficient-dialog";
 import { useTierLimitToast } from "./credits/tier-limit-toast";
 import { ErrorBoundary } from "./error-boundary";
@@ -122,6 +122,9 @@ export function ChatSidebar({
   // ── Mention & attachment state ──
   const [atQuery, setAtQuery] = useState<string | null>(null);
   const [messageMentions, setMessageMentions] = useState<MessageMention[]>([]);
+  // The empty-state grid disappears after the first message; the composer keeps a
+  // skill entry so a workflow can be attached mid-conversation too.
+  const [skillMenuOpen, setSkillMenuOpen] = useState(false);
   const [brandKitMentionItems, setBrandKitMentionItems] = useState<
     BrandKitMentionItem[]
   >([]);
@@ -1085,6 +1088,68 @@ export function ChatSidebar({
             onClose={() => setAtQuery(null)}
           />
         )}
+        <div className="flex items-center gap-2 px-3 pt-2">
+          <button
+            type="button"
+            onClick={() => setSkillMenuOpen((v) => !v)}
+            className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              skillMenuOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+              />
+            </svg>
+            技能
+          </button>
+          {messageMentions.some((m) => m.mentionType === "skill") && (
+            <span className="text-[11px] text-muted-foreground">
+              已附加 {messageMentions.filter((m) => m.mentionType === "skill").length} 个
+            </span>
+          )}
+        </div>
+
+        {skillMenuOpen && skillMentionItems.length > 0 && (
+          <div className="absolute bottom-full left-3 right-3 z-20 mb-2 max-h-[260px] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-lg">
+            <div className="grid grid-cols-2 gap-1.5">
+              {sortSkills(skillMentionItems).map((skill) => {
+                const meta = describeSkill(skill.slug);
+                const active = messageMentions.some(
+                  (m) => m.mentionType === "skill" && m.id === skill.id,
+                );
+                return (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() => {
+                      handlePickSkill(skill);
+                      setSkillMenuOpen(false);
+                    }}
+                    className={`rounded-lg border px-2 py-1.5 text-left transition-colors ${
+                      active
+                        ? "border-foreground/30 bg-muted"
+                        : "border-border hover:bg-muted"
+                    }`}
+                  >
+                    <span className="block text-[12px] font-semibold text-foreground">
+                      {meta.label}
+                    </span>
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      {meta.hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <ChatInput
           ref={chatInputRef}
           onSend={handleSend}

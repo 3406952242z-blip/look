@@ -24,6 +24,17 @@ const FALLBACK_PROMPTS: { label: string; prompt: string }[] = [
  * which are fine for the filesystem and terrible in a picker. Known skills get a
  * human name and a one-line intent; anything else is title-cased from its slug.
  */
+const SKILL_ORDER = [
+  "image-generation",
+  "brand-identity",
+  "brand-guidelines",
+  "typography",
+  "canvas-design",
+  "theme-factory",
+  "brainstorming",
+  "beautiful-prose",
+];
+
 const SKILL_META: Record<string, { label: string; hint: string }> = {
   "image-generation": { label: "图像生成", hint: "构图、风格与生图参数" },
   "brand-identity": { label: "品牌识别", hint: "标志、色彩角色、字体系统" },
@@ -35,7 +46,14 @@ const SKILL_META: Record<string, { label: string; hint: string }> = {
   "beautiful-prose": { label: "文案精修", hint: "去掉套话，写得更准" },
 };
 
-function describeSkill(slug: string): { label: string; hint: string } {
+/** Most-used families first; unknown skills keep their order at the end. */
+export function sortSkills<T extends { slug: string }>(skills: T[]): T[] {
+  return [...skills].sort(
+    (a, b) => (SKILL_ORDER.indexOf(a.slug) + 1 || 99) - (SKILL_ORDER.indexOf(b.slug) + 1 || 99),
+  );
+}
+
+export function describeSkill(slug: string): { label: string; hint: string } {
   const known = SKILL_META[slug];
   if (known) return known;
   const label = slug
@@ -167,7 +185,7 @@ export function ChatSkills({
             技能 · 选中后 Agent 按它的流程执行
           </p>
           <div className="grid max-h-[196px] w-full grid-cols-2 gap-2 overflow-y-auto pr-0.5">
-            {skills.slice(0, 8).map((skill) => {
+            {sortSkills(skills).slice(0, 8).map((skill) => {
               const active = activeSkillSlugs.includes(skill.slug);
               const meta = describeSkill(skill.slug);
               return (
