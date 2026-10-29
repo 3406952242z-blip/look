@@ -284,7 +284,7 @@ export function reviewCanvas(
     const spread = Math.max(...lefts) - Math.min(...lefts);
     if (spread > 0 && spread <= NEAR_ALIGN_PX) {
       issues.push({
-        id: `near-align-${group[0].id}`,
+        id: `near-align-${group[0]?.id ?? "group"}`,
         severity: "info",
         title: `左边缘差 ${spread.toFixed(1)}px`,
         detail: `${group.length} 个元素看起来应该对齐，但左边缘差了 ${spread.toFixed(1)}px。`,
