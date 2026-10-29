@@ -79,6 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       apply(null);
     }, 10_000);
 
+    // Diagnostics: the loading screen cannot see why it is still up, so the
+    // provider reports its boot result to the window for the panel to read.
+    (window as unknown as Record<string, unknown>).__authBoot = {
+      stored: stored ? "yes" : "no",
+      hasUser: stored ? "yes" : "no",
+      build: "c742554+",
+    };
+
     supabase.auth
       .getSession()
       .then(({ data }) => {
@@ -114,6 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
   }
+
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const prev = (w.__authBoot as Record<string, unknown> | undefined) ?? {};
+    w.__authBoot = { ...prev, loading, hasUser: user ? "yes" : "no" };
+  }, [loading, user]);
 
   return (
     <AuthContext.Provider value={{ user, session, loading, signOut }}>

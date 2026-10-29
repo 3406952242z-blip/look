@@ -117,6 +117,22 @@ export function LoadingScreen() {
         </div>
 
         {slow && (
+          <div className="max-w-[300px] text-center text-[11px] leading-relaxed text-foreground/40">
+            {(() => {
+              const w = window as unknown as Record<string, unknown>;
+              const boot = w.__authBoot as Record<string, unknown> | undefined;
+              const errs = (w.__errors as string[] | undefined) ?? [];
+              return (
+                <>
+                  auth {boot ? `loading=${String(boot.loading)} user=${String(boot.hasUser)} stored=${String(boot.stored)}` : "provider 未上报"}
+                  {errs.length > 0 && <div className="mt-1 break-words text-red-500/80">err: {errs[0].slice(0, 120)}</div>}
+                </>
+              );
+            })()}
+          </div>
+        )}
+
+        {slow && (
           <div className="mt-2 flex flex-col items-center gap-2 text-center">
             <p className="max-w-[280px] text-xs leading-relaxed text-foreground/50">
               加载超过 5 秒
