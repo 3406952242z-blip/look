@@ -7,6 +7,7 @@ import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 
 import { Providers } from "../components/providers";
+import { BuildWatcher } from "../components/build-watcher";
 
 import "./globals.css";
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
+        <BuildWatcher />
         <LocaleProvider>
           <Providers>{children}</Providers>
         </LocaleProvider>
