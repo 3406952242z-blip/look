@@ -38,7 +38,11 @@ export function LoginForm({ initialErrorMessage = null }: LoginFormProps) {
   async function bootstrapWorkspace(accessToken: string) {
     try {
       await fetchViewer(accessToken);
-      router.replace("/home");
+      // A client-side replace can race the auth provider: the workspace layout
+      // runs while the context still reports user=null and bounces straight back
+      // to /login, leaving a silent, error-free login loop. The session is
+      // already persisted by supabase-js, so a full navigation boots with it.
+      window.location.assign("/home");
     } catch {
       setError("Could not load your workspace. Please try again.");
     }
