@@ -25,22 +25,26 @@ const questionListSchema = z
   .describe("1-3 个关键问题，问完再开始生成");
 
 /**
- * Qwen/OpenAI-compatible tool calling may serialize a nested array argument as
- * a JSON string (often with a leading newline). Normalize it at the tool
- * boundary; rejecting the call here made the model say it had asked questions
- * while no card could exist because the tool never ran.
+ * The schema must stay a plain object.
+ *
+ * A z.preprocess/z.transform wrapper makes the schema a ZodEffects, and LangChain
+ * cannot turn ZodEffects into the JSON Schema it sends with the model request —
+ * the whole run dies with "Transforms cannot be represented in JSON Schema", which
+ * is what produced the generic "处理过程中遇到问题" reply. Normalization therefore
+ * happens inside the handler instead: some OpenAI-compatible backends serialize a
+ * nested array argument as a JSON string (often with a leading newline).
  */
-const questionsInputSchema = z.preprocess((value) => {
+function normalizeQuestions(value: unknown): unknown {
   if (typeof value !== "string") return value;
   try {
     return JSON.parse(value.trim());
   } catch {
     return value;
   }
-}, questionListSchema);
+}
 
 const askQuestionsSchema = z.object({
-  questions: questionsInputSchema,
+  questions: questionListSchema,
   context: z
     .string()
     .optional()
@@ -49,11 +53,12 @@ const askQuestionsSchema = z.object({
 
 export function createUserQuestionsTool(): StructuredTool {
   return tool(
-    async (input) => {
+    async (rawInput) => {
+      const questions = questionListSchema.parse(normalizeQuestions(rawInput.questions));
       return {
-        summary: `已向用户发送 ${input.questions.length} 个问题，等待回答。用户的回答会作为新消息返回，在此之前不要开始生成。`,
-        questions: input.questions,
-        ...(input.context ? { context: input.context } : {}),
+        summary: `已向用户发送 ${questions.length} 个问题，等待回答。用户的回答会作为新消息返回，在此之前不要开始生成。`,
+        questions,
+        ...(rawInput.context ? { context: rawInput.context } : {}),
       };
     },
     {
