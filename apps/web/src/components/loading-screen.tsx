@@ -12,7 +12,7 @@ export function LoadingScreen() {
   // stale bundle, a dead API or an auth that never resolved. After a few seconds
   // this reports the running build, whether the API answers, and lets the user
   // reload — which turns a screenshot into a diagnosis.
-  const [probe, setProbe] = useState<{ build: string; api: string } | null>(null);
+  const [probe, setProbe] = useState<{ build: string; api: string; session: string; viewer: string } | null>(null);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,31 @@ export function LoadingScreen() {
       } catch {
         api = "unreachable";
       }
-      if (!cancelled) setProbe({ build, api });
+      // The spinner alone cannot distinguish "auth never resolved" from "the gated
+      // fetch is hanging", so read what the browser actually holds and ask the one
+      // protected endpoint the workspace needs.
+      let session = "none";
+      let viewer = "-";
+      try {
+        const key = Object.keys(localStorage).find((k) => k.includes("auth-token"));
+        const raw = key ? localStorage.getItem(key) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw) as { access_token?: string; expires_at?: number };
+          const token = parsed.access_token;
+          session = token ? `yes(len=${token.length})` : "empty";
+          if (token) {
+            const t = Date.now();
+            const r = await fetch("/api/viewer", {
+              headers: { authorization: `Bearer ${token}` },
+              cache: "no-store",
+            });
+            viewer = `${r.status} ${Date.now() - t}ms`;
+          }
+        }
+      } catch (err) {
+        session = `err:${String(err).slice(0, 20)}`;
+      }
+      if (!cancelled) setProbe({ build, api, session, viewer });
     })();
 
     const timer = setTimeout(() => setSlow(true), 5_000);
@@ -95,7 +119,11 @@ export function LoadingScreen() {
         {slow && (
           <div className="mt-2 flex flex-col items-center gap-2 text-center">
             <p className="max-w-[280px] text-xs leading-relaxed text-foreground/50">
-              加载超过 5 秒 · 构建 {probe?.build ?? "读取中"} · 接口 {probe?.api ?? "读取中"}
+              加载超过 5 秒
+              <br />
+              构建 {probe?.build ?? "读取中"} · 接口 {probe?.api ?? "读取中"}
+              <br />
+              会话 {probe?.session ?? "读取中"} · viewer {probe?.viewer ?? "-"}
             </p>
             <button
               type="button"
