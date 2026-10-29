@@ -95,6 +95,7 @@ import { registerProjectRoutes } from "./http/projects.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
 import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
+import { registerCommunityRoutes } from "./http/community.js";
 import { registerCommissionRoutes } from "./http/commissions.js";
 import { registerMemoryRoutes } from "./http/memories.js";
 import { registerShareRoutes } from "./http/share.js";
@@ -380,6 +381,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void registerMemoryRoutes(app, {
     auth,
     memories: createMemoryService({ createUserClient }),
+  });
+  void registerCommunityRoutes(app, {
+    auth,
+    createUserClient,
+    getAdminClient,
+    projectService,
   });
   void registerCommissionRoutes(app, {
     auth,

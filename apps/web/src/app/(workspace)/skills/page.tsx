@@ -32,6 +32,7 @@ import {
   uninstallSkill,
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
+import { startSkill } from "@/lib/community-api";
 
 // ---------------------------------------------------------------------------
 // Tab types
@@ -322,9 +323,16 @@ export default function SkillsPage() {
     [getToken, loadSkills],
   );
 
-  // ---------------------------------------------------------------------------
-  // Tab-related callbacks for child panels
-  // ---------------------------------------------------------------------------
+  const handleStart = useCallback(
+    async (skillId: string, action: "canvas" | "brief") => {
+      const token = getToken();
+      if (!token) return;
+      const result = await startSkill(token, skillId, action, {});
+      if (result.canvasUrl) window.location.href = result.canvasUrl;
+      else window.alert(result.brief.prompt);
+    },
+    [getToken],
+  );
 
   /** After marketplace install or URL import, reload the installed skills list */
   const handleExternalInstall = useCallback(async () => {
@@ -560,6 +568,7 @@ export default function SkillsPage() {
         onInstall={handleInstall}
         onUninstall={handleUninstall}
         onDelete={handleDelete}
+        onStart={handleStart}
       />
     </div>
   );

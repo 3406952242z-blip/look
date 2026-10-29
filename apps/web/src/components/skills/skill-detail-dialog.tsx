@@ -80,6 +80,7 @@ interface SkillDetailDialogProps {
   onInstall: (skillId: string) => Promise<void>;
   onUninstall: (skillId: string) => Promise<void>;
   onDelete?: (skillId: string) => Promise<void>;
+  onStart?: (skillId: string, action: "canvas" | "brief") => Promise<void>;
 }
 
 export function SkillDetailDialog({
@@ -89,6 +90,7 @@ export function SkillDetailDialog({
   onInstall,
   onUninstall,
   onDelete,
+  onStart,
 }: SkillDetailDialogProps) {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -175,6 +177,15 @@ export function SkillDetailDialog({
           </div>
         </div>
 
+        {/* Task skill metadata */}
+        {skill.metadata && (Array.isArray(skill.metadata.inputs) || Array.isArray(skill.metadata.outputs) || Array.isArray(skill.metadata.examples)) && (
+          <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+            {Array.isArray(skill.metadata.inputs) && <div><p className="font-semibold text-foreground">Inputs</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.inputs.map((item, index) => <li key={index}>• {typeof item === "string" ? item : (item as { label?: string; hint?: string }).label ?? "输入"}</li>)}</ul></div>}
+            {Array.isArray(skill.metadata.outputs) && <div><p className="font-semibold text-foreground">Outputs</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.outputs.map((item, index) => <li key={index}>• {String(item)}</li>)}</ul></div>}
+            {Array.isArray(skill.metadata.examples) && <div><p className="font-semibold text-foreground">Examples</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.examples.map((item, index) => <li key={index}>• {String(item)}</li>)}</ul></div>}
+          </div>
+        )}
+
         {/* SKILL.md content */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium text-muted-foreground">
@@ -195,6 +206,17 @@ export function SkillDetailDialog({
               {skill.files.map((file: SkillFileEntry) => (
                 <FileTreeItem key={file.id} file={file} />
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Footer actions */}
+        {onStart && (
+          <div className="rounded-lg border border-accent/30 bg-accent/10 p-3">
+            <p className="mb-2 text-xs font-medium text-foreground">任务技能：填入结构化输入后直接开始</p>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => handleAction(() => onStart(skill.id, "canvas"), "start-canvas")} disabled={actionLoading !== null}>一键进入画布</Button>
+              <Button variant="outline" size="sm" onClick={() => handleAction(() => onStart(skill.id, "brief"), "start-brief")} disabled={actionLoading !== null}>生成 Brief</Button>
             </div>
           </div>
         )}
