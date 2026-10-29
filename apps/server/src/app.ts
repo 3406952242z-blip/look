@@ -426,6 +426,21 @@ function evaluateCors(request: FastifyRequest, webOrigin: string): CorsResult {
     };
   }
 
+  // The app is served same-origin through a LAN gateway, so the browser's Origin is
+  // whatever address the user typed (http://172.29.25.148:8080) while the API only
+  // knows its configured one. Reads still worked — a same-origin GET carries no
+  // Origin header — and every POST failed with 403, which reads as "creating
+  // projects is broken" rather than as a CORS problem. Auth is a bearer token, so
+  // no ambient credentials ride along and a private-network origin is safe here.
+  if (isSameLanOrigin(origin, request)) {
+    return {
+      allowed: true,
+      allowOrigin: origin,
+      isBrowserRequest: true,
+      isPreflight,
+    };
+  }
+
   if (origin === "null" && isLoopbackHost(request.headers.host)) {
     return {
       allowed: true,
@@ -441,6 +456,34 @@ function evaluateCors(request: FastifyRequest, webOrigin: string): CorsResult {
     isBrowserRequest: true,
     isPreflight,
   };
+}
+
+function isSameLanOrigin(origin: string, request: FastifyRequest): boolean {
+  let hostname: string;
+  try {
+    hostname = new URL(origin).hostname;
+  } catch {
+    return false;
+  }
+
+  // Behind the gateway the original Host survives as x-forwarded-host; matching it
+  // keeps the check tied to the address the browser actually used.
+  const forwarded = request.headers["x-forwarded-host"];
+  const forwardedHost = typeof forwarded === "string" ? forwarded.split(":")[0] : undefined;
+  if (forwardedHost && forwardedHost === hostname) {
+    return true;
+  }
+
+  return isPrivateHostname(hostname);
+}
+
+function isPrivateHostname(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host === "::1") return true;
+  if (/^127\./u.test(host)) return true;
+  if (/^10\./u.test(host)) return true;
+  if (/^192\.168\./u.test(host)) return true;
+  return /^172\.(1[6-9]|2\d|3[01])\./u.test(host);
 }
 
 function resolveAllowedHeaders(requestHeaders: string | undefined) {

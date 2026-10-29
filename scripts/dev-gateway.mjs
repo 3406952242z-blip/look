@@ -19,7 +19,14 @@ const WEB = { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 3000) };
 const API = { host: "127.0.0.1", port: Number(process.env.API_PORT ?? 3002) };
 
 function forward(req, res, target) {
-  const headers = { ...req.headers, host: `${target.host}:${target.port}` };
+  // Keep the address the browser used: the API needs it to recognise a same-origin
+  // request coming through the gateway (otherwise every POST looks cross-origin).
+  const headers = {
+    ...req.headers,
+    host: `${target.host}:${target.port}`,
+    "x-forwarded-host": req.headers.host ?? "",
+    "x-forwarded-proto": "http",
+  };
   const proxy = http.request(
     {
       host: target.host,
