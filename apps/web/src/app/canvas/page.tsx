@@ -13,6 +13,7 @@ import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
 import type { CanvasImageItem } from "../../components/canvas-image-picker";
 
 
+import type { ReviewFix } from "../../lib/canvas-review";
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
@@ -167,6 +168,38 @@ function CanvasPageContent() {
     } catch {
       // Excalidraw's API is not defensive; a failed scroll must not break the panel.
     }
+  }, []);
+
+  // Reviewer fixes are deterministic: apply straight to the scene, no model, and
+  // Excalidraw's own undo history covers them.
+  const applyReviewFix = useCallback((fix: ReviewFix) => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    const targets = new Set(fix.elementIds);
+    const current = api.getSceneElements?.() ?? [];
+    const next = current
+      .filter((element: { id: string }) => !(fix.kind === "delete" && targets.has(element.id)))
+      .map((element: { id: string; x: number; y: number; width?: number; height?: number }) => {
+        if (!targets.has(element.id)) return element;
+        if (fix.kind === "fontSize") return { ...element, fontSize: fix.value };
+        if (fix.kind === "textColor") return { ...element, strokeColor: fix.color };
+        if (fix.kind === "alignLeft") return { ...element, x: fix.value };
+        if (fix.kind === "nudgeInside") {
+          const width = element.width ?? 0;
+          const height = element.height ?? 0;
+          const minX = fix.board.left + fix.margin;
+          const maxX = Math.max(minX, fix.board.right - fix.margin - width);
+          const minY = fix.board.top + fix.margin;
+          const maxY = Math.max(minY, fix.board.bottom - fix.margin - height);
+          return {
+            ...element,
+            x: Math.min(Math.max(element.x, minX), maxX),
+            y: Math.min(Math.max(element.y, minY), maxY),
+          };
+        }
+        return element;
+      });
+    api.updateScene?.({ elements: next });
   }, []);
 
   const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
@@ -482,6 +515,7 @@ function CanvasPageContent() {
           getElements={getReviewElements}
           getBackground={getReviewBackground}
           onFocusElements={focusReviewElements}
+          onApplyFix={applyReviewFix}
         />
         <CanvasEditor
           canvasId={canvasData.id}

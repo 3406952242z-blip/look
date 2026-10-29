@@ -13,12 +13,30 @@
 
 export type ReviewSeverity = "error" | "warn" | "info";
 
+/**
+ * A fix is data, not prose: the panel can apply it without asking a model, and it is
+ * reversible because it only touches the elements it names.
+ */
+export type ReviewFix =
+  | { kind: "fontSize"; elementIds: string[]; value: number }
+  | { kind: "textColor"; elementIds: string[]; color: string }
+  | { kind: "alignLeft"; elementIds: string[]; value: number }
+  | {
+      kind: "nudgeInside";
+      elementIds: string[];
+      margin: number;
+      board: { left: number; top: number; right: number; bottom: number };
+    }
+  | { kind: "delete"; elementIds: string[] };
+
 export type ReviewIssue = {
   id: string;
   severity: ReviewSeverity;
   title: string;
   detail: string;
   elementIds: string[];
+  /** Present when the issue has a deterministic fix. */
+  fix?: ReviewFix;
 };
 
 export type ReviewElement = {
@@ -158,6 +176,7 @@ export function reviewCanvas(
         title: `字号 ${Math.round(size)}px 过小`,
         detail: `「${(element.text ?? "").slice(0, 16) || "文字"}」小于 ${MIN_TEXT_PX}px，手机上几乎不可读。`,
         elementIds: [element.id],
+        fix: { kind: "fontSize", elementIds: [element.id], value: MIN_TEXT_PX + 2 },
       });
     }
   }
@@ -172,6 +191,15 @@ export function reviewCanvas(
         title: `文字对比度 ${ratio.toFixed(1)}:1 偏低`,
         detail: `「${(element.text ?? "").slice(0, 16) || "文字"}」与画布底色过于接近，建议加深文字或改底色。`,
         elementIds: [element.id],
+        fix: {
+          kind: "textColor",
+          elementIds: [element.id],
+          color:
+            (contrastRatio("#1e1e1e", canvasBackground) ?? 0) >=
+            (contrastRatio("#ffffff", canvasBackground) ?? 0)
+              ? "#1e1e1e"
+              : "#ffffff",
+        },
       });
     }
   }
@@ -240,6 +268,12 @@ export function reviewCanvas(
         title: `${crowded.length} 个元素压到画板边缘`,
         detail: `画板内建议留 ${SAFE_MARGIN_PX}px 安全区，否则印刷裁切会切到内容。`,
         elementIds: crowded.slice(0, 12).map((element) => element.id),
+        fix: {
+          kind: "nudgeInside",
+          elementIds: crowded.slice(0, 12).map((element) => element.id),
+          margin: SAFE_MARGIN_PX,
+          board,
+        },
       });
     }
   }
@@ -253,6 +287,7 @@ export function reviewCanvas(
       title: `${emptyText.length} 个空文本框`,
       detail: "空文本框不会显示任何内容，确认是占位还是残留。",
       elementIds: emptyText.map((element) => element.id),
+      fix: { kind: "delete", elementIds: emptyText.map((element) => element.id) },
     });
   }
 

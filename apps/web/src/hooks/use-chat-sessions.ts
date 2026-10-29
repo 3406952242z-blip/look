@@ -151,15 +151,20 @@ export function useChatSessions({
     [],
   );
 
-  // ── Load sessions on mount ──
+  // ── Load sessions once the token exists ──
+  //
+  // This used to depend on canvasId alone. On a cold load the token arrives a tick
+  // later, fetchSessions(undefined, …) never issued a request, the catch swallowed it
+  // and sessionsLoading stayed true — so the composer's send button was disabled
+  // forever. Depending on the token turns "never loads" into "loads when ready".
   useEffect(() => {
+    if (!accessToken || !canvasId) return;
     let cancelled = false;
 
     async function init() {
-      const token = accessTokenRef.current;
       setSessionsLoading(true);
       try {
-        const res = await fetchSessions(token, canvasId);
+        const res = await fetchSessions(accessToken, canvasId);
         if (cancelled) return;
 
         if (res.sessions.length > 0) {
@@ -170,13 +175,13 @@ export function useChatSessions({
             : res.sessions[0]!;
           setActiveSessionId(target.id);
           onSessionChangeRef.current?.(target.id);
-          const msgRes = await fetchMessages(token, target.id);
+          const msgRes = await fetchMessages(accessToken, target.id);
           if (cancelled) return;
           const mapped = mapServerMessages(msgRes.messages);
           msgCacheRef.current.set(target.id, mapped);
           setMessages(mapped);
         } else {
-          const created = await createSession(token, canvasId);
+          const created = await createSession(accessToken, canvasId);
           if (cancelled) return;
           setSessions([created.session]);
           setActiveSessionId(created.session.id);
@@ -184,7 +189,7 @@ export function useChatSessions({
           setMessages([]);
         }
       } catch {
-        // Session loading failed — remain in empty state
+        // Session loading failed — remain in empty state, but stop the spinner.
       } finally {
         if (!cancelled) setSessionsLoading(false);
       }
@@ -194,11 +199,8 @@ export function useChatSessions({
     return () => {
       cancelled = true;
     };
-    // Intentionally depends only on canvasId — accessTokenRef, onSessionChangeRef,
-    // initialSessionId, and msgCacheRef are stable refs that never trigger re-runs.
-    // This effect is a one-time init per canvas, not a token-refresh handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canvasId]);
+  }, [canvasId, accessToken]);
 
   // ── Session switch ──
   const handleSelectSession = useCallback(

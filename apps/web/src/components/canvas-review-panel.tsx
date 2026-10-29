@@ -6,6 +6,7 @@ import {
   reviewCanvas,
   summarizeReview,
   type ReviewElement,
+  type ReviewFix,
   type ReviewIssue,
   type ReviewSeverity,
 } from "../lib/canvas-review";
@@ -18,6 +19,7 @@ type CanvasReviewPanelProps = {
   getBackground: () => string;
   /** Select and scroll to the elements behind an issue. */
   onFocusElements: (ids: string[]) => void;
+  onApplyFix: (fix: ReviewFix) => void;
 };
 
 const SEVERITY_STYLE: Record<ReviewSeverity, { dot: string; label: string }> = {
@@ -32,6 +34,7 @@ export function CanvasReviewPanel({
   getElements,
   getBackground,
   onFocusElements,
+  onApplyFix,
 }: CanvasReviewPanelProps) {
   const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [runCount, setRunCount] = useState(0);
@@ -86,7 +89,7 @@ export function CanvasReviewPanel({
             {issues.map((issue) => {
               const style = SEVERITY_STYLE[issue.severity];
               return (
-                <li key={issue.id}>
+                <li key={issue.id} className="relative">
                   <button
                     type="button"
                     onClick={() => onFocusElements(issue.elementIds)}
@@ -102,6 +105,15 @@ export function CanvasReviewPanel({
                       {issue.detail}
                     </span>
                   </button>
+                  {issue.fix && (
+                    <button
+                      type="button"
+                      onClick={() => onApplyFix(issue.fix!)}
+                      className="absolute right-2 top-2 rounded-md border border-border bg-card px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted"
+                    >
+                      修复
+                    </button>
+                  )}
                 </li>
               );
             })}
