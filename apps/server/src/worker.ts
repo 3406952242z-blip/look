@@ -17,6 +17,7 @@ import { createJobService } from "./features/jobs/job-service.js";
 import { createCreditService, type CreditService } from "./features/credits/credit-service.js";
 import { createUnlimitedCreditService } from "./features/credits/self-use.js";
 import { getExecutor, type ExecutorContext } from "./features/jobs/job-executor.js";
+import { runDueCommissions } from "./features/commissions/commission-scheduler.js";
 import { createAdminSupabaseClient } from "./supabase/admin.js";
 import { createUserSupabaseClientFactory } from "./supabase/user.js";
 
@@ -90,6 +91,16 @@ async function main() {
   const pollTimeoutSeconds = Math.max(1, Math.floor((env.workerPollIntervalMs ?? 5000) / 1000));
   const workerId = env.workerId ?? randomUUID().slice(0, 8);
   const tag = `[worker:${workerId}]`;
+
+  // Recurring commissions ride the worker: one timer, no extra process. Whatever is
+  // due goes out every two minutes; nothing due means one cheap read.
+  const COMMISSION_TICK_MS = 2 * 60 * 1000;
+  const commissionTimer = setInterval(() => {
+    runDueCommissions(getAdminClient, (message) => console.log(`${tag} ${message}`)).catch(
+      (error) => console.log(`${tag} commission tick crashed: ${String(error)}`),
+    );
+  }, COMMISSION_TICK_MS);
+  commissionTimer.unref?.();
 
   let running = true;
   let shuttingDown = false;
