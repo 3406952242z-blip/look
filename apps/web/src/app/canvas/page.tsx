@@ -13,6 +13,7 @@ import { CanvasFilesPanel } from "../../components/canvas-files-panel";
 import type { CanvasImageItem } from "../../components/canvas-image-picker";
 import { CanvasLayersPanel } from "../../components/canvas-layers-panel";
 import { CanvasLogoMenu } from "../../components/canvas-logo-menu";
+import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 import { ChatSidebar } from "../../components/chat-sidebar";
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 import { EditableProjectName } from "../../components/editable-project-name";
@@ -72,6 +73,7 @@ function CanvasPageContent() {
 
   const excalidrawApiRef = useRef<any>(null);
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const signOutRef = useRef(signOut);
   signOutRef.current = signOut;
@@ -106,6 +108,35 @@ function CanvasPageContent() {
   const handleApiReady = useCallback((api: any) => {
     excalidrawApiRef.current = api;
     setExcalidrawApi(api);
+  }, []);
+
+  // Stable by design: the review panel calls these inside an effect, so new
+  // identities on every render would re-run the scan forever. They read the
+  // Excalidraw API through a ref instead of through state.
+  const getReviewElements = useCallback(() => {
+    const api = excalidrawApiRef.current;
+    return api?.getSceneElements?.() ?? [];
+  }, []);
+
+  const getReviewBackground = useCallback(() => {
+    const api = excalidrawApiRef.current;
+    return api?.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
+  }, []);
+
+  const focusReviewElements = useCallback((ids: string[]) => {
+    const api = excalidrawApiRef.current;
+    if (!api || ids.length === 0) return;
+    try {
+      const selectedElementIds = Object.fromEntries(ids.map((id) => [id, true]));
+      api.updateScene?.({ appState: { selectedElementIds } });
+      const elements = api.getSceneElements?.() ?? [];
+      const chosen = elements.filter((element: { id: string }) => ids.includes(element.id));
+      if (chosen.length > 0) {
+        api.scrollToContent?.(chosen, { fitToViewport: true, animate: true });
+      }
+    } catch {
+      // Excalidraw's API is not defensive; a failed scroll must not break the panel.
+    }
   }, []);
 
   const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
@@ -393,6 +424,19 @@ function CanvasPageContent() {
             accessToken={accessToken}
             projectId={canvasData.projectId}
           />
+          <button
+            type="button"
+            onClick={() => setReviewOpen((v) => !v)}
+            aria-pressed={reviewOpen}
+            title="检查字号、对比度、出血与遮挡"
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              reviewOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            巡检
+          </button>
         </div>
       </div>
       {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
@@ -402,6 +446,13 @@ function CanvasPageContent() {
           <ThemeToggle />
           <CreditHeaderButton />
         </div>
+        <CanvasReviewPanel
+          open={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          getElements={getReviewElements}
+          getBackground={getReviewBackground}
+          onFocusElements={focusReviewElements}
+        />
         <CanvasEditor
           canvasId={canvasData.id}
           projectId={canvasData.projectId}
