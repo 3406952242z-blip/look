@@ -20,6 +20,34 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * The session supabase-js persisted, read without taking its refresh lock.
+ *
+ * getSession() acquires the cross-tab lock "lock:sb-<ref>-auth-token". A tab that
+ * froze mid-refresh keeps holding it, and every other tab's getSession() then
+ * waits forever — the stored token stays valid meanwhile (the API keeps answering
+ * 200), so the app looks stuck on its loading screen with a perfectly good
+ * session in hand. Reading storage directly has no lock and no network.
+ * Large sessions are stored in chunks: "sb-…-auth-token.0", ".1", …
+ */
+function readStoredSession(): Session | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const keys = Object.keys(window.localStorage);
+    const base = keys.find((k) => /^sb-.*-auth-token$/.test(k));
+    let raw: string | null = base ? window.localStorage.getItem(base) : null;
+    if (!raw) {
+      const chunks = keys.filter((k) => /^sb-.*-auth-token\.\d+$/.test(k)).sort();
+      if (chunks.length === 0) return null;
+      raw = chunks.map((k) => window.localStorage.getItem(k) ?? "").join("");
+    }
+    const parsed = JSON.parse(raw) as Session;
+    return parsed?.access_token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -28,41 +56,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
 
-    // getSession() can hang instead of rejecting: it takes the refresh lock and,
-    // if another tab holds it or the refresh request never settles, the promise
-    // simply never resolves. Nothing used to clear `loading` in that case, so
-    // every route gated on authLoading sat on the loading screen forever. It also
-    // had no catch, so a rejection bricked the app the same way.
+    // Nothing gated on auth may depend on a promise that can hang: the fallback
+    // below exists so a stalled refresh degrades to "logged out", never to a
+    // permanent spinner.
     let settled = false;
-    const finish = (next: Session | null) => {
-      if (settled) return;
-      settled = true;
+    const apply = (next: Session | null) => {
       setSession(next);
       setUser(next?.user ?? null);
       setLoading(false);
     };
 
+    // Optimistic first paint from storage, then let the client correct us.
+    const stored = readStoredSession();
+    if (stored) {
+      settled = true;
+      apply(stored);
+    }
+
     const authTimeout = setTimeout(() => {
       if (settled) return;
-      finish(null);
+      settled = true;
+      apply(null);
     }, 10_000);
 
     supabase.auth
       .getSession()
       .then(({ data }) => {
         clearTimeout(authTimeout);
-        finish(data.session);
+        settled = true;
+        // A refreshed session carries a new access token and must replace it.
+        if (data.session) apply(data.session);
       })
       .catch(() => {
         clearTimeout(authTimeout);
-        finish(null);
+        if (settled) return;
+        settled = true;
+        apply(null);
       });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
       clearTimeout(authTimeout);
-      finish(newSession);
+      settled = true;
+      apply(newSession);
     });
 
     return () => {
