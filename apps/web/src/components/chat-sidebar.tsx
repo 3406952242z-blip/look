@@ -30,8 +30,12 @@ import { fetchBrandKit } from "../lib/brand-kit-api";
 import { claimDailyCredits } from "../lib/credits-api";
 import {
   fetchImageModels,
+  createSkill,
+  distillSkillFromSession,
   fetchWorkspaceSkills,
+  installSkill,
   saveMessage,
+  type SkillDraft,
 } from "../lib/server-api";
 import type { CanvasSelectedElement } from "./canvas-editor";
 import {
@@ -49,6 +53,7 @@ import { CreditInsufficientDialog } from "./credits/credit-insufficient-dialog";
 import { useTierLimitToast } from "./credits/tier-limit-toast";
 import { ErrorBoundary } from "./error-boundary";
 import { SessionSelector } from "./session-selector";
+import { CreateSkillDialog } from "./skills/create-skill-dialog";
 import { useToast } from "./toast";
 
 type ChatSidebarProps = {
@@ -125,6 +130,9 @@ export function ChatSidebar({
   // The empty-state grid disappears after the first message; the composer keeps a
   // skill entry so a workflow can be attached mid-conversation too.
   const [skillMenuOpen, setSkillMenuOpen] = useState(false);
+  // Distilled skill: the draft comes from the server, the user confirms it here.
+  const [distillBusy, setDistillBusy] = useState(false);
+  const [distillDraft, setDistillDraft] = useState<SkillDraft | null>(null);
   const [brandKitMentionItems, setBrandKitMentionItems] = useState<
     BrandKitMentionItem[]
   >([]);
@@ -307,37 +315,32 @@ export function ChatSidebar({
   }, []);
 
   // Fetch enabled workspace skills for @ mention
-  useEffect(() => {
+  const reloadWorkspaceSkills = useCallback(async () => {
     if (!accessToken) return;
-    let cancelled = false;
-
-    fetchWorkspaceSkills(accessToken)
-      .then((data) => {
-        if (cancelled) return;
-        const allSkills = data.skills ?? [];
-        const enabledSkills = allSkills.filter((s) => s.enabled);
-        console.log(
-          `[chat-sidebar] Workspace skills loaded: ${allSkills.length} total, ${enabledSkills.length} enabled`,
-        );
-        setSkillMentionItems(
-          enabledSkills.map((s) => ({
+    try {
+      const data = await fetchWorkspaceSkills(accessToken);
+      const allSkills = data.skills ?? [];
+      setSkillMentionItems(
+        allSkills
+          .filter((s) => s.enabled)
+          .map((s) => ({
             kind: "skill" as const,
             id: s.id,
             label: s.name,
             slug: s.slug,
             description: s.description,
           })),
-        );
-      })
-      .catch((err) => {
-        console.error("[chat-sidebar] Failed to load workspace skills:", err);
-        if (!cancelled) setSkillMentionItems([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+      );
+    } catch (err) {
+      console.error("[chat-sidebar] Failed to load workspace skills:", err);
+      setSkillMentionItems([]);
+    }
   }, [accessToken]);
+
+  useEffect(() => {
+    void reloadWorkspaceSkills();
+  }, [reloadWorkspaceSkills]);
+
 
   // ── Fetch brand kit items for @mention picker ──
   useEffect(() => {
@@ -772,6 +775,40 @@ export function ChatSidebar({
     [handleMentionSelect],
   );
 
+  const handleDistillSkill = useCallback(async () => {
+    const sessionId = activeSessionIdRef.current;
+    if (!sessionId) {
+      showToast("先在画布里对话两轮，再存为技能");
+      return;
+    }
+    setDistillBusy(true);
+    try {
+      const { draft } = await distillSkillFromSession(accessTokenRef.current, sessionId);
+      setSkillMenuOpen(false);
+      setDistillDraft(draft);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "沉淀失败，稍后再试");
+    } finally {
+      setDistillBusy(false);
+    }
+  }, [showToast]);
+
+  const handleSaveDistilledSkill = useCallback(
+    async (data: {
+      name: string;
+      description: string;
+      category: "design" | "generation" | "code" | "data" | "writing" | "custom";
+      skillContent: string;
+    }) => {
+      const created = await createSkill(accessTokenRef.current, data);
+      await installSkill(accessTokenRef.current, created.skill.id);
+      await reloadWorkspaceSkills();
+      setDistillDraft(null);
+      showToast("技能已保存并装入工作区");
+    },
+    [reloadWorkspaceSkills, showToast],
+  );
+
   const handleRemoveMention = useCallback((mention: MessageMention) => {
     setMessageMentions((prev) =>
       prev.filter(
@@ -1147,6 +1184,14 @@ export function ChatSidebar({
                 );
               })}
             </div>
+            <button
+              type="button"
+              onClick={handleDistillSkill}
+              disabled={distillBusy}
+              className="mt-1.5 w-full rounded-lg border border-dashed border-border px-2 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-60"
+            >
+              {distillBusy ? "正在沉淀这段对话…" : "把这段对话存为技能"}
+            </button>
           </div>
         )}
 
@@ -1172,6 +1217,15 @@ export function ChatSidebar({
           {...(selectedCanvasElements ? { selectedCanvasElements } : {})}
         />
       </div>
+
+      <CreateSkillDialog
+        open={distillDraft !== null}
+        onOpenChange={(next) => {
+          if (!next) setDistillDraft(null);
+        }}
+        initialValues={distillDraft}
+        onSubmit={handleSaveDistilledSkill}
+      />
     </>
   );
 

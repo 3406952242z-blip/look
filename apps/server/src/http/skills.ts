@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { FastifyInstance, FastifyReply } from "fastify";
 
 import {
@@ -76,7 +78,16 @@ export async function registerSkillRoutes(
         );
       }
 
-      const skills = (data ?? []).map(mapSkillRow);
+      // Validate per row: an older row with a malformed slug used to fail the whole
+      // list schema, so every skill disappeared from the UI because of one record.
+      const skills = [];
+      for (const row of data ?? []) {
+        try {
+          skills.push(mapSkillRow(row));
+        } catch (error) {
+          request.log.warn({ err: error, rowId: row?.id }, "skipping malformed skill row");
+        }
+      }
       return reply.code(200).send(skillListResponseSchema.parse({ skills }));
     } catch (error) {
       request.log.error({ err: error }, "skills list error");
@@ -181,8 +192,8 @@ export async function registerSkillRoutes(
       if (!user) return sendUnauthenticated(reply);
 
       const payload = skillCreateRequestSchema.parse(request.body);
-      const slug = generateSlug(payload.name);
       const client = options.createUserClient(user.accessToken);
+      const slug = await reserveSlug(client, payload.name);
 
       const { data, error } = await untypedFrom(client, "skills")
         .insert({
@@ -845,13 +856,35 @@ function mapSkillDetailRow(row: SkillRow) {
   };
 }
 
+/**
+ * A slug has to survive a name that is entirely non-Latin. "牛皮纸面包袋图" used to
+ * collapse to "" — which then violated the slug contract on read and took the whole
+ * skills list down with it, because one bad row fails the list schema.
+ */
 function generateSlug(name: string): string {
-  return name
+  const latin = name
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 100);
+    .slice(0, 80);
+  if (latin.length >= 2) return latin;
+  const digest = createHash("sha1").update(name.trim()).digest("hex").slice(0, 10);
+  return `skill-${digest}`;
+}
+
+/** Slugs are unique; two skills called "Logo 方案" must not collide. */
+async function reserveSlug(
+  client: UserSupabaseClient,
+  name: string,
+): Promise<string> {
+  const base = generateSlug(name);
+  const { data } = await untypedFrom(client, "skills")
+    .select("slug")
+    .eq("slug", base)
+    .maybeSingle();
+  if (!data) return base;
+  return `${base}-${Date.now().toString(36).slice(-4)}`;
 }
 
 function sendUnauthenticated(reply: FastifyReply) {

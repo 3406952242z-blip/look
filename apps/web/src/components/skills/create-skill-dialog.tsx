@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FileText, Plus, X } from "lucide-react";
 
 import type { SkillCategory } from "@loomic/shared";
@@ -81,12 +81,20 @@ interface CreateSkillDialogProps {
     skillContent: string;
     files?: Array<{ filePath: string; content: string }>;
   }) => Promise<void>;
+  /** Prefill from a distilled draft; the user still edits and confirms. */
+  initialValues?: {
+    name: string;
+    description: string;
+    category: SkillCategory;
+    skillContent: string;
+  } | null;
 }
 
 export function CreateSkillDialog({
   open,
   onOpenChange,
   onSubmit,
+  initialValues,
 }: CreateSkillDialogProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -94,6 +102,16 @@ export function CreateSkillDialog({
   const [skillContent, setSkillContent] = useState("");
   const [files, setFiles] = useState<Array<{ filePath: string; content: string }>>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  // Fill from a distilled draft each time the dialog opens; a stale draft from a
+  // previous session must not leak into a blank create.
+  useEffect(() => {
+    if (!open || !initialValues) return;
+    setName(initialValues.name);
+    setDescription(initialValues.description);
+    setCategory(initialValues.category);
+    setSkillContent(initialValues.skillContent);
+  }, [open, initialValues]);
 
   // -- File management helpers --
 

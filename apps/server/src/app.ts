@@ -95,6 +95,7 @@ import { registerProjectRoutes } from "./http/projects.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
 import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
+import { registerSkillDistillRoute } from "./http/skills-distill.js";
 import { registerSkillRoutes } from "./http/skills.js";
 import { registerStoryboardRoutes } from "./http/storyboard.js";
 import { registerSubjectsRoutes } from "./http/subjects.js";
@@ -362,6 +363,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     });
   }
   void registerSkillRoutes(app, { auth, createUserClient, viewerService });
+  void registerSkillDistillRoute(app, { auth, createUserClient });
   void registerMarketplaceRoutes(app, {
     auth,
     createUserClient,

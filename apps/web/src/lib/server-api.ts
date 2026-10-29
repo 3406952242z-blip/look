@@ -754,6 +754,31 @@ export async function createSkill(
   return (await response.json()) as SkillDetailResponse;
 }
 
+export type SkillDraft = {
+  name: string;
+  description: string;
+  category: "design" | "generation" | "code" | "data" | "writing" | "custom";
+  skillContent: string;
+};
+
+/**
+ * Ask the server to distil a conversation into a skill draft. Costs one model call
+ * (qwen3.8-flash by default) and returns the draft unsaved — the caller has to show
+ * it to the user first.
+ */
+export async function distillSkillFromSession(
+  accessToken: string,
+  sessionId: string,
+): Promise<{ draft: SkillDraft; model: string; turns: number }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/skills/from-session`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify({ sessionId }),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { draft: SkillDraft; model: string; turns: number };
+}
+
 export async function updateSkill(
   accessToken: string,
   id: string,
