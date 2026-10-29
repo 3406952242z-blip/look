@@ -1,24 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import type { ImageArtifact, VideoArtifact } from "@loomic/shared";
-import { BrandKitSelector } from "../../components/brand-kit-selector";
 import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
 import type { CanvasSelectedElement } from "../../components/canvas-editor";
 import { CanvasEditor } from "../../components/canvas-editor";
 import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
-import { CanvasFilesPanel } from "../../components/canvas-files-panel";
+
 import type { CanvasImageItem } from "../../components/canvas-image-picker";
-import { CanvasLayersPanel } from "../../components/canvas-layers-panel";
-import { CanvasLogoMenu } from "../../components/canvas-logo-menu";
+
+
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
-import { ChatSidebar } from "../../components/chat-sidebar";
+
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 import { EditableProjectName } from "../../components/editable-project-name";
 import { LoadingScreen } from "../../components/loading-screen";
-import { ProjectStyleButton } from "../../components/project-style-button";
+
 import { ThemeToggle } from "../../components/theme-toggle";
 import { useJobFallbackPolling } from "../../hooks/use-job-fallback-polling";
 import { useWebSocket } from "../../hooks/use-websocket";
@@ -28,6 +28,36 @@ import {
   insertVideoOnCanvas,
 } from "../../lib/canvas-elements";
 import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
+
+// The canvas route used to ship everything above the fold: chat sidebar, files and
+// layers panels, the logo menu, the style picker. None of them are needed to put a
+// drawing surface on screen, so they load after the canvas does.
+const ChatSidebar = dynamic(
+  () => import("../../components/chat-sidebar").then((m) => ({ default: m.ChatSidebar })),
+  { ssr: false },
+);
+const CanvasFilesPanel = dynamic(
+  () => import("../../components/canvas-files-panel").then((m) => ({ default: m.CanvasFilesPanel })),
+  { ssr: false },
+);
+const CanvasLayersPanel = dynamic(
+  () =>
+    import("../../components/canvas-layers-panel").then((m) => ({ default: m.CanvasLayersPanel })),
+  { ssr: false },
+);
+const CanvasLogoMenu = dynamic(
+  () => import("../../components/canvas-logo-menu").then((m) => ({ default: m.CanvasLogoMenu })),
+  { ssr: false },
+);
+const BrandKitSelector = dynamic(
+  () => import("../../components/brand-kit-selector").then((m) => ({ default: m.BrandKitSelector })),
+  { ssr: false },
+);
+const ProjectStyleButton = dynamic(
+  () =>
+    import("../../components/project-style-button").then((m) => ({ default: m.ProjectStyleButton })),
+  { ssr: false },
+);
 
 function CanvasPageContent() {
   const searchParams = useSearchParams();
