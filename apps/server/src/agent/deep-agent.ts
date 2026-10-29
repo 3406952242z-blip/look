@@ -18,6 +18,7 @@ import {
   type AgentBackendResult,
   createAgentBackend,
 } from "./backends/index.js";
+import { renderMemories, type Memory } from "../features/memory/memory-service.js";
 import { LOOMIC_SYSTEM_PROMPT } from "./prompts/loomic-main.js";
 import { createVideoSubAgent } from "./sub-agents.js";
 import type {
@@ -35,6 +36,9 @@ export type LoomicAgent = Pick<
 
 export type LoomicAgentFactory = (options: {
   backendResult?: AgentBackendResult;
+  /** Rows from agent_memories, already filtered by the caller. */
+  memories?: Memory[];
+  projectId?: string | null;
   brandKitId?: string | null;
   canvasId?: string;
   checkpointer?: BaseCheckpointSaver;
@@ -52,6 +56,9 @@ export type LoomicAgentFactory = (options: {
 
 export function createLoomicDeepAgent(options: {
   backendResult?: AgentBackendResult;
+  /** Rows from agent_memories, already filtered by the caller. */
+  memories?: Memory[];
+  projectId?: string | null;
   brandKitId?: string | null;
   canvasId?: string;
   checkpointer?: BaseCheckpointSaver;
@@ -87,8 +94,13 @@ export function createLoomicDeepAgent(options: {
 
   let systemPrompt = options.brandKitId
     ? LOOMIC_SYSTEM_PROMPT +
-      "\n\n当前项目已绑定品牌套件。在进行设计相关工作时，请先使用 get_brand_kit 工具查询品牌信息，确保设计符合品牌规范。"
+      "\n\n当前项目已绑定品牌套件：generate_image 会自动把品牌色、字体与 logo 带进生成，" +
+      "并在出图后做颜色校验。需要具体色值或字体名时再用 get_brand_kit。"
     : LOOMIC_SYSTEM_PROMPT;
+
+  // Memory sits above skills: it is about the person, not the task.
+  const memoryBlock = renderMemories(options.memories ?? [], options.projectId ?? null);
+  if (memoryBlock) systemPrompt += `\n\n${memoryBlock}`;
 
   // Inject enabled skills (both system and user-created) into the system prompt.
   // All skills are loaded from the database via loadWorkspaceSkills() in runtime.ts.

@@ -6,11 +6,14 @@ import { useAuth } from "../../lib/auth-context";
 import {
   createCommission,
   deleteCommission,
+  fetchCommissionRuns,
   fetchCommissions,
   runCommission,
+  testCommission,
   updateCommission,
   type Commission,
   type CommissionCadence,
+  type CommissionRun,
 } from "../../lib/commissions-api";
 
 /**
@@ -19,7 +22,12 @@ import {
  * says what happened last rather than only showing the pretty result.
  */
 
-const CADENCE_LABEL: Record<CommissionCadence, string> = { daily: "每天", weekly: "每周" };
+const CADENCE_LABEL: Record<CommissionCadence, string> = {
+  once: "单次",
+  daily: "每天",
+  weekly: "每周",
+  monthly: "每月",
+};
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -47,7 +55,25 @@ export function CommissionsPage() {
     prompt: "",
     cadence: "weekly" as CommissionCadence,
     aspectRatio: "1:1",
+    projectId: "" as string,
   });
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [runs, setRuns] = useState<Record<string, CommissionRun[]>>({});
+  const [tested, setTested] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const t = tokenRef.current;
+    if (!t) return;
+    void fetch(`${process.env.NEXT_PUBLIC_SERVER_BASE_URL ?? ""}/api/projects`, {
+      headers: { authorization: `Bearer ${t}` },
+    })
+      .then((r) => (r.ok ? r.json() : { projects: [] }))
+      .then((body: { projects?: { id: string; name: string }[] }) =>
+        setProjects(body.projects ?? []),
+      )
+      .catch(() => setProjects([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.access_token]);
 
   const load = useCallback(async () => {
     const token = tokenRef.current;
@@ -80,8 +106,9 @@ export function CommissionsPage() {
         prompt: form.prompt.trim(),
         cadence: form.cadence,
         aspectRatio: form.aspectRatio,
+        projectId: form.projectId || null,
       });
-      setForm({ name: "", prompt: "", cadence: "weekly", aspectRatio: "1:1" });
+      setForm({ name: "", prompt: "", cadence: "weekly", aspectRatio: "1:1", projectId: "" });
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "创建失败");
@@ -105,6 +132,37 @@ export function CommissionsPage() {
     },
     [load],
   );
+
+  const handleTest = useCallback(
+    async (id: string) => {
+      const token = tokenRef.current;
+      if (!token) return;
+      setBusyId(id);
+      setError(null);
+      try {
+        const result = await testCommission(token, id);
+        setTested((prev) => ({ ...prev, [id]: result.imageUrl }));
+        await loadRuns(id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "试运行失败");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const loadRuns = useCallback(async (id: string) => {
+    const token = tokenRef.current;
+    if (!token) return;
+    try {
+      const rows = await fetchCommissionRuns(token, id);
+      setRuns((prev) => ({ ...prev, [id]: rows }));
+    } catch {
+      // history is a nicety; the card still works without it
+    }
+  }, []);
 
   const handleToggle = useCallback(
     async (item: Commission) => {
@@ -185,8 +243,10 @@ export function CommissionsPage() {
                 }
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
+                <option value="once">单次</option>
                 <option value="daily">每天</option>
                 <option value="weekly">每周</option>
+                <option value="monthly">每月</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 md:col-span-2">
@@ -198,6 +258,21 @@ export function CommissionsPage() {
                 placeholder="极简品牌海报，大量留白，单一几何主视觉，深色背景金色线条"
                 className="resize-none rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] text-muted-foreground">结果存到项目（可选）</span>
+              <select
+                value={form.projectId}
+                onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
+                className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
+              >
+                <option value="">只留在委托记录里</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-[11px] text-muted-foreground">画幅</span>
@@ -281,7 +356,52 @@ export function CommissionsPage() {
                     上次失败：{item.lastError}
                   </p>
                 )}
+                {tested[item.id] && (
+                  <a
+                    href={tested[item.id]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] text-muted-foreground underline decoration-dotted"
+                  >
+                    试运行结果已出（未进历史）
+                  </a>
+                )}
+                {(runs[item.id]?.length ?? 0) > 0 && (
+                  <ul className="mt-1 flex flex-col gap-0.5">
+                    {(runs[item.id] ?? []).slice(0, 4).map((run) => (
+                      <li key={run.id} className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                        <span
+                          className={
+                            run.status === "ok"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : run.status === "test"
+                                ? "text-muted-foreground"
+                                : "text-red-600 dark:text-red-400"
+                          }
+                        >
+                          {run.status === "ok" ? "成功" : run.status === "test" ? "试跑" : "失败"}
+                        </span>
+                        <span>{new Date(run.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                        {run.durationMs != null && <span>{(run.durationMs / 1000).toFixed(0)}s</span>}
+                        {run.canvasId && <span>已进画布</span>}
+                        {run.imageUrl && (
+                          <a href={run.imageUrl} target="_blank" rel="noreferrer" className="underline decoration-dotted">
+                            看图
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="mt-auto flex items-center gap-1.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleTest(item.id)}
+                    disabled={busyId === item.id}
+                    className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
+                  >
+                    {busyId === item.id ? "运行中…" : "试运行"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleRun(item.id)}
@@ -289,6 +409,13 @@ export function CommissionsPage() {
                     className="rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background disabled:opacity-50"
                   >
                     {busyId === item.id ? "执行中…" : "立即执行"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadRuns(item.id)}
+                    className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    记录
                   </button>
                   <button
                     type="button"

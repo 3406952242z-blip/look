@@ -29,6 +29,7 @@ import {
   insertVideoElement,
 } from "../features/canvas/canvas-element-writer.js";
 import type { CreditService } from "../features/credits/credit-service.js";
+import { mapMemoryRow, type Memory } from "../features/memory/memory-service.js";
 import {
   type TierGuard,
   TierGuardError,
@@ -1204,6 +1205,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
 
           // Resolve brand kit ID from canvas → project in a single joined query
           let brandKitId: string | null = null;
+          let projectId: string | null = null;
           if (run.canvasId && run.accessToken && options.createUserClient) {
             try {
               const client = options.createUserClient(run.accessToken) as any;
@@ -1215,6 +1217,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                 .eq("id", run.canvasId)
                 .maybeSingle();
               brandKitId = canvas?.projects?.brand_kit_id ?? null;
+              projectId = canvas?.project_id ?? null;
               projectStyle = canvas?.projects?.style_prompt ?? null;
             } catch (err) {
               // Fallback: joined query may fail if FK isn't exposed via PostgREST
@@ -1226,6 +1229,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                   .select("project_id")
                   .eq("id", run.canvasId)
                   .maybeSingle();
+                projectId = c?.project_id ?? null;
                 if (c?.project_id) {
                   const { data: p } = await client
                     .from("projects")
@@ -1288,8 +1292,31 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
             });
           }
 
+          // Memory: enabled rows for this user. Cheap enough to read every run, and
+          // correctness beats caching here — a deleted memory must stop applying at once.
+          let memories: Memory[] = [];
+          if (run.accessToken && options.createUserClient) {
+            try {
+              const memClient = options.createUserClient(run.accessToken) as any;
+              const { data, error } = await memClient
+                .from("agent_memories")
+                .select("*")
+                .eq("enabled", true)
+                .order("updated_at", { ascending: false })
+                .limit(120);
+              if (!error && Array.isArray(data)) {
+                memories = data.map((row: Record<string, unknown>) => mapMemoryRow(row));
+              }
+              rlog.lap("memories_loaded", { count: memories.length });
+            } catch (err) {
+              console.warn("[runtime] Failed to load memories:", err);
+            }
+          }
+
           agent = resolvedAgentFactory({
             backendResult,
+            ...(memories.length > 0 ? { memories } : {}),
+            ...(projectId ? { projectId } : {}),
             ...(brandKitId ? { brandKitId } : {}),
             ...(run.canvasId ? { canvasId: run.canvasId } : {}),
             ...(persistence ? { checkpointer: persistence.checkpointer } : {}),

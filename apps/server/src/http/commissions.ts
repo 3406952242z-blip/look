@@ -8,7 +8,7 @@ import {
 } from "../features/commissions/commission-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
-const cadenceSchema = z.enum(["daily", "weekly"]);
+const cadenceSchema = z.enum(["once", "daily", "weekly", "monthly"]);
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -16,6 +16,7 @@ const createSchema = z.object({
   cadence: cadenceSchema,
   aspectRatio: z.string().trim().max(12).optional(),
   brandKitId: z.string().uuid().nullish(),
+  projectId: z.string().uuid().nullish(),
 });
 
 const updateSchema = z.object({
@@ -24,6 +25,7 @@ const updateSchema = z.object({
   cadence: cadenceSchema.optional(),
   aspectRatio: z.string().trim().max(12).optional(),
   enabled: z.boolean().optional(),
+  projectId: z.string().uuid().nullish(),
 });
 
 export async function registerCommissionRoutes(
@@ -72,6 +74,7 @@ export async function registerCommissionRoutes(
         cadence: parsed.data.cadence,
         aspectRatio: parsed.data.aspectRatio,
         brandKitId: parsed.data.brandKitId ?? null,
+        projectId: parsed.data.projectId ?? null,
       });
       return reply.code(201).send({ commission });
     } catch (error) {
@@ -91,6 +94,30 @@ export async function registerCommissionRoutes(
     }
     try {
       return reply.code(200).send({ commission: await options.commissions.update(user, id, parsed.data) });
+    } catch (error) {
+      return handle(error, reply);
+    }
+  });
+
+  // Dry run: generates and audits, changes no schedule state.
+  app.post("/api/commissions/:id/test", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      const result = await options.commissions.testRun(user, id);
+      return reply.code(200).send(result);
+    } catch (error) {
+      return handle(error, reply);
+    }
+  });
+
+  app.get("/api/commissions/:id/runs", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      return reply.code(200).send({ runs: await options.commissions.runs(user, id) });
     } catch (error) {
       return handle(error, reply);
     }

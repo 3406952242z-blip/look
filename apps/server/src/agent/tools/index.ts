@@ -5,6 +5,7 @@ import type { ConnectionManager } from "../../ws/connection-manager.js";
 import { createBrandKitTool } from "./brand-kit.js";
 import { createBrandKitCreateTool } from "./create-brand-kit.js";
 import { createVideoFramesTool } from "./video-frames.js";
+import { createSaveMemoryTool } from "./memory.js";
 import { createInspectCanvasTool } from "./inspect-canvas.js";
 import { createManipulateCanvasTool } from "./manipulate-canvas.js";
 import {
@@ -20,6 +21,7 @@ import {
 } from "./video-generate.js";
 import { createPersistSandboxFileTool } from "./persist-sandbox-file.js";
 import { createReadLocalFolderTool } from "./read-local-folder.js";
+import { createProposePlanTool } from "./propose-plan.js";
 import { createUserQuestionsTool } from "./ask-user-questions.js";
 
 export { createImageGenerateTool } from "./image-generate.js";
@@ -100,6 +102,10 @@ export function createMainAgentTools(
     createReadLocalFolderTool(backend, deps),
     // Lovart/MCoT-style clarifying questions before generation
     createUserQuestionsTool(),
+    // Cost gate: plan first, generate only after the user answers the card.
+    createProposePlanTool(),
+    // Durable facts about the person, editable in the 记忆 page
+    createSaveMemoryTool({ createUserClient: deps.createUserClient }),
     // execute 工具由 deepagents FilesystemMiddleware 自动注入，
     // 因为 CompositeBackend 的 default backend 是 LocalShellBackend。
     // 不需要在这里手动注册。

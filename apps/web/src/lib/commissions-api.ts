@@ -1,4 +1,4 @@
-export type CommissionCadence = "daily" | "weekly";
+export type CommissionCadence = "once" | "daily" | "weekly" | "monthly";
 
 export type Commission = {
   id: string;
@@ -8,6 +8,8 @@ export type Commission = {
   prompt: string;
   aspectRatio: string;
   cadence: CommissionCadence;
+  mode: "recurring" | "once";
+  projectId: string | null;
   brandKitId: string | null;
   enabled: boolean;
   nextRunAt: string;
@@ -54,6 +56,7 @@ export async function createCommission(
     prompt: string;
     cadence: CommissionCadence;
     aspectRatio?: string;
+    projectId?: string | null;
   },
 ): Promise<Commission> {
   const response = await fetch(`${base()}/api/commissions`, {
@@ -68,7 +71,9 @@ export async function createCommission(
 export async function updateCommission(
   accessToken: string,
   id: string,
-  patch: Partial<Pick<Commission, "name" | "prompt" | "cadence" | "aspectRatio" | "enabled">>,
+  patch: Partial<
+    Pick<Commission, "name" | "prompt" | "cadence" | "aspectRatio" | "enabled" | "projectId">
+  >,
 ): Promise<Commission> {
   const response = await fetch(`${base()}/api/commissions/${id}`, {
     method: "PATCH",
@@ -96,4 +101,40 @@ export async function runCommission(
     headers: authHeaders(accessToken),
   });
   return unwrap<{ imageUrl: string; commission: Commission }>(response);
+}
+export type CommissionRun = {
+  id: string;
+  status: "ok" | "failed" | "test";
+  imageUrl: string | null;
+  canvasId: string | null;
+  error: string | null;
+  durationMs: number | null;
+  createdAt: string;
+};
+
+export type RunResult = {
+  imageUrl: string;
+  commission?: Commission;
+  canvasId?: string;
+  elementId?: string;
+  durationMs: number;
+  placementWarning?: string;
+};
+
+export async function testCommission(accessToken: string, id: string): Promise<RunResult> {
+  const response = await fetch(`${base()}/api/commissions/${id}/test`, {
+    method: "POST",
+    headers: authHeaders(accessToken),
+  });
+  return unwrap<RunResult>(response);
+}
+
+export async function fetchCommissionRuns(
+  accessToken: string,
+  id: string,
+): Promise<CommissionRun[]> {
+  const body = await unwrap<{ runs: CommissionRun[] }>(
+    await fetch(`${base()}/api/commissions/${id}/runs`, { headers: authHeaders(accessToken) }),
+  );
+  return body.runs;
 }

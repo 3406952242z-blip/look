@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { insertImageElement } from "../canvas/canvas-element-writer.js";
+
 import { generateImage } from "../../generation/image-generation.js";
 import {
   getDefaultImageModelId,
@@ -17,7 +19,7 @@ import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.
  * to go find.
  */
 
-export type CommissionCadence = "daily" | "weekly";
+export type CommissionCadence = "once" | "daily" | "weekly" | "monthly";
 
 export type Commission = {
   id: string;
@@ -27,6 +29,9 @@ export type Commission = {
   prompt: string;
   aspectRatio: string;
   cadence: CommissionCadence;
+  /** 'once' means the row disables itself after a successful run. */
+  mode: "recurring" | "once";
+  projectId: string | null;
   brandKitId: string | null;
   enabled: boolean;
   nextRunAt: string;
@@ -46,6 +51,8 @@ export type CommissionRow = {
   prompt: string;
   aspect_ratio: string;
   cadence: CommissionCadence;
+  mode: "recurring" | "once";
+  project_id: string | null;
   brand_kit_id: string | null;
   enabled: boolean;
   next_run_at: string;
@@ -78,6 +85,8 @@ export function mapRow(row: CommissionRow): Commission {
     prompt: row.prompt,
     aspectRatio: row.aspect_ratio,
     cadence: row.cadence,
+    mode: row.mode ?? (row.cadence === "once" ? "once" : "recurring"),
+    projectId: row.project_id ?? null,
     brandKitId: row.brand_kit_id,
     enabled: row.enabled,
     nextRunAt: row.next_run_at,
@@ -92,7 +101,9 @@ export function mapRow(row: CommissionRow): Commission {
 
 export function nextRunFrom(cadence: CommissionCadence, from = new Date()): string {
   const next = new Date(from);
-  next.setUTCDate(next.getUTCDate() + (cadence === "daily" ? 1 : 7));
+  if (cadence === "daily") next.setUTCDate(next.getUTCDate() + 1);
+  else if (cadence === "monthly") next.setUTCMonth(next.getUTCMonth() + 1);
+  else next.setUTCDate(next.getUTCDate() + 7);
   return next.toISOString();
 }
 
@@ -117,12 +128,116 @@ async function brandKitPalette(
   return hexes.length > 0 ? `\n配色限定为这些颜色：${hexes.join(", ")}。` : "";
 }
 
-export type RunResult = { imageUrl: string; commission: Commission };
+export type RunResult = {
+  imageUrl: string;
+  commission: Commission;
+  canvasId?: string;
+  elementId?: string;
+  durationMs: number;
+  /** Set when the image was produced but could not be filed where it was asked to go. */
+  placementWarning?: string;
+};
 
+// insertImageElement reads back from project-assets — upload there, not elsewhere.
+const CANVAS_BUCKET = BUCKET;
+
+/**
+ * Files a finished image into the project's most recent canvas.
+ *
+ * Deliberately best-effort: a commission that produced a good image should not be
+ * reported as failed because the project had no canvas to put it in. The reason is
+ * returned and recorded instead.
+ */
+async function fileIntoProject(
+  client: UserSupabaseClient,
+  commission: Commission,
+  bytes: Buffer,
+): Promise<{ canvasId?: string; elementId?: string; warning?: string }> {
+  if (!commission.projectId) return {};
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const anyClient = client as any;
+  const { data: canvas } = await anyClient
+    .from("canvases")
+    .select("id")
+    .eq("project_id", commission.projectId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const canvasId = (canvas as { id?: string } | null)?.id;
+  if (!canvasId) {
+    return { warning: "该项目还没有画布，图片只保存在委托记录里。" };
+  }
+
+  // Every segment is a uuid: the bucket policy matches that shape, and a literal
+  // label like "commissions-canvas" is rejected with an empty error message.
+  const objectPath = `${commission.workspaceId}/${canvasId}/${randomUUID()}.png`;
+  const upload = await client.storage
+    .from(CANVAS_BUCKET)
+    .upload(objectPath, bytes, { contentType: "image/png", upsert: false });
+  if (upload.error) {
+    return { canvasId, warning: `写入画布失败：${upload.error.message}` };
+  }
+
+  try {
+    const inserted = await insertImageElement(client, {
+      canvasId,
+      objectPath,
+      width: 1024,
+      height: 1024,
+      mimeType: "image/png",
+      title: commission.name,
+    });
+    return { canvasId, elementId: inserted.elementId };
+  } catch (error) {
+    return {
+      canvasId,
+      warning: error instanceof Error ? `画布插入失败：${error.message}` : "画布插入失败",
+    };
+  }
+}
+
+async function recordRun(
+  client: UserSupabaseClient,
+  commissionId: string,
+  run: {
+    status: "ok" | "failed" | "test";
+    imageUrl?: string;
+    canvasId?: string;
+    elementId?: string;
+    error?: string;
+    durationMs: number;
+  },
+): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (client as any)
+    .from("commission_runs")
+    .insert({
+      commission_id: commissionId,
+      status: run.status,
+      image_url: run.imageUrl ?? null,
+      canvas_id: run.canvasId ?? null,
+      element_id: run.elementId ?? null,
+      error: run.error ?? null,
+      duration_ms: Math.round(run.durationMs),
+    });
+}
+
+/**
+ * Produces one image for a commission.
+ *
+ * `dryRun` generates and audits but changes nothing: no run_count, no next_run_at, and
+ * the run is recorded as a test. That is what makes it safe to press before creating a
+ * schedule.
+ */
 export async function executeCommission(
   client: UserSupabaseClient,
   commission: Commission,
+  options: { dryRun?: boolean } = {},
 ): Promise<RunResult> {
+  const dryRun = options.dryRun === true;
+  const startedAt = Date.now();
   const modelId = getDefaultImageModelId();
   if (!modelId) throw new CommissionError("no_image_model", "没有可用的生图模型。", 503);
 
@@ -139,11 +254,18 @@ export async function executeCommission(
     imageUrl = result.url;
   } catch (error) {
     const message = error instanceof Error ? error.message : "生成失败";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (client as any)
-      .from("design_commissions")
-      .update({ last_error: message.slice(0, 500), last_run_at: new Date().toISOString() })
-      .eq("id", commission.id);
+    if (!dryRun) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (client as any)
+        .from("design_commissions")
+        .update({ last_error: message.slice(0, 500), last_run_at: new Date().toISOString() })
+        .eq("id", commission.id);
+      await recordRun(client, commission.id, {
+        status: "failed",
+        error: message.slice(0, 500),
+        durationMs: Date.now() - startedAt,
+      });
+    }
     throw new CommissionError("commission_run_failed", message, 502);
   }
 
@@ -156,8 +278,7 @@ export async function executeCommission(
   const objectPath = `${commission.workspaceId}/${commission.id}/${randomUUID()}.png`;
   let buffer: Buffer;
   if (imageUrl.startsWith("data:")) {
-    const base64 = imageUrl.slice(imageUrl.indexOf(",") + 1);
-    buffer = Buffer.from(base64, "base64");
+    buffer = Buffer.from(imageUrl.slice(imageUrl.indexOf(",") + 1), "base64");
   } else {
     const download = await fetch(imageUrl);
     if (!download.ok) {
@@ -179,7 +300,29 @@ export async function executeCommission(
   }
   const storedUrl = client.storage.from(BUCKET).getPublicUrl(objectPath).data.publicUrl;
 
+  const filed = await fileIntoProject(client, commission, buffer);
+  const durationMs = Date.now() - startedAt;
+
+  if (dryRun) {
+    await recordRun(client, commission.id, {
+      status: "test",
+      imageUrl: storedUrl,
+      ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
+      ...(filed.elementId ? { elementId: filed.elementId } : {}),
+      durationMs,
+    });
+    return {
+      imageUrl: storedUrl,
+      commission,
+      ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
+      ...(filed.elementId ? { elementId: filed.elementId } : {}),
+      durationMs,
+      ...(filed.warning ? { placementWarning: filed.warning } : {}),
+    };
+  }
+
   const now = new Date();
+  const finished = commission.cadence === "once";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (client as any)
     .from("design_commissions")
@@ -189,6 +332,8 @@ export async function executeCommission(
       last_error: null,
       run_count: commission.runCount + 1,
       next_run_at: nextRunFrom(commission.cadence, now),
+      // A one-off that succeeded has nothing left to do.
+      ...(finished ? { enabled: false } : {}),
       updated_at: now.toISOString(),
     })
     .eq("id", commission.id)
@@ -198,7 +343,23 @@ export async function executeCommission(
   if (error || !data) {
     throw new CommissionError("commission_update_failed", "生成成功但保存记录失败。", 500);
   }
-  return { imageUrl: storedUrl, commission: mapRow(data as CommissionRow) };
+
+  await recordRun(client, commission.id, {
+    status: "ok",
+    imageUrl: storedUrl,
+    ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
+    ...(filed.elementId ? { elementId: filed.elementId } : {}),
+    durationMs,
+  });
+
+  return {
+    imageUrl: storedUrl,
+    commission: mapRow(data as CommissionRow),
+    ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
+    ...(filed.elementId ? { elementId: filed.elementId } : {}),
+    durationMs,
+    ...(filed.warning ? { placementWarning: filed.warning } : {}),
+  };
 }
 
 export function createCommissionService(options: {
@@ -225,6 +386,7 @@ export function createCommissionService(options: {
         aspectRatio?: string | undefined;
         cadence: CommissionCadence;
         brandKitId?: string | null | undefined;
+        projectId?: string | null | undefined;
       },
     ): Promise<Commission> {
       const client = options.createUserClient(user.accessToken);
@@ -238,7 +400,9 @@ export function createCommissionService(options: {
           prompt: input.prompt,
           aspect_ratio: input.aspectRatio ?? "1:1",
           cadence: input.cadence,
+          mode: input.cadence === "once" ? "once" : "recurring",
           brand_kit_id: input.brandKitId ?? null,
+          project_id: input.projectId ?? null,
           next_run_at: new Date().toISOString(),
         })
         .select("*")
@@ -256,6 +420,7 @@ export function createCommissionService(options: {
         cadence?: CommissionCadence | undefined;
         aspectRatio?: string | undefined;
         enabled?: boolean | undefined;
+        projectId?: string | null | undefined;
       },
     ): Promise<Commission> {
       const client = options.createUserClient(user.accessToken);
@@ -264,10 +429,12 @@ export function createCommissionService(options: {
       if (patch.prompt !== undefined) update.prompt = patch.prompt;
       if (patch.cadence !== undefined) {
         update.cadence = patch.cadence;
+        update.mode = patch.cadence === "once" ? "once" : "recurring";
         update.next_run_at = nextRunFrom(patch.cadence);
       }
       if (patch.aspectRatio !== undefined) update.aspect_ratio = patch.aspectRatio;
       if (patch.enabled !== undefined) update.enabled = patch.enabled;
+      if (patch.projectId !== undefined) update.project_id = patch.projectId;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (client as any)
         .from("design_commissions")
@@ -284,6 +451,58 @@ export function createCommissionService(options: {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (client as any).from("design_commissions").delete().eq("id", id);
       if (error) throw new CommissionError("commission_delete_failed", "删除委托失败。", 500);
+    },
+
+    /** Generates once without touching the schedule — the "试运行" button. */
+    async testRun(user: AuthenticatedUser, id: string): Promise<RunResult> {
+      const client = options.createUserClient(user.accessToken);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (client as any)
+        .from("design_commissions")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error || !data) throw new CommissionError("commission_not_found", "委托不存在。", 404);
+      return executeCommission(client, mapRow(data as CommissionRow), { dryRun: true });
+    },
+
+    async runs(user: AuthenticatedUser, id: string): Promise<
+      {
+        id: string;
+        status: "ok" | "failed" | "test";
+        imageUrl: string | null;
+        canvasId: string | null;
+        error: string | null;
+        durationMs: number | null;
+        createdAt: string;
+      }[]
+    > {
+      const client = options.createUserClient(user.accessToken);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (client as any)
+        .from("commission_runs")
+        .select("id, status, image_url, canvas_id, error, duration_ms, created_at")
+        .eq("commission_id", id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw new CommissionError("commission_runs_failed", "读取执行记录失败。", 500);
+      return ((data ?? []) as {
+        id: string;
+        status: "ok" | "failed" | "test";
+        image_url: string | null;
+        canvas_id: string | null;
+        error: string | null;
+        duration_ms: number | null;
+        created_at: string;
+      }[]).map((row) => ({
+        id: row.id,
+        status: row.status,
+        imageUrl: row.image_url,
+        canvasId: row.canvas_id,
+        error: row.error,
+        durationMs: row.duration_ms,
+        createdAt: row.created_at,
+      }));
     },
 
     async runNow(user: AuthenticatedUser, id: string): Promise<RunResult> {
