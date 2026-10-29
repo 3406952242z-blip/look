@@ -18,6 +18,11 @@ export const imageArtifactSchema = z.object({
   jobId: z.string().optional(),
   /** Which image model actually produced this (shown in canvas badge). */
   model: z.string().optional(),
+  prompt: z.string().optional(),
+  runId: z.string().optional(),
+  sessionId: z.string().optional(),
+  parentElementIds: z.array(z.string()).optional(),
+  createdAt: z.string().datetime({ offset: true }).optional(),
 });
 
 export const videoArtifactSchema = z.object({

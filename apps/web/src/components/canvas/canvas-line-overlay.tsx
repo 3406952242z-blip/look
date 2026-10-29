@@ -60,7 +60,7 @@ export function CanvasLineOverlay({ api, version }: CanvasLineOverlayProps) {
       const next: Line[] = [];
       for (const el of elements) {
         if (el?.isDeleted || el?.type !== "image") continue;
-        const srcIds = el?.customData?.sourceElementIds;
+        const srcIds = el?.customData?.loomic?.parentElementIds ?? el?.customData?.sourceElementIds;
         if (!Array.isArray(srcIds) || srcIds.length === 0) continue;
         for (const sid of srcIds) {
           const src = byId.get(sid);

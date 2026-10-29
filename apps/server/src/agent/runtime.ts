@@ -632,6 +632,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               aspect_ratio: input.aspectRatio,
               ...(input.quality ? { quality: input.quality } : {}),
               ...(input.inputImages ? { input_images: input.inputImages } : {}),
+              ...(input.parentElementIds ? { parent_element_ids: input.parentElementIds } : {}),
             },
           });
 
@@ -724,6 +725,8 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                         runId,
                         ...(sessionId ? { sessionId } : {}),
                         source: "agent",
+                        ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+                        createdAt: new Date().toISOString(),
                       },
                     },
                     explicitPlacement,
@@ -1489,6 +1492,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                         ? { access_token: run.accessToken }
                         : {}),
                       ...(run.userId ? { user_id: run.userId } : {}),
+                      ...(run.parentElementIds?.length ? { parent_element_ids: run.parentElementIds } : {}),
                       ...(Object.keys(attachmentDataMap).length > 0
                         ? { user_attachment_map: attachmentDataMap }
                         : {}),

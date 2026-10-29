@@ -163,6 +163,7 @@ async function authenticateAndBind(
             : {}),
           ...(p.mentions !== undefined ? { mentions: p.mentions } : {}),
           ...(p.model !== undefined ? { model: p.model } : {}),
+          ...(p.parentElementIds !== undefined ? { parentElementIds: p.parentElementIds } : {}),
           },
           agentRuns,
           connectionManager,

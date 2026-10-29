@@ -416,6 +416,10 @@ export function ChatSidebar({
       const currentVideoGenerationPreference =
         activeVideoGenerationPreferenceRef.current;
       const currentMentions = mentionsOverride ?? messageMentionsRef.current;
+      const lineageParentIds = [...new Set([
+        ...selectedEls.map((element) => element.id),
+        ...currentAttachments.map((attachment) => attachment.assetId),
+      ])];
 
       // Add user message locally
       const imageBlocks: ContentBlock[] = currentAttachments.map((a) => ({
@@ -642,6 +646,9 @@ export function ChatSidebar({
                 : {}),
               ...(agentModelRef.current
                 ? { model: agentModelRef.current }
+                : {}),
+              ...(lineageParentIds.length > 0
+                ? { parentElementIds: lineageParentIds }
                 : {}),
             },
             (ack) => {
