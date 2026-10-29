@@ -17,6 +17,24 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Prerendered HTML ships with `cache-control: s-maxage=31536000`, and that HTML
+  // names the exact chunk files of the build that produced it. A browser that
+  // heuristically caches it keeps asking for chunks that no longer exist, and the
+  // page sits on the loading screen forever — a new tab on the same URL does not
+  // help, only clearing the cache does. Chunk files are content-hashed and stay
+  // cacheable; the documents must always be revalidated.
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/:path((?!_next/).*)",
+        headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
+      },
+    ];
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
