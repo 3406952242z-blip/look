@@ -48,7 +48,57 @@ export class ApiApplicationError extends Error {
   }
 }
 
-// --- Existing ---
+export type ProjectConnector = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  url: string;
+  kind: "web" | "notion" | "feishu";
+  created_at: string;
+  updated_at: string;
+};
+
+export type DesignResearchReport = {
+  id: string;
+  project_id: string;
+  created_by: string;
+  query: string;
+  sources: string[];
+  results: Record<string, unknown>;
+  created_at: string;
+};
+
+export async function fetchConnectors(accessToken: string): Promise<{ connectors: ProjectConnector[] }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, { headers: authHeaders(accessToken) });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { connectors: ProjectConnector[] };
+}
+
+export async function createConnector(accessToken: string, data: { name: string; url: string; kind: ProjectConnector["kind"] }): Promise<{ connector: ProjectConnector }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, { method: "POST", headers: authJsonHeaders(accessToken), body: JSON.stringify(data) });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { connector: ProjectConnector };
+}
+
+export async function deleteConnector(accessToken: string, connectorId: string): Promise<void> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors/${connectorId}`, { method: "DELETE", headers: authHeaders(accessToken) });
+  if (!response.ok) return handleErrorResponse(response);
+}
+
+export async function testConnector(accessToken: string, connectorId: string): Promise<{ ok: boolean; status: number; title?: string; error?: string }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors/${connectorId}/test`, { method: "POST", headers: authHeaders(accessToken) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok && response.status !== 422) return handleErrorResponse(response);
+  return body as { ok: boolean; status: number; title?: string; error?: string };
+}
+
+export async function fetchResearchReports(accessToken: string, projectId: string): Promise<{ reports: DesignResearchReport[] }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/projects/${projectId}/research-reports`, { headers: authHeaders(accessToken) });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { reports: DesignResearchReport[] };
+}
+
+
 
 export async function createRun(
   payload: RunCreateRequest,

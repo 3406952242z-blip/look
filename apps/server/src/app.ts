@@ -64,6 +64,7 @@ import {
   type ProjectService,
   createProjectService,
 } from "./features/projects/project-service.js";
+import { createResearchService } from "./features/research/research-service.js";
 import {
   type SettingsService,
   createSettingsService,
@@ -92,6 +93,7 @@ import {
   registerSelfUseSubscriptionRoute,
 } from "./http/payments.js";
 import { registerProjectRoutes } from "./http/projects.js";
+import { registerResearchRoutes } from "./http/research.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
 import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
@@ -180,6 +182,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const projectService =
     options.projectService ??
     createProjectService({ createUserClient, viewerService });
+  const researchService = createResearchService({ createUserClient });
   const brandKitService =
     options.brandKitService ?? createBrandKitService({ createUserClient });
   const canvasService =
@@ -313,6 +316,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   void registerProjectRoutes(app, {
     auth,
     projectService,
+  });
+  void registerResearchRoutes(app, {
+    auth,
+    createUserClient,
+    researchService,
+    viewerService,
   });
   void registerCanvasRoutes(app, {
     auth,

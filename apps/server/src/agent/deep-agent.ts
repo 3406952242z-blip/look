@@ -44,6 +44,8 @@ export type LoomicAgentFactory = (options: {
   checkpointer?: BaseCheckpointSaver;
   connectionManager?: ConnectionManager;
   createUserClient?: (accessToken: string) => any;
+  accessToken?: string;
+  userId?: string;
   env: ServerEnv;
   model?: BaseLanguageModel | string;
   persistImage?: PersistImageFn;
@@ -64,6 +66,8 @@ export function createLoomicDeepAgent(options: {
   checkpointer?: BaseCheckpointSaver;
   connectionManager?: ConnectionManager;
   createUserClient?: (accessToken: string) => any;
+  accessToken?: string;
+  userId?: string;
   env: ServerEnv;
   model?: BaseLanguageModel | string;
   persistImage?: PersistImageFn;
@@ -136,6 +140,9 @@ export function createLoomicDeepAgent(options: {
     systemPrompt,
     tools: createMainAgentTools(backendResult.factory, {
       createUserClient,
+      ...(options.accessToken ? { accessToken: options.accessToken } : {}),
+      ...(options.userId ? { userId: options.userId } : {}),
+      ...(options.projectId ? { projectId: options.projectId } : {}),
       ...(options.brandKitId != null ? { brandKitId: options.brandKitId } : {}),
       ...(options.connectionManager
         ? { connectionManager: options.connectionManager }
