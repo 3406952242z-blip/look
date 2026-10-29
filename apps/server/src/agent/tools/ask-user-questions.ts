@@ -43,8 +43,24 @@ function normalizeQuestions(value: unknown): unknown {
   }
 }
 
+/**
+ * A union, not a transform.
+ *
+ * LangChain validates the model's arguments against this schema *before* the handler
+ * runs, so normalizing inside the handler alone is unreachable — the call is rejected
+ * first. But a ZodEffects breaks JSON-Schema conversion, which kills the whole run.
+ * `z.union` satisfies both: it becomes `anyOf` in JSON Schema, and it still lets an
+ * OpenAI-compatible backend pass the array as a JSON string, which the handler then
+ * parses. Both failure modes have been seen in this app; this is the shape that works
+ * for both.
+ */
+const questionsArgSchema = z.union([
+  questionListSchema,
+  z.string().describe("问题数组的 JSON 字符串形式（部分后端会这样传）"),
+]);
+
 const askQuestionsSchema = z.object({
-  questions: questionListSchema,
+  questions: questionsArgSchema,
   context: z
     .string()
     .optional()
