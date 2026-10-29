@@ -144,9 +144,22 @@ function CanvasPageContent() {
           >
         | undefined;
 
-      // Sync files (base64 dataURLs from backend-inserted images) into Excalidraw
+      // Sync files into Excalidraw. Files that were extracted to Storage come
+      // back as `storageUrl` with no dataURL (that is the whole point — a canvas
+      // with one photo used to arrive as 5MB of base64); Excalidraw only reads
+      // `dataURL`, and it is just an image src, so the public URL goes there.
       if (files && Object.keys(files).length > 0) {
-        api.addFiles(Object.values(files));
+        const usable = Object.values(files)
+          .map((f) => {
+            const file = f as {
+              storageUrl?: string;
+              dataURL?: string;
+            } & Record<string, unknown>;
+            const src = file.dataURL ?? file.storageUrl;
+            return src ? { ...file, dataURL: src } : null;
+          })
+          .filter((f): f is NonNullable<typeof f> => f !== null);
+        if (usable.length > 0) api.addFiles(usable as never);
       }
 
       api.updateScene({ elements, captureUpdate: "IMMEDIATELY" });

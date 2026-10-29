@@ -65,8 +65,15 @@ export function createCanvasService(options: {
     async saveCanvasContent(user, canvasId, content) {
       const client = options.createUserClient(user.accessToken);
 
+      // Storage policies key on the first path segment being the workspace id, so
+      // the object path has to be workspace-scoped. The old path was
+      // `canvas-files/<canvasId>/...`, every upload was rejected, and the
+      // graceful-degradation branch silently kept 5MB of base64 inline in the
+      // row — which is why opening a canvas transferred megabytes.
+      const workspaceId = await resolveCanvasWorkspaceId(client, canvasId);
+
       // Extract base64 files to Storage, replacing dataURLs with oss:// markers
-      const leanContent = await extractFilesToStorage(client, canvasId, content);
+      const leanContent = await extractFilesToStorage(client, canvasId, workspaceId, content);
 
       const { error } = await client
         .from("canvases")
@@ -89,6 +96,7 @@ type CanvasFileRecord = Record<string, Record<string, unknown>>;
 async function extractFilesToStorage(
   client: UserSupabaseClient,
   canvasId: string,
+  workspaceId: string | null,
   content: CanvasContent,
 ): Promise<CanvasContent> {
   const files = (content as { files?: CanvasFileRecord }).files;
@@ -117,7 +125,9 @@ async function extractFilesToStorage(
       try {
         const { buffer, mimeType } = parseDataURL(dataURL);
         const ext = mimeToExt(mimeType);
-        const objectPath = `canvas-files/${canvasId}/${fileId}.${ext}`;
+        const objectPath = workspaceId
+          ? `canvas-files/${workspaceId}/${canvasId}/${fileId}.${ext}`
+          : `canvas-files/${canvasId}/${fileId}.${ext}`;
 
         // Upsert: the same file ID may be re-saved
         const { error: uploadError } = await client.storage
@@ -212,6 +222,20 @@ async function resolveFilesFromStorage(
     ...content,
     files: updatedFiles,
   } as CanvasContent;
+}
+
+async function resolveCanvasWorkspaceId(
+  client: UserSupabaseClient,
+  canvasId: string,
+): Promise<string | null> {
+  const { data } = await client
+    .from("canvases")
+    .select("project_id, projects(workspace_id)")
+    .eq("id", canvasId)
+    .maybeSingle();
+
+  const embedded = (data as { projects?: { workspace_id?: string } | null } | null)?.projects;
+  return embedded?.workspace_id ?? null;
 }
 
 // ---------------------------------------------------------------------------
