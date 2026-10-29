@@ -125,7 +125,7 @@ export function LoadingScreen() {
               return (
                 <>
                   auth {boot ? `loading=${String(boot.loading)} user=${String(boot.hasUser)} stored=${String(boot.stored)}` : "provider 未上报"}
-                  {errs.length > 0 && <div className="mt-1 break-words text-red-500/80">err: {errs[0].slice(0, 120)}</div>}
+                  {errs.length > 0 && <div className="mt-1 break-words text-red-500/80">err: {errs[0]?.slice(0, 120)}</div>}
                 </>
               );
             })()}
