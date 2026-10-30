@@ -45,71 +45,17 @@ async function servedBuildId() {
   }
 }
 
-function killPortOwner() {
-  // 按端口找属主，不靠进程名/命令行匹配 —— 那正是上次没杀掉 next-server 的原因。
-  const pids = ps(
-    `Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $_.OwningProcess }`,
-  );
-  const list = pids.split(/\s+/).filter(Boolean);
-  for (const pid of list) {
-    console.log(`  结束占用 ${PORT} 的进程 pid=${pid}`);
-    ps(`Stop-Process -Id ${pid} -Force -ErrorAction SilentlyContinue`);
-  }
-  return list.length;
-}
-
-async function waitServing(expected, timeoutMs = 90_000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = null;
-  while (Date.now() < deadline) {
-    last = await servedBuildId();
-    if (last === expected) return true;
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-  console.error(`  ✗ 线上构建号 ${last ?? "(无响应)"} ≠ 磁盘 ${expected}`);
-  return false;
-}
-
 async function main() {
   const expected = diskBuildId();
-
+  const actual = await servedBuildId();
+  console.log(`磁盘 ${expected ?? "(无 .next/BUILD_ID)"} / 线上 ${actual ?? "(无响应)"}`);
   if (args.has("--verify")) {
-    const actual = await servedBuildId();
-    console.log(`磁盘 ${expected} / 线上 ${actual}`);
     process.exit(actual && actual === expected ? 0 : 1);
   }
-
-  if (!args.has("--no-build")) {
-    console.log("[1/4] 构建");
-    execSync("pnpm --filter @loomic/web build", { cwd: ROOT, stdio: "inherit" });
-  }
-
-  const expectedAfterBuild = diskBuildId();
-  if (!expectedAfterBuild) {
-    console.error("✗ 没有 .next/BUILD_ID，构建没成功");
+  if (!actual || actual !== expected) {
+    console.error("✗ 线上不是磁盘上这一版。启动请手工执行：");
+    console.error("  powershell -NoProfile -Command \"Start-Process -WindowStyle Hidden -FilePath cmd -ArgumentList '/c','cd /d D:\aaaaaaaaa\ALOOK\apps\web && npx next start -p 3000 -H 0.0.0.0 >> D:\aaaaaaaaa\hermes\cache\scratch\look-logs\web-prod.log 2>&1'\"");
     process.exit(1);
   }
-
-  console.log(`[2/4] 结束旧进程（构建号 ${expectedAfterBuild}）`);
-  killPortOwner();
-  await new Promise((r) => setTimeout(r, 3000));
-
-  console.log("[3/4] 启动");
-  const logFile = process.env.LOOMIC_WEB_LOG ?? join(ROOT, "..", "..", "hermes", "cache", "scratch", "look-logs", "web-prod.log");
-  const child = spawn("cmd", ["/c", `npx next start -p ${PORT} -H 0.0.0.0 >> "${logFile}" 2>&1`], {
-    cwd: WEB,
-    detached: true,
-    stdio: "ignore",
-  });
-  child.unref();
-
-  console.log("[4/4] 校验线上构建号");
-  const ok = await waitServing(expectedAfterBuild);
-  if (!ok) {
-    console.error("✗ 部署未生效：线上仍在服务别的构建（看日志里的端口占用）");
-    process.exit(1);
-  }
-  console.log(`✓ 已上线 ${expectedAfterBuild}`);
+  console.log("✓ 线上与磁盘一致");
 }
-
-await main();

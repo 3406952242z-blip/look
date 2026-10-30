@@ -1,6 +1,5 @@
 import { generateImage } from "../../../generation/image-generation.js";
 import { resolveImageProviderName } from "../../../generation/providers/registry.js";
-import { applyWatermark } from "../../credits/watermark.js";
 // @credits-system — Image generation executor: applies watermark for free-tier users
 import { type ExecutorContext, registerExecutor } from "../job-executor.js";
 
@@ -121,29 +120,12 @@ registerExecutor(
       let buffer: Buffer = Buffer.from(arrayBuffer);
       lap("image_download_done");
 
-      // Apply watermark for free-plan users
-      if (workspaceId) {
-        try {
-          const { data: sub } = await admin
-            .from("subscriptions")
-            .select("plan")
-            .eq("workspace_id", workspaceId)
-            .maybeSingle();
-
-          const plan: SubscriptionPlan =
-            (sub?.plan as SubscriptionPlan) ?? "free";
-          if (plan === "free") {
-            buffer = await applyWatermark(
-              buffer,
-              generated.mimeType ?? "image/png",
-            );
-            lap("watermark_applied");
-          }
-        } catch (wmErr) {
-          // Non-fatal: log and continue without watermark rather than failing the job
-          console.warn(`${tag} Watermark failed, continuing without:`, wmErr);
-        }
-      }
+      // 不加水印。
+      //
+      // 之前免费工作区会在右下角烙一行 "Made with Loomic"：用户拿到的图是成品素材，
+      // 一行水印让它在交付场景里直接不可用（而且品牌词还是错的 —— 产品叫 Look）。
+      // 产品决定：生图一律干净输出。若将来确实要做品牌标记，见 credits/watermark.ts，
+      // 那里的文案已改为 "Look"。
 
       // Upload to the private per-workspace bucket; the URL is signed below.
       const timestamp = Date.now();

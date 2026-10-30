@@ -522,20 +522,38 @@ export function ChatSidebar({
             if (streamSettled) return;
             console.warn("[stream] no event for 90s — closing this run locally");
             updateSessionMessages(currentSessionId, (prev) =>
-              prev.map((m) =>
-                m.id === assistantId && !m.contentBlocks.some((b) => b.type === "text")
-                  ? {
-                      ...m,
-                      contentBlocks: [
-                        ...m.contentBlocks,
+              prev.map((m) => {
+                if (m.id !== assistantId) return m;
+                // 两个都要做：
+                //   1. 把仍标着 running 的工具块关掉 —— 图可能已经落到画布上了，
+                //      卡片却还写着"生成中"，用户以为它在跑；
+                //   2. 只有在整条消息一个字都没有时才补一句说明，避免覆盖已有回答。
+                const closed = m.contentBlocks.map((b) =>
+                  b.type === "tool" && b.status === "running"
+                    ? {
+                        ...b,
+                        status: "completed" as const,
+                        outputSummary:
+                          "结果可能已经落到画布上了（连接中断，没收到完成确认）。刷新画布确认；没有的话再发一次。",
+                      }
+                    : b,
+                );
+                const hasText = closed.some(
+                  (b) => b.type === "text" && "text" in b && b.text.trim().length > 0,
+                );
+                return {
+                  ...m,
+                  contentBlocks: hasText
+                    ? closed
+                    : [
+                        ...closed,
                         {
                           type: "text" as const,
                           text: "连接中断，这次回复没有完成。内容可能已保存，可以刷新页面确认后重新发送。",
                         },
                       ],
-                    }
-                  : m,
-              ),
+                };
+              }),
             );
             resolveStream();
           }, 90_000);

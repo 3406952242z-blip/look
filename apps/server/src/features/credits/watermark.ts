@@ -2,7 +2,10 @@
 import sharp from "sharp";
 
 /**
- * Apply a "Made with Loomic" watermark to an image buffer.
+ * 目前**没有调用方**：产品决定生图不加水印（见 jobs/executors/image-generation.ts）。
+ * 保留是为了将来若要给免费档做品牌角标时不用重写，注意品牌词是 "Look" 不是 "Loomic"。
+ *
+ * Apply a "Look" watermark to an image buffer.
  *
  * Uses an SVG text overlay composited onto the image via sharp.
  * The watermark is positioned in the bottom-right corner with white text
@@ -42,7 +45,7 @@ export async function applyWatermark(
     fill-opacity="0.4"
     text-anchor="end"
     filter="url(#shadow)"
-  >Made with Loomic</text>
+  >Look</text>
 </svg>`,
   );
 
