@@ -217,6 +217,8 @@ function buildVideoElement(
 // Public API — Read-Modify-Write canvas content
 // ---------------------------------------------------------------------------
 
+import sharp from "sharp";
+
 const CANVAS_FILES_BUCKET = "project-assets";
 // Keep generated images close to source resolution (1086x1448 etc.);
 // the old 600px cap made canvas art look blurry vs the chat preview.
@@ -265,17 +267,46 @@ export async function insertImageElement(
   const bucket = opts.bucket ?? CANVAS_FILES_BUCKET;
 
   /**
-   * 落库时优先放链接，不放 base64。
+   * 存 base64 还是存链接，取决于图片大小——但**渲染优先**。
    *
-   * 一张 50KB 的 jpeg 变成 70KB base64 塞进 canvases.content，整行读写都会变慢；实测这种
-   * 更新会撞上 statement timeout（"canceling statement due to statement timeout"），
-   * 任务成功而元素写不进去。客户端 handleCanvasSync 已经把 storageUrl 映射回 dataURL，
-   * 所以这里存引用即可。
+   * 之前一律存链接，结果 workspace-assets 是私有桶：getPublicUrl 给的地址取不到图，
+   * Excalidraw 拿到一个不可用的 src，画布上就是一排灰框。所以：
+   *   - 图不大（编码后 ≤ 400KB）→ 内嵌 dataURL，自给自足，任何客户端都能渲染；
+   *   - 图很大 → 才退回链接，避免整行 JSON 变得又大又慢（同步锁等待会撞 statement timeout）。
+   * 400KB 的 base64 约等于 300KB 原图，生成图通常 50–200KB，绝大多数走内嵌这条。
    */
+  // 私有桶（workspace-assets）里的图没法靠 URL 渲染：public URL 403、签名 URL 会过期，
+  // 画布上就是一排灰框。这类图只能内嵌；但原图可能 1–2MB，几张就把整行撑到几 MB，
+  // 读改写越来越慢，所以超过阈值先缩一版再内嵌——画布上的显示尺寸本来也用不上原图。
+  const EMBED_LIMIT = 400_000;
+  const PRIVATE_BUCKETS = new Set(["workspace-assets"]);
+  const isPrivateBucket = PRIVATE_BUCKETS.has(bucket);
   const publicUrl = (client.storage.from(bucket) as {
     getPublicUrl?: (path: string) => { data?: { publicUrl?: string } };
   }).getPublicUrl?.(opts.objectPath)?.data?.publicUrl;
-  const fileRef = publicUrl ?? dataURL;
+
+  let embedDataURL = false;
+  let fileRef = publicUrl ?? dataURL;
+  if (isPrivateBucket || !publicUrl) {
+    if (base64.length <= EMBED_LIMIT) {
+      fileRef = dataURL;
+      embedDataURL = true;
+    } else {
+      try {
+        const shrunk = await sharp(buffer)
+          .resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 82 })
+          .toBuffer();
+        fileRef = `data:image/jpeg;base64,${shrunk.toString("base64")}`;
+        embedDataURL = true;
+      } catch (err) {
+        // 缩不动就退回原图内嵌：宁可行大一点，也不要灰框。
+        console.warn("[canvas-element-writer] 压缩失败，内嵌原图:", err);
+        fileRef = dataURL;
+        embedDataURL = true;
+      }
+    }
+  }
 
   // 2. Read canvas
   const { data, error } = await client
@@ -347,8 +378,8 @@ export async function insertImageElement(
     ...files,
     [fileId]: {
       id: fileId,
-      // 链接优先（见上）；Excalidraw 只在渲染时读 dataURL，客户端加载时会补回来。
-      storageUrl: fileRef,
+      // 小图内嵌（渲染永远可用），大图用链接（避免整行过大）。见上面的说明。
+      ...(embedDataURL ? { dataURL: fileRef } : { storageUrl: fileRef }),
       mimeType: opts.mimeType,
       created: Date.now(),
     },
