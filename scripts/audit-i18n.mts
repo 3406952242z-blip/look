@@ -3,7 +3,7 @@
  * 只统计「看起来是给人看的字符串」，不数注释和日志。
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const ROOT = "apps/web/src";
 const CJK = /[\u4e00-\u9fa5]/;
@@ -44,7 +44,10 @@ for (const file of files) {
   // 已经包进 t("...") 的算已翻译
   const translated = [...src.matchAll(/\bt\(\s*["'`]([^"'`]+)["'`]/g)].length;
   const untranslated = Math.max(0, chinese.length - translated);
-  rows.push({ file: file.replace(`${ROOT}/`, "").replaceAll("\\", "/"), total: chinese.length, untranslated });
+  // Windows 上 join() 产出反斜杠，之前用 "${ROOT}/" 去前缀永远失败，
+  // 于是所有明细（页面/组件 Top15）都是空的 —— 报告里只剩一个总数。
+  const rel = file.split(sep).join("/").replace(/^apps\/web\/src\//, "");
+  rows.push({ file: rel, total: chinese.length, untranslated });
 }
 
 rows.sort((a, b) => b.untranslated - a.untranslated);

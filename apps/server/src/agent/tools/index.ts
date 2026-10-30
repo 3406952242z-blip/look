@@ -109,8 +109,11 @@ export function createMainAgentTools(
       createUserClient: deps.createUserClient,
       ...(deps.sandboxDir ? { sandboxDir: deps.sandboxDir } : {}),
     }),
-    // P2 资料驱动策划：读取本机允许目录内的资料文档
-    createReadLocalFolderTool(backend, deps),
+    // P2 资料驱动策划：读取本机允许目录内的资料文档。
+    // 没有显式配置 LOOMIC_DOCS_ROOT 就不注册 —— 否则任何租户都能让服务器读宿主机私人目录。
+    ...(process.env.LOOMIC_DOCS_ROOT?.trim()
+      ? [createReadLocalFolderTool(backend, deps)]
+      : []),
     // Lovart/MCoT-style clarifying questions before generation
     createUserQuestionsTool(),
     // Cost gate: plan first, generate only after the user answers the card.

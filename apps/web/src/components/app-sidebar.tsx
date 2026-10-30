@@ -103,6 +103,12 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+// 手机上保留的入口：其余（品牌套件/委托/记忆/调研/探索）收进桌面侧栏
+const MOBILE_NAV_HREFS = ["/home", "/projects", "/assets", "/skills"];
+const MOBILE_NAV_ITEMS = TOP_NAV_ITEMS.filter((item) =>
+  MOBILE_NAV_HREFS.includes(item.href),
+);
+
 const SETTINGS_ITEM: NavItem = {
   href: "/settings",
   label: "Settings",
@@ -182,26 +188,31 @@ function NavButton({
 
 function MobileBottomBar() {
   const pathname = usePathname();
+  // 桌面侧栏走 t()、手机底栏以前直出裸串：同一个导航两种语言，
+  // 而手机用户恰恰更可能看不懂另一种语言。
+  const { t } = useLocale();
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-card/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-border bg-card/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       role="navigation"
       aria-label="Main navigation"
     >
-      {TOP_NAV_ITEMS.map((item) => {
+      {/* 10 个 48px 的项排在 375px 视口里必然互相挤压、文字折行压住图标，
+          所以手机上只保留 5 个高频入口，其余仍在桌面侧栏可达。 */}
+      {MOBILE_NAV_ITEMS.map((item) => {
         const active = isActive(item.href);
         const vb = `0 0 ${item.viewBox} ${item.viewBox}`;
         return (
           <Link
             key={item.href}
             href={item.href}
-            aria-label={item.label}
+            aria-label={t(item.label)}
             className={cn(
-              "flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors",
+              "flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
               active ? "text-foreground" : "text-muted-foreground",
             )}
           >
@@ -213,8 +224,8 @@ function MobileBottomBar() {
             >
               <path d={item.icon} />
             </svg>
-            <span className="text-[11px] font-medium leading-none">
-              {item.label}
+            <span className="max-w-full truncate text-[11px] font-medium leading-none">
+              {t(item.label)}
             </span>
           </Link>
         );
@@ -223,9 +234,9 @@ function MobileBottomBar() {
       {/* Settings in bottom bar */}
       <Link
         href={SETTINGS_ITEM.href}
-        aria-label={SETTINGS_ITEM.label}
+        aria-label={t(SETTINGS_ITEM.label)}
         className={cn(
-          "flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors",
+          "flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
           isActive(SETTINGS_ITEM.href)
             ? "text-foreground"
             : "text-muted-foreground",
@@ -239,8 +250,8 @@ function MobileBottomBar() {
         >
           <path d={SETTINGS_ITEM.icon} />
         </svg>
-        <span className="text-[11px] font-medium leading-none">
-          {SETTINGS_ITEM.label}
+        <span className="max-w-full truncate text-[11px] font-medium leading-none">
+          {t(SETTINGS_ITEM.label)}
         </span>
       </Link>
     </nav>

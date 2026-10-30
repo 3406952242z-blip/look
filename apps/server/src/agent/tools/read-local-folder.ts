@@ -24,7 +24,11 @@ const PER_FILE_CHAR_BUDGET = 6000;
 function allowedRoots(): string[] {
   const configured = process.env.LOOMIC_DOCS_ROOT?.trim();
   if (configured) return configured.split(";").map((r) => r.trim()).filter(Boolean);
-  return ["D:" + sep + "aaaaaa"];
+  // 没有显式配置就是「没有任何可读目录」。
+  //
+  // 这里以前默认指向某台开发机的私人目录，而工具对所有租户无条件注册：
+  // 任何人的会话都能让服务器读取宿主上那块目录并引用到对话里。默认值必须是空。
+  return [];
 }
 
 function isUnderRoots(target: string): boolean {

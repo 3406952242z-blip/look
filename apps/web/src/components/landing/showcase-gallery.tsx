@@ -92,7 +92,7 @@ function GalleryCard({ item }: { item: GalleryItem }) {
       />
 
       {/* Hover overlay */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
         <span
           className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold mb-2 w-fit"
           style={{
