@@ -438,6 +438,9 @@ export const EN_DICT: Record<string, string> = {
   "高清": "HD",
   "选择界面语言，随时可在顶栏切换。": "Pick the interface language — you can switch any time from the top bar.",
   "如果画布上已经出现这张图，说明已完成，刷新即可——不影响结果。": "If the image is already on the canvas, it finished — reload to see it. The result is unaffected.",
+  "派生尺寸": "Derive sizes",
+  "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）": "Derive 1:1 / 4:5 / 3:4 / 16:9 / 9:16 copies of the selected image (no credits)",
+  "先在画布上选中一张图片，再点尺寸派生": "Select an image on the canvas first, then derive sizes",
 };
 
 export const ZH_DICT: Record<string, string> = {

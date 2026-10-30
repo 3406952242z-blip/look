@@ -68,6 +68,8 @@ import {
 
 import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
 
+import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../../lib/derive-sizes";
+import { randomId } from "../../lib/random-id";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -421,6 +423,68 @@ function CanvasPageContent() {
     api.updateScene?.({ elements: next });
 
   }, []);
+  /**
+   * 多尺寸派生：选中一张图，一键出各个投放比例。
+   *
+   * 纯几何变换（改 crop + 尺寸），不重新生成、不消耗积分、瞬时完成、可撤销 ——
+   * 客户要的是同一张画面在不同尺寸下投放，不是五张不同的图。
+   */
+  const [deriveHint, setDeriveHint] = useState<string | null>(null);
+  const showDeriveHint = useCallback((text: string) => {
+    setDeriveHint(text);
+    setTimeout(() => setDeriveHint(null), 2600);
+  }, []);
+
+  const handleDeriveSizes = useCallback(() => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    const selection = (api.getSelection?.() ?? []) as Record<string, unknown>[];
+    const sources = selection.filter(
+      (el) => el.type === "image" && !el.isDeleted && typeof el.fileId === "string",
+    ) as Array<Record<string, unknown> & { id: string; x: number; y: number; width: number; height: number }>;
+
+    if (sources.length === 0) {
+      showDeriveHint("先在画布上选中一张图片，再点尺寸派生");
+      return;
+    }
+
+    const scene = (api.getSceneElements?.() ?? []) as Record<string, unknown>[];
+    const created: Record<string, unknown>[] = [];
+
+    for (const source of sources) {
+      const widths: number[] = [];
+      SIZE_PRESETS.forEach((preset, index) => {
+        const { crop, width, height } = computeCropForAspect(source.width, source.height, preset.ratio);
+        const pos = layoutDerivedPosition(source, widths, index);
+        widths.push(width);
+        created.push({
+          ...source,
+          id: randomId(),
+          x: pos.x,
+          y: pos.y,
+          width,
+          height,
+          crop,
+          angle: 0,
+          version: 1,
+          versionNonce: Math.floor(Math.random() * 2 ** 31),
+          updated: Date.now(),
+          groupIds: [],
+          boundElements: null,
+          customData: {
+            ...((source.customData as Record<string, unknown> | undefined) ?? {}),
+            derivedFrom: source.id,
+            derivedAspect: preset.id,
+            source: "derived",
+          },
+        });
+      });
+    }
+
+    api.updateScene({ elements: [...scene, ...created] as never, captureUpdate: "IMMEDIATELY" });
+    showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
+  }, [showDeriveHint]);
+
 
 
 
@@ -1136,6 +1200,17 @@ function CanvasPageContent() {
             {t("来源")}
 
           </button>
+          <button
+            type="button"
+            onClick={handleDeriveSizes}
+            title={t("把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+          >
+            {t("派生尺寸")}
+          </button>
+          {deriveHint && (
+            <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>
+          )}
 
         </div>
 
