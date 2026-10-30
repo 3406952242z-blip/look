@@ -4,6 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Wide desktop: 2K screens were still capped at a 1520px column with 300px gutters.
+   Must live in a plain @theme block — inside @theme inline Tailwind only inlines values
+   and never registers the `3xl:` variant. */
+@theme {
+  --breakpoint-3xl: 1600px;
+}
+
 @theme inline {
     /* Geist covers latin; the CJK fallbacks are explicit so Chinese never lands on a
        serif default just because the page language or the webfont subset says nothing. */
