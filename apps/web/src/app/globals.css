@@ -5,11 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    /* Geist covers latin; the CJK fallbacks are explicit so Chinese never lands on a
-       serif default just because the webfont subset says nothing. */
-    --font-sans: var(--font-geist), "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB",
-      "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -557,16 +554,4 @@
   .animate-rise { animation: none; }
   .surface-card, .surface-card:hover, .press, .press:active { transition: none; transform: none; }
   .skeleton-shimmer { animation: none; }
-}
-
-/* ── 桌面端基准字号 ──────────────────────────────────────────
-   正文字号原本 14px，在 2K 屏上比 Lovart（正文 16px）整整小一档。
-   根字号抬到 18 后：text-sm → 15.75px、text-xs → 13.5px、侧栏 12px 标签 → 14.6px。 */
-@media (min-width: 1024px) {
-  html {
-    font-size: 18px;
-  }
-  .text-\[10px\] { font-size: 0.6875rem; }
-  .text-\[11px\] { font-size: 0.75rem; }
-  .text-\[12px\] { font-size: 0.8125rem; }
 }

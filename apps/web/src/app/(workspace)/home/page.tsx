@@ -246,12 +246,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-none flex-col items-center px-5 pt-6 pb-20 sm:px-8 sm:pb-12 md:pt-8 lg:pt-10 xl:px-10">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col items-center px-5 pt-10 pb-28 sm:px-8 sm:pb-14 md:pt-14 lg:pt-20 2xl:max-w-[1520px]">
       {/* Hero */}
       <motion.div
         initial="hidden"
         animate="visible"
-        className="flex w-full max-w-[860px] flex-col items-center text-center sm:max-w-[1000px] xl:max-w-[1200px]"
+        className="flex w-full max-w-[860px] flex-col items-center text-center"
       >
         {/* Logo + brand name */}
         <motion.div
@@ -268,14 +268,14 @@ export default function HomePage() {
         <motion.h1
           variants={fadeUp}
           custom={1}
-          className="mb-2 text-2xl font-bold text-foreground sm:text-3xl md:mb-3 md:text-[2.25rem]"
+          className="mb-2 text-2xl font-bold text-foreground sm:text-3xl md:mb-3"
         >
           {t("创造力的边界不止是星辰大海")}
         </motion.h1>
         <motion.p
           variants={fadeUp}
           custom={2}
-          className="mb-7 text-[15px] text-foreground/70 sm:text-lg md:mb-9 xl:text-[1.25rem]"
+          className="mb-7 text-[15px] text-muted-foreground sm:text-lg md:mb-9"
         >
           {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
@@ -352,7 +352,7 @@ export default function HomePage() {
             variants={cardStagger}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] sm:gap-5"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5"
           >
             {/* New project card */}
             <motion.button

@@ -11,10 +11,7 @@ import { BuildWatcher } from "../components/build-watcher";
 
 import "./globals.css";
 
-// Geist is latin-only. Exposing it as --font-geist lets globals.css put a CJK
-// stack after it; naming it --font-sans made the theme variable reference itself, so
-// every Chinese glyph fell through to the browser default (SimSun on Windows).
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Look",
@@ -38,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
+    <html lang="en" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
         <LocaleProvider>
