@@ -72,8 +72,14 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
       .enum(["png", "jpg", "webp"])
       .optional()
       .describe("Output image format. PNG for transparency, JPG for photos, WebP for web."),
+    // 模型有时把它写成单个字符串、或数组里套数组；严格 z.array(z.string())
+    // 会直接抛 ToolInputParsingException，整轮 run 判失败（用户只看到"处理遇到问题"）。
+    // 这里收下三种形态，统一在 runImageGenerate 里摊平。
     inputImages: z
-      .array(z.string())
+      .union([
+        z.string(),
+        z.array(z.union([z.string(), z.array(z.string())])),
+      ])
       .optional()
       .describe(
         "Reference image URLs for editing/transformation. Google models accept up to 14, Flux models accept 1. Imagen 4 and Recraft V3 are text-only.",
@@ -428,6 +434,24 @@ export function createImageGenerateTool(deps?: {
           // A kit that cannot be read must not block generation.
         }
       }
+
+      // 摊平 inputImages：允许模型给 "url" / ["url"] / [["url","url2"]]
+      const flattenRefs = (value: unknown): string[] | undefined => {
+        if (value == null) return undefined;
+        const out: string[] = [];
+        const walk = (v: unknown) => {
+          if (typeof v === "string") {
+            const trimmed = v.trim();
+            if (trimmed) out.push(trimmed);
+          } else if (Array.isArray(v)) {
+            for (const item of v) walk(item);
+          }
+        };
+        walk(value);
+        return out.length > 0 ? out : undefined;
+      };
+      const normalizedRefs = flattenRefs((prepared as { inputImages?: unknown }).inputImages);
+      prepared = { ...prepared, ...(normalizedRefs ? { inputImages: normalizedRefs } : {}) };
 
       // 先把 assetId（用户上传的参考图）换成 dataURL，再解析画布元素 id —— 顺序不能反。
       // resolveCanvasImageRefs 只保留 http:/data: 开头的字符串，assetId 既不是元素 id

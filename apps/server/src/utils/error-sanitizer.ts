@@ -12,10 +12,17 @@ export type ErrorClass =
   | "network_error"
   | "run_aborted"
   | "timeout_error"
-  | "unknown_error";
+  | "unknown_error"
+  | "tool_schema_error";
 
 const PROVIDER_PATTERN =
   /google|vertex|openai|replicate|langchain|gaxios|undici|fetch failed|insufficient_quota|rate limit/i;
+// 工具参数校验失败：LangChain 抛 ToolInputParsingException / ZodError，
+// 文案里带 "did not match expected schema"、"Invalid input: expected"。
+// 这不是服务故障，模型换个格式重试就能过 —— 归到 provider_error 会让用户以为站点坏了。
+const TOOL_SCHEMA_PATTERN =
+  /ToolInputParsingException|did not match expected schema|Invalid input: expected/i;
+
 const DB_PATTERN =
   /supabase|postgres|pgmq|database|relation|column|constraint|statement timeout|deadlock|permission denied for (table|relation|schema)/i;
 const AUTH_PATTERN =
@@ -26,6 +33,9 @@ const INFRA_PATTERN =
 // "postgres statement timeout" 是数据库问题，"etimedout" 是网络问题，都不该进这一类。
 const TIMEOUT_PATTERN = /timed out after|aborted after|exceeded \d+ ?s|run timeout|request timeout/i;
 
+const TOOL_SCHEMA_MESSAGE =
+  "模型这次给的参数格式不对（不是服务故障），点「重试」通常就能继续；如果反复出现，把需求说得更具体一点。";
+
 const MESSAGES: Record<ErrorClass, string> = {
   provider_error: "AI 服务暂时不可用，请稍后重试。",
   db_error: "数据服务异常，请稍后重试。",
@@ -33,6 +43,7 @@ const MESSAGES: Record<ErrorClass, string> = {
   network_error: "网络连接异常，请检查网络后重试。",
   run_aborted: "请求已取消。",
   timeout_error: "这次处理超时了，可以重试，或者把任务拆小一点。",
+  tool_schema_error: TOOL_SCHEMA_MESSAGE,
   unknown_error: "请求处理失败，请重试。",
 };
 
@@ -42,11 +53,17 @@ export type ClassifiedError = { code: ErrorClass; message: string; raw: string }
 export function classifyErrorOnly(error: unknown): { code: ErrorClass; message: string } {
   const raw = error instanceof Error ? error.message : String(error);
 
-  // 顺序有讲究：供应商/数据库这类「有具体特征」的先判定，
-  // 否则一句 "401 unauthorized from provider openai" 会被当成用户登录失效。
+  // 必须是一条链。之前这里是两条独立的 if/else，第二条会把第一条的结果整个覆盖掉，
+  // 于是 "Agent run timed out after 900s" 这种有明确特征的错误最后落成 unknown_error。
+  //
+  // 顺序有讲究：
+  //   1. 超时/取消 —— 特征最明确，且文案完全不同
+  //   2. 工具参数格式错 —— 它的 raw 里带着工具名和参数，容易被 provider 正则误伤
+  //   3. provider → db → 网络 → 认证 —— 有具体关键词的在前
   let code: ErrorClass;
   if (TIMEOUT_PATTERN.test(raw)) code = "timeout_error";
   else if (raw.includes("abort") || raw.includes("cancel")) code = "run_aborted";
+  else if (TOOL_SCHEMA_PATTERN.test(raw)) code = "tool_schema_error";
   else if (PROVIDER_PATTERN.test(raw)) code = "provider_error";
   else if (DB_PATTERN.test(raw)) code = "db_error";
   else if (INFRA_PATTERN.test(raw)) code = "network_error";
