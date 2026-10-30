@@ -174,6 +174,42 @@ export type SubmitImageJobFn = (input: {
   error?: string;
 }>;
 
+/**
+ * 把画布元素 id 解析成真正可用的参考图。
+ *
+ * 系列图能不能成立，全靠参考图。模型习惯把「上一张图」的元素 id 直接丢进 inputImages，
+ * 而下游只认 http/data 开头的字符串，其余一律过滤——于是每张都从头重画，四张图互不相关，
+ * 提示词里那句 "same badge from the reference image" 成了空话。
+ */
+export async function resolveCanvasImageRefs(
+  client: { from: (table: string) => any },
+  canvasId: string,
+  refs: string[],
+): Promise<string[]> {
+  const needsLookup = refs.filter((ref) => !/^(https?:|data:)/.test(ref));
+  if (needsLookup.length === 0) {
+    return refs.filter((ref) => /^(https?:|data:)/.test(ref));
+  }
+
+  const { data } = await client.from("canvases").select("content").eq("id", canvasId).single();
+  const content = (data?.content ?? {}) as {
+    elements?: Array<{ id?: string; fileId?: string | null; isDeleted?: boolean }>;
+    files?: Record<string, { dataURL?: string; storageUrl?: string }>;
+  };
+  const elements = content.elements ?? [];
+  const files = content.files ?? {};
+
+  return refs
+    .map((ref) => {
+      if (/^(https?:|data:)/.test(ref)) return ref;
+      const element = elements.find((el) => String(el.id) === ref);
+      if (!element?.fileId) return null;
+      const file = files[String(element.fileId)];
+      return file?.dataURL ?? file?.storageUrl ?? null;
+    })
+    .filter((ref): ref is string => Boolean(ref));
+}
+
 export async function runImageGenerate(
   input: ImageGenerateInput,
   persistImage?: PersistImageFn,
@@ -390,6 +426,21 @@ export function createImageGenerateTool(deps?: {
           }
         } catch {
           // A kit that cannot be read must not block generation.
+        }
+      }
+
+      // 把元素 id 换成真图：不然下游会当非法 URL 全丢掉，系列图就散了。
+      const canvasId = (config as any)?.configurable?.canvas_id as string | undefined;
+      if (canvasId && prepared.inputImages?.length && deps?.createUserClient && accessToken) {
+        try {
+          const client = deps.createUserClient(accessToken);
+          const resolved = await resolveCanvasImageRefs(client, canvasId, prepared.inputImages);
+          prepared = {
+            ...prepared,
+            inputImages: [...new Set(resolved)],
+          };
+        } catch {
+          // 解析不了就按原样走，别让参考图解析挡住出图。
         }
       }
 
