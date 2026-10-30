@@ -80,6 +80,7 @@ log("WS 已连接");
 
 const seenTypes = new Map<string, number>();
 let questionsSeen = false;
+let ackRunId: string | undefined;
 ws.on("message", (raw) => {
   let msg: any;
   try {
@@ -88,6 +89,7 @@ ws.on("message", (raw) => {
     return;
   }
   seenTypes.set(msg.type, (seenTypes.get(msg.type) ?? 0) + 1);
+  if (msg.type === "command.ack" && msg.payload?.runId) ackRunId = msg.payload.runId;
   const text = JSON.stringify(msg);
   if (text.includes("ask_user_questions") && !questionsSeen) {
     log("  ⟵ 问卷工具被调用");
@@ -97,23 +99,19 @@ ws.on("message", (raw) => {
 });
 
 async function sendRun(prompt: string): Promise<string> {
+  ackRunId = undefined;
   ws.send(JSON.stringify({
     type: "command",
     action: "agent.run",
     payload: { sessionId, conversationId: randomUUID(), prompt, canvasId, accessToken: token },
   }));
   log(`→ 发送「${prompt.slice(0, 24)}…」`);
-  for (let i = 0; i < 30; i++) {
-    const { data } = await admin
-      .from("agent_runs")
-      .select("id")
-      .eq("session_id", sessionId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (data?.[0]) return data[0].id;
-    await sleep(1000);
+  // ack 比入库早：等 ack 里的 runId，别去猜「数据库里最新的 run」——那会拿到上一轮。
+  for (let i = 0; i < 60; i++) {
+    await sleep(500);
+    if (ackRunId) return ackRunId;
   }
-  throw new Error("run 未登记");
+  throw new Error("没等到 command.ack");
 }
 
 async function waitTerminal(runId: string, maxMs: number) {

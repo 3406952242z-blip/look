@@ -64,9 +64,15 @@ log("WS 已连接");
 // authenticateAndBind 是异步的：open 之后立刻发命令会被丢掉，等它绑完再发。
 await sleep(2500);
 
+// runId 只能从 ack 里拿。
+//
+// 之前用「查 agent_runs 里该会话最新的 run」来定位本轮，而 ack 比入库早，新 run 还没写进去，
+// 于是抓到了上一轮已完成的 run，立刻判定结束——脚本报 ❌ 而产品其实正常。这是个假失败。
+let ackRunId: string | undefined;
 ws.on("message", (raw) => {
   try {
     const msg = JSON.parse(String(raw));
+    if (msg.type === "command.ack" && msg.payload?.runId) ackRunId = msg.payload.runId;
     if (msg.type === "error") log(`  ⟵ error ${JSON.stringify(msg).slice(0, 180)}`);
   } catch {
     /* ignore */
@@ -80,18 +86,12 @@ ws.send(JSON.stringify({
 }));
 log(`→ 发送「${prompt}」`);
 
-let runId: string | undefined;
+let runId = ackRunId;
 for (let i = 0; i < 30 && !runId; i++) {
-  const { data } = await admin
-    .from("agent_runs")
-    .select("id,status,created_at")
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  if (data?.[0]) runId = data[0].id;
-  else await sleep(1000);
+  await sleep(500);
+  runId = ackRunId;
 }
-if (!runId) throw new Error("run 未登记");
+if (!runId) throw new Error("没等到 command.ack");
 log(`run ${runId.slice(0, 8)}`);
 
 let last = "";
@@ -114,8 +114,10 @@ while (Date.now() < runDeadline) {
   await sleep(3000);
 }
 
+// 只想验链路、不想等出图时用 SKIP_CANVAS_WAIT=1
 let imageCount = beforeCount;
-for (let i = 0; i < 25; i++) {
+const canvasWaits = process.env.SKIP_CANVAS_WAIT ? 0 : 25;
+for (let i = 0; i < canvasWaits; i++) {
   const { data } = await admin.from("canvases").select("content").eq("id", canvasId).single();
   const els = ((data?.content as any)?.elements ?? []) as any[];
   imageCount = els.filter((e) => e.type === "image" && !e.isDeleted).length;
