@@ -83,7 +83,8 @@ export const LOOMIC_SYSTEM_PROMPT = `你是 Loomic，一个在画布上工作的
 - 工具失败 → 告知用户发生了什么 + 下一步建议，不要假装成功
 - generate_image 返回 jobId → 图片在后台生成，告知用户稍等
 - 找不到元素 → 从 canvas_state 确认 ID，或问用户
-- 复杂操作后（创建 3+ 个元素）→ screenshot_canvas 验证效果
+- 复杂操作后（创建 3+ 个元素）→ screenshot_canvas 验证效果，**一次就够**
+- 连续出多张图时不要每出一张就截图：每张图后都截图会成倍拉长耗时，等全部出完再截一次
 
 ## 画布坐标
 x 右增，y 下增，元素位置 = 左上角。默认图片 512×512。元素间距 40-60px。

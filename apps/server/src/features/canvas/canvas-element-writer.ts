@@ -292,6 +292,32 @@ export async function insertImageElement(
   const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
   const files = ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
 
+  // 同一张图可能被插两次：agent 侧插入和 worker 兜底各来一遍，两边各自读到的都是
+  // 旧快照，于是同一文件出现两个元素、坐标只差几个像素。这里在写之前按对象路径查一遍，
+  // 已经引用这张图的元素直接返回，不再叠一个。
+  const baseName = opts.objectPath.split("/").pop() ?? opts.objectPath;
+  const existingFile = Object.entries(files).find(([, file]) => {
+    const ref = String(
+      (file as { storageUrl?: string; dataURL?: string })?.storageUrl ??
+        (file as { dataURL?: string })?.dataURL ??
+        "",
+    );
+    return ref.includes(opts.objectPath) || (baseName.length > 8 && ref.includes(baseName));
+  });
+  if (existingFile) {
+    const [existingFileId] = existingFile;
+    const existingElement = elements.find(
+      (element) =>
+        !element.isDeleted && String((element as { fileId?: string }).fileId) === existingFileId,
+    );
+    if (existingElement) {
+      console.log(
+        `[canvas-element-writer] 已存在，跳过插入 canvasId=${opts.canvasId} elementId=${existingElement.id}`,
+      );
+      return { elementId: String(existingElement.id) };
+    }
+  }
+
   // 3. Placement — merge: honor explicit width/height when given (models
   // frequently send size without coordinates), auto-locate the rest.
   const auto = calculateAutoPlacement(

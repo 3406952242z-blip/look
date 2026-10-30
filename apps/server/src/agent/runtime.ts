@@ -1103,8 +1103,12 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
       // Bound wall-clock time so a looping or stuck model cannot burn
       // relay quota forever. Declared OUTSIDE the outer try so the finally
       // block can clear it. Override with AGENT_RUN_TIMEOUT_MS (0 = off).
+      // 默认 15 分钟。
+      //
+      // 品牌套件一次出 4 张图，每张 ~43s 生成 + 一次画布截图往返，10 分钟会在最后一张上
+      // 被砍掉：产物其实已经落到画布，run 却被标成 failed，用户看到"失败"却看到图。
       const runTimeoutMs =
-        Number(process.env.AGENT_RUN_TIMEOUT_MS ?? "") || 600_000;
+        Number(process.env.AGENT_RUN_TIMEOUT_MS ?? "") || 900_000;
       let runTimedOut = false;
       const watchdog =
         runTimeoutMs > 0
