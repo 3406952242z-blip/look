@@ -18,6 +18,7 @@ import { createCreditService, type CreditService } from "./features/credits/cred
 import { createUnlimitedCreditService } from "./features/credits/self-use.js";
 import { getExecutor, type ExecutorContext } from "./features/jobs/job-executor.js";
 import { runDueCommissions } from "./features/commissions/commission-scheduler.js";
+import { reapStaleRuns } from "./features/agent-runs/stale-run-reaper.js";
 import {
   bucketFromSignedUrl,
   insertImageElement,
@@ -106,6 +107,17 @@ async function main() {
     );
   }, COMMISSION_TICK_MS);
   commissionTimer.unref?.();
+
+  // 僵尸 run 回收：启动时先收一遍（进程重启会留下 running），之后每 2 分钟一次。
+  // 只改「永远不可能完成」的行，不动正常流程。
+  const RUN_REAP_TICK_MS = 2 * 60 * 1000;
+  const reap = () =>
+    reapStaleRuns({ getAdminClient }).catch((error) =>
+      console.log(`${tag} stale run reaper crashed: ${String(error)}`),
+    );
+  void reap();
+  const runReaperTimer = setInterval(() => void reap(), RUN_REAP_TICK_MS);
+  runReaperTimer.unref?.();
 
   let running = true;
   let shuttingDown = false;

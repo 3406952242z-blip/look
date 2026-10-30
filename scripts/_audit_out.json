@@ -1,0 +1,1763 @@
+
+### fn_privs
+[
+ {
+  "proname": "asset_object_project_matches_workspace",
+  "args": "p_project_id uuid, p_workspace_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "bootstrap_user_foundation",
+  "args": "p_user_id uuid, p_email text, p_user_meta jsonb",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": false
+ },
+ {
+  "proname": "is_project_admin_or_owner",
+  "args": "p_project_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "is_project_member",
+  "args": "p_project_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "is_workspace_admin_or_owner",
+  "args": "p_workspace_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "is_workspace_member",
+  "args": "p_workspace_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "is_workspace_owner",
+  "args": "p_workspace_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "prevent_profile_email_change",
+  "args": "",
+  "secdef": false,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": false
+ },
+ {
+  "proname": "try_parse_uuid",
+  "args": "p_value text",
+  "secdef": false,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "workspace_asset_workspace",
+  "args": "name text",
+  "secdef": false,
+  "config": "",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "bootstrap_and_load_viewer",
+  "args": "p_user_id uuid, p_email text, p_user_meta jsonb",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "bootstrap_viewer",
+  "args": "p_user_id uuid, p_email text, p_user_meta jsonb",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": false
+ },
+ {
+  "proname": "claim_daily_credits",
+  "args": "p_workspace_id uuid, p_amount integer",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "create_project_with_canvas",
+  "args": "p_workspace_id uuid, p_name text, p_slug text, p_description text, p_canvas_name text",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": true
+ },
+ {
+  "proname": "deduct_credits",
+  "args": "p_workspace_id uuid, p_user_id uuid, p_amount integer, p_job_id uuid, p_description text",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "grant_plan_credits",
+  "args": "p_workspace_id uuid, p_plan subscription_plan, p_credits integer",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "handle_new_user",
+  "args": "",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": false,
+  "auth_exec": false
+ },
+ {
+  "proname": "increment_job_attempt",
+  "args": "p_job_id uuid",
+  "secdef": false,
+  "config": "",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "init_workspace_credits",
+  "args": "",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "init_workspace_skills",
+  "args": "",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "load_viewer",
+  "args": "p_user_id uuid",
+  "secdef": true,
+  "config": "search_path=\"\"",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "refund_credits",
+  "args": "p_workspace_id uuid, p_user_id uuid, p_amount integer, p_job_id uuid, p_description text",
+  "secdef": true,
+  "config": "search_path=public",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "set_updated_at",
+  "args": "",
+  "secdef": false,
+  "config": "search_path=\"\"",
+  "anon_exec": true,
+  "auth_exec": true
+ },
+ {
+  "proname": "update_skills_updated_at",
+  "args": "",
+  "secdef": false,
+  "config": "",
+  "anon_exec": true,
+  "auth_exec": true
+ }
+]
+
+### rls_tables_no_policy
+[
+ {
+  "relname": "agent_runs",
+  "relrowsecurity": true
+ },
+ {
+  "relname": "email_verification_codes",
+  "relrowsecurity": true
+ }
+]
+
+### tables_no_rls
+[
+ {
+  "relname": "checkpoint_blobs"
+ },
+ {
+  "relname": "checkpoint_migrations"
+ },
+ {
+  "relname": "checkpoint_writes"
+ },
+ {
+  "relname": "checkpoints"
+ },
+ {
+  "relname": "store"
+ },
+ {
+  "relname": "store_migrations"
+ }
+]
+
+### policies
+[
+ {
+  "schemaname": "public",
+  "tablename": "agent_memories",
+  "policyname": "agent_memories_own",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(user_id = auth.uid())",
+  "with_check": "(user_id = auth.uid())"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "asset_objects",
+  "policyname": "asset_objects_delete_admin",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_admin_or_owner(asset_objects.workspace_id) AS is_workspace_admin_or_owner)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "asset_objects",
+  "policyname": "asset_objects_insert_admin",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(( SELECT private.is_workspace_admin_or_owner(asset_objects.workspace_id) AS is_workspace_admin_or_owner) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))) AND ( SELECT private.asset_object_project_matches_workspace(asset_objects.project_id, asset_objects.workspace_id) AS asset_object_project_matches_workspace))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "asset_objects",
+  "policyname": "asset_objects_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(asset_objects.workspace_id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "asset_objects",
+  "policyname": "asset_objects_update_admin",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_admin_or_owner(asset_objects.workspace_id) AS is_workspace_admin_or_owner)",
+  "with_check": "(( SELECT private.is_workspace_admin_or_owner(asset_objects.workspace_id) AS is_workspace_admin_or_owner) AND ( SELECT private.asset_object_project_matches_workspace(asset_objects.project_id, asset_objects.workspace_id) AS asset_object_project_matches_workspace))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "background_jobs",
+  "policyname": "background_jobs_service_role",
+  "cmd": "ALL",
+  "roles": "{service_role}",
+  "qual": "true",
+  "with_check": "true"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "background_jobs",
+  "policyname": "background_jobs_user_policy",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(auth.uid() = created_by)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "brand_kit_assets",
+  "policyname": "brand_kit_assets_policy",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM brand_kits\n  WHERE ((brand_kits.id = brand_kit_assets.kit_id) AND (brand_kits.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "brand_kits",
+  "policyname": "brand_kits_user_policy",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(auth.uid() = user_id)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvas_comments",
+  "policyname": "canvas_comments_read",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(canvas_id IN ( SELECT c.id\n   FROM (canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n  WHERE private.is_project_member(p.id)))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvas_comments",
+  "policyname": "canvas_comments_write_owner",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(canvas_id IN ( SELECT c.id\n   FROM (canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n  WHERE private.is_project_member(p.id)))",
+  "with_check": "(canvas_id IN ( SELECT c.id\n   FROM (canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n  WHERE private.is_project_member(p.id)))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvas_shares",
+  "policyname": "canvas_shares_owner",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(created_by = auth.uid())",
+  "with_check": "(created_by = auth.uid())"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvases",
+  "policyname": "canvases_delete_admin",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_project_admin_or_owner(canvases.project_id) AS is_project_admin_or_owner)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvases",
+  "policyname": "canvases_insert_admin",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(( SELECT private.is_project_admin_or_owner(canvases.project_id) AS is_project_admin_or_owner) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvases",
+  "policyname": "canvases_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_project_member(canvases.project_id) AS is_project_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "canvases",
+  "policyname": "canvases_update_admin",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_project_admin_or_owner(canvases.project_id) AS is_project_admin_or_owner)",
+  "with_check": "( SELECT private.is_project_admin_or_owner(canvases.project_id) AS is_project_admin_or_owner)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_messages",
+  "policyname": "chat_messages_delete",
+  "cmd": "DELETE",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM (((chat_sessions cs\n     JOIN canvases c ON ((c.id = cs.canvas_id)))\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((cs.id = chat_messages.session_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_messages",
+  "policyname": "chat_messages_insert",
+  "cmd": "INSERT",
+  "roles": "{public}",
+  "qual": null,
+  "with_check": "(EXISTS ( SELECT 1\n   FROM (((chat_sessions cs\n     JOIN canvases c ON ((c.id = cs.canvas_id)))\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((cs.id = chat_messages.session_id) AND (wm.user_id = auth.uid()))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_messages",
+  "policyname": "chat_messages_select",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM (((chat_sessions cs\n     JOIN canvases c ON ((c.id = cs.canvas_id)))\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((cs.id = chat_messages.session_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_sessions",
+  "policyname": "chat_sessions_delete",
+  "cmd": "DELETE",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM ((canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((c.id = chat_sessions.canvas_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_sessions",
+  "policyname": "chat_sessions_insert",
+  "cmd": "INSERT",
+  "roles": "{public}",
+  "qual": null,
+  "with_check": "(EXISTS ( SELECT 1\n   FROM ((canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((c.id = chat_sessions.canvas_id) AND (wm.user_id = auth.uid()))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_sessions",
+  "policyname": "chat_sessions_select",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM ((canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((c.id = chat_sessions.canvas_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "chat_sessions",
+  "policyname": "chat_sessions_update",
+  "cmd": "UPDATE",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM ((canvases c\n     JOIN projects p ON ((p.id = c.project_id)))\n     JOIN workspace_members wm ON ((wm.workspace_id = p.workspace_id)))\n  WHERE ((c.id = chat_sessions.canvas_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "commission_runs",
+  "policyname": "commission_runs_insert",
+  "cmd": "INSERT",
+  "roles": "{public}",
+  "qual": null,
+  "with_check": "(commission_id IN ( SELECT design_commissions.id\n   FROM design_commissions\n  WHERE (design_commissions.created_by = auth.uid())))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "commission_runs",
+  "policyname": "commission_runs_own",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(commission_id IN ( SELECT design_commissions.id\n   FROM design_commissions\n  WHERE (design_commissions.created_by = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "credit_balances",
+  "policyname": "Users can read own workspace balance",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(workspace_id IN ( SELECT wm.workspace_id\n   FROM workspace_members wm\n  WHERE (wm.user_id = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "credit_transactions",
+  "policyname": "Users can read own workspace transactions",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(workspace_id IN ( SELECT wm.workspace_id\n   FROM workspace_members wm\n  WHERE (wm.user_id = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "daily_credit_claims",
+  "policyname": "Users can read own daily claims",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(workspace_id IN ( SELECT wm.workspace_id\n   FROM workspace_members wm\n  WHERE (wm.user_id = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "design_commissions",
+  "policyname": "design_commissions_select",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "((created_by = auth.uid()) OR (workspace_id IN ( SELECT workspace_members.workspace_id\n   FROM workspace_members\n  WHERE (workspace_members.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "design_commissions",
+  "policyname": "design_commissions_write",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(created_by = auth.uid())",
+  "with_check": "(created_by = auth.uid())"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "design_research_reports",
+  "policyname": "design_research_reports_member_delete",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_project_member(design_research_reports.project_id) AS is_project_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "design_research_reports",
+  "policyname": "design_research_reports_member_insert",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(( SELECT private.is_project_member(design_research_reports.project_id) AS is_project_member) AND (created_by = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "design_research_reports",
+  "policyname": "design_research_reports_member_select",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_project_member(design_research_reports.project_id) AS is_project_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "home_discovery_cases",
+  "policyname": "home_discovery_cases_select_authenticated",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((is_active = true) AND (EXISTS ( SELECT 1\n   FROM home_discovery_categories\n  WHERE ((home_discovery_categories.key = home_discovery_cases.category_key) AND (home_discovery_categories.is_active = true)))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "home_discovery_categories",
+  "policyname": "home_discovery_categories_select_authenticated",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "(is_active = true)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "home_example_categories",
+  "policyname": "home_example_categories_select_authenticated",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "(is_active = true)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "home_example_examples",
+  "policyname": "home_example_examples_select_authenticated",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((is_active = true) AND (EXISTS ( SELECT 1\n   FROM home_example_categories\n  WHERE ((home_example_categories.key = home_example_examples.category_key) AND (home_example_categories.is_active = true)))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "inspiration_items",
+  "policyname": "inspiration_items_delete_own",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "inspiration_items",
+  "policyname": "inspiration_items_insert_own",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "inspiration_items",
+  "policyname": "inspiration_items_select_own",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "payment_events",
+  "policyname": "Users can read own workspace payment events",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(workspace_id IN ( SELECT wm.workspace_id\n   FROM workspace_members wm\n  WHERE (wm.user_id = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "profiles",
+  "policyname": "profiles_insert_own",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (id = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "profiles",
+  "policyname": "profiles_select_own",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (id = ( SELECT auth.uid() AS uid)))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "profiles",
+  "policyname": "profiles_select_public",
+  "cmd": "SELECT",
+  "roles": "{anon,authenticated}",
+  "qual": "(is_public = true)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "profiles",
+  "policyname": "profiles_update_own",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (id = ( SELECT auth.uid() AS uid)))",
+  "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (id = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "project_connectors",
+  "policyname": "project_connectors_member_delete",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(project_connectors.workspace_id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "project_connectors",
+  "policyname": "project_connectors_member_insert",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "( SELECT private.is_workspace_member(project_connectors.workspace_id) AS is_workspace_member)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "project_connectors",
+  "policyname": "project_connectors_member_select",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(project_connectors.workspace_id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "project_connectors",
+  "policyname": "project_connectors_member_update",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(project_connectors.workspace_id) AS is_workspace_member)",
+  "with_check": "( SELECT private.is_workspace_member(project_connectors.workspace_id) AS is_workspace_member)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "projects",
+  "policyname": "projects_delete_admin",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_admin_or_owner(projects.workspace_id) AS is_workspace_admin_or_owner)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "projects",
+  "policyname": "projects_insert_admin",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(( SELECT private.is_workspace_admin_or_owner(projects.workspace_id) AS is_workspace_admin_or_owner) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "projects",
+  "policyname": "projects_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(projects.workspace_id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "projects",
+  "policyname": "projects_update_admin",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_admin_or_owner(projects.workspace_id) AS is_workspace_admin_or_owner)",
+  "with_check": "( SELECT private.is_workspace_admin_or_owner(projects.workspace_id) AS is_workspace_admin_or_owner)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "public_works",
+  "policyname": "public_works_delete_own",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "public_works",
+  "policyname": "public_works_insert_own",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "public_works",
+  "policyname": "public_works_select_own",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "public_works",
+  "policyname": "public_works_select_public",
+  "cmd": "SELECT",
+  "roles": "{anon,authenticated}",
+  "qual": "((is_public = true) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = public_works.user_id) AND (p.is_public = true)))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "public_works",
+  "policyname": "public_works_update_own",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+  "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skill_files",
+  "policyname": "skill_files_delete",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM skills s\n  WHERE ((s.id = skill_files.skill_id) AND (s.source = 'user'::text) AND (s.created_by = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skill_files",
+  "policyname": "skill_files_insert",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(EXISTS ( SELECT 1\n   FROM skills s\n  WHERE ((s.id = skill_files.skill_id) AND (s.source = 'user'::text) AND (s.created_by = auth.uid()))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skill_files",
+  "policyname": "skill_files_select",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM skills s\n  WHERE ((s.id = skill_files.skill_id) AND ((s.source = ANY (ARRAY['system'::text, 'community'::text])) OR (s.created_by = auth.uid())))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skill_files",
+  "policyname": "skill_files_service",
+  "cmd": "ALL",
+  "roles": "{service_role}",
+  "qual": "true",
+  "with_check": "true"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skill_files",
+  "policyname": "skill_files_update",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM skills s\n  WHERE ((s.id = skill_files.skill_id) AND (s.source = 'user'::text) AND (s.created_by = auth.uid()))))",
+  "with_check": "(EXISTS ( SELECT 1\n   FROM skills s\n  WHERE ((s.id = skill_files.skill_id) AND (s.source = 'user'::text) AND (s.created_by = auth.uid()))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_delete_user",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "(created_by = auth.uid())",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_insert_user",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((source = 'user'::text) AND (created_by = auth.uid()))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_public_select",
+  "cmd": "SELECT",
+  "roles": "{anon,authenticated}",
+  "qual": "(source = ANY (ARRAY['system'::text, 'community'::text]))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_select_all",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((source = ANY (ARRAY['system'::text, 'community'::text])) OR (created_by = auth.uid()))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_service",
+  "cmd": "ALL",
+  "roles": "{service_role}",
+  "qual": "true",
+  "with_check": "true"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "skills",
+  "policyname": "skills_update_user",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "(created_by = auth.uid())",
+  "with_check": "(created_by = auth.uid())"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "subject_assets",
+  "policyname": "subject_assets_user_policy",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(auth.uid() = created_by)",
+  "with_check": "(auth.uid() = created_by)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "subscriptions",
+  "policyname": "Users can read own workspace subscription",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(workspace_id IN ( SELECT wm.workspace_id\n   FROM workspace_members wm\n  WHERE (wm.user_id = auth.uid())))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "user_api_configs",
+  "policyname": "own config rw",
+  "cmd": "ALL",
+  "roles": "{public}",
+  "qual": "(auth.uid() = user_id)",
+  "with_check": "(auth.uid() = user_id)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_members",
+  "policyname": "workspace_members_delete_owner",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_owner(workspace_members.workspace_id) AS is_workspace_owner)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_members",
+  "policyname": "workspace_members_insert_owner",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "( SELECT private.is_workspace_owner(workspace_members.workspace_id) AS is_workspace_owner)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_members",
+  "policyname": "workspace_members_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(workspace_members.workspace_id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_members",
+  "policyname": "workspace_members_update_owner",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_owner(workspace_members.workspace_id) AS is_workspace_owner)",
+  "with_check": "( SELECT private.is_workspace_owner(workspace_members.workspace_id) AS is_workspace_owner)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_settings",
+  "policyname": "workspace_settings_insert",
+  "cmd": "INSERT",
+  "roles": "{public}",
+  "qual": null,
+  "with_check": "(EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = workspace_settings.workspace_id) AND (wm.user_id = auth.uid()) AND (wm.role = ANY (ARRAY['owner'::workspace_member_role, 'admin'::workspace_member_role])))))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_settings",
+  "policyname": "workspace_settings_select",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = workspace_settings.workspace_id) AND (wm.user_id = auth.uid()))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_settings",
+  "policyname": "workspace_settings_update",
+  "cmd": "UPDATE",
+  "roles": "{public}",
+  "qual": "(EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = workspace_settings.workspace_id) AND (wm.user_id = auth.uid()) AND (wm.role = ANY (ARRAY['owner'::workspace_member_role, 'admin'::workspace_member_role])))))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_skills",
+  "policyname": "ws_skills_delete",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "private.is_workspace_admin_or_owner(workspace_id)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_skills",
+  "policyname": "ws_skills_insert",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "private.is_workspace_admin_or_owner(workspace_id)"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_skills",
+  "policyname": "ws_skills_select",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "private.is_workspace_member(workspace_id)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_skills",
+  "policyname": "ws_skills_service",
+  "cmd": "ALL",
+  "roles": "{service_role}",
+  "qual": "true",
+  "with_check": "true"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspace_skills",
+  "policyname": "ws_skills_update",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "private.is_workspace_admin_or_owner(workspace_id)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspaces",
+  "policyname": "workspaces_delete_owner",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (owner_user_id = ( SELECT auth.uid() AS uid)))",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspaces",
+  "policyname": "workspaces_insert_owner",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (owner_user_id = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspaces",
+  "policyname": "workspaces_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "( SELECT private.is_workspace_member(workspaces.id) AS is_workspace_member)",
+  "with_check": null
+ },
+ {
+  "schemaname": "public",
+  "tablename": "workspaces",
+  "policyname": "workspaces_update_owner",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (owner_user_id = ( SELECT auth.uid() AS uid)))",
+  "with_check": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (owner_user_id = ( SELECT auth.uid() AS uid)))"
+ }
+]
+
+### fk_without_index
+[
+ {
+  "tbl": "agent_memories",
+  "conname": "agent_memories_project_id_fkey",
+  "def": "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "agent_memories",
+  "conname": "agent_memories_workspace_id_fkey",
+  "def": "FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "asset_objects",
+  "conname": "asset_objects_project_workspace_fkey",
+  "def": "FOREIGN KEY (project_id, workspace_id) REFERENCES projects(id, workspace_id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "background_jobs",
+  "conname": "background_jobs_canvas_id_fkey",
+  "def": "FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "background_jobs",
+  "conname": "background_jobs_project_id_fkey",
+  "def": "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "background_jobs",
+  "conname": "background_jobs_session_id_fkey",
+  "def": "FOREIGN KEY (session_id) REFERENCES chat_sessions(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "canvas_comments",
+  "conname": "canvas_comments_share_id_fkey",
+  "def": "FOREIGN KEY (share_id) REFERENCES canvas_shares(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "canvas_shares",
+  "conname": "canvas_shares_canvas_id_fkey",
+  "def": "FOREIGN KEY (canvas_id) REFERENCES canvases(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "canvas_shares",
+  "conname": "canvas_shares_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "canvases",
+  "conname": "canvases_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "chat_sessions",
+  "conname": "chat_sessions_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+ },
+ {
+  "tbl": "credit_transactions",
+  "conname": "credit_transactions_user_id_fkey",
+  "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id)"
+ },
+ {
+  "tbl": "design_commissions",
+  "conname": "design_commissions_brand_kit_id_fkey",
+  "def": "FOREIGN KEY (brand_kit_id) REFERENCES brand_kits(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "design_commissions",
+  "conname": "design_commissions_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "design_commissions",
+  "conname": "design_commissions_project_id_fkey",
+  "def": "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "design_research_reports",
+  "conname": "design_research_reports_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "projects",
+  "conname": "projects_brand_kit_id_fkey",
+  "def": "FOREIGN KEY (brand_kit_id) REFERENCES brand_kits(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "public_works",
+  "conname": "public_works_project_id_fkey",
+  "def": "FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "subject_assets",
+  "conname": "subject_assets_created_by_fkey",
+  "def": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "subject_assets",
+  "conname": "subject_assets_workspace_id_fkey",
+  "def": "FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE"
+ },
+ {
+  "tbl": "workspace_skills",
+  "conname": "workspace_skills_installed_by_fkey",
+  "def": "FOREIGN KEY (installed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+ },
+ {
+  "tbl": "workspace_skills",
+  "conname": "workspace_skills_skill_id_fkey",
+  "def": "FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE"
+ }
+]
+
+### table_stats
+[
+ {
+  "relname": "home_discovery_cases",
+  "n_live_tup": "257",
+  "seq_scan": "819",
+  "idx_scan": "871",
+  "size": "432 kB"
+ },
+ {
+  "relname": "brand_kit_assets",
+  "n_live_tup": "116",
+  "seq_scan": "127",
+  "idx_scan": "287",
+  "size": "144 kB"
+ },
+ {
+  "relname": "home_example_examples",
+  "n_live_tup": "88",
+  "seq_scan": "1042",
+  "idx_scan": "125",
+  "size": "240 kB"
+ },
+ {
+  "relname": "asset_objects",
+  "n_live_tup": "41",
+  "seq_scan": "83",
+  "idx_scan": "93",
+  "size": "224 kB"
+ },
+ {
+  "relname": "workspace_skills",
+  "n_live_tup": "39",
+  "seq_scan": "175",
+  "idx_scan": "520",
+  "size": "96 kB"
+ },
+ {
+  "relname": "skill_files",
+  "n_live_tup": "36",
+  "seq_scan": "45",
+  "idx_scan": "161",
+  "size": "240 kB"
+ },
+ {
+  "relname": "chat_messages",
+  "n_live_tup": "32",
+  "seq_scan": "87",
+  "idx_scan": "445",
+  "size": "200 kB"
+ },
+ {
+  "relname": "agent_runs",
+  "n_live_tup": "24",
+  "seq_scan": "310",
+  "idx_scan": "65",
+  "size": "96 kB"
+ },
+ {
+  "relname": "projects",
+  "n_live_tup": "18",
+  "seq_scan": "7472",
+  "idx_scan": "19054",
+  "size": "136 kB"
+ },
+ {
+  "relname": "canvases",
+  "n_live_tup": "18",
+  "seq_scan": "729",
+  "idx_scan": "18863",
+  "size": "22 MB"
+ },
+ {
+  "relname": "chat_sessions",
+  "n_live_tup": "16",
+  "seq_scan": "216",
+  "idx_scan": "3894",
+  "size": "64 kB"
+ },
+ {
+  "relname": "skills",
+  "n_live_tup": "13",
+  "seq_scan": "144",
+  "idx_scan": "2534",
+  "size": "288 kB"
+ },
+ {
+  "relname": "background_jobs",
+  "n_live_tup": "12",
+  "seq_scan": "153",
+  "idx_scan": "1227",
+  "size": "472 kB"
+ },
+ {
+  "relname": "home_discovery_categories",
+  "n_live_tup": "10",
+  "seq_scan": "1011",
+  "idx_scan": "1624",
+  "size": "48 kB"
+ },
+ {
+  "relname": "brand_kits",
+  "n_live_tup": "7",
+  "seq_scan": "43",
+  "idx_scan": "1222",
+  "size": "168 kB"
+ },
+ {
+  "relname": "home_example_categories",
+  "n_live_tup": "7",
+  "seq_scan": "1980",
+  "idx_scan": "154",
+  "size": "48 kB"
+ },
+ {
+  "relname": "canvas_shares",
+  "n_live_tup": "4",
+  "seq_scan": "23",
+  "idx_scan": "36",
+  "size": "64 kB"
+ },
+ {
+  "relname": "profiles",
+  "n_live_tup": "3",
+  "seq_scan": "1553",
+  "idx_scan": "1570",
+  "size": "96 kB"
+ },
+ {
+  "relname": "subscriptions",
+  "n_live_tup": "3",
+  "seq_scan": "32",
+  "idx_scan": "524",
+  "size": "64 kB"
+ },
+ {
+  "relname": "credit_balances",
+  "n_live_tup": "3",
+  "seq_scan": "129",
+  "idx_scan": "436",
+  "size": "56 kB"
+ },
+ {
+  "relname": "workspace_members",
+  "n_live_tup": "3",
+  "seq_scan": "36289",
+  "idx_scan": "11729",
+  "size": "72 kB"
+ },
+ {
+  "relname": "workspaces",
+  "n_live_tup": "3",
+  "seq_scan": "67",
+  "idx_scan": "6151",
+  "size": "64 kB"
+ },
+ {
+  "relname": "canvas_comments",
+  "n_live_tup": "3",
+  "seq_scan": "2",
+  "idx_scan": "29",
+  "size": "48 kB"
+ },
+ {
+  "relname": "agent_memories",
+  "n_live_tup": "2",
+  "seq_scan": "13",
+  "idx_scan": "35",
+  "size": "64 kB"
+ },
+ {
+  "relname": "design_commissions",
+  "n_live_tup": "2",
+  "seq_scan": "54",
+  "idx_scan": "416",
+  "size": "120 kB"
+ },
+ {
+  "relname": "credit_transactions",
+  "n_live_tup": "1",
+  "seq_scan": "74",
+  "idx_scan": "12",
+  "size": "64 kB"
+ },
+ {
+  "relname": "commission_runs",
+  "n_live_tup": "1",
+  "seq_scan": "2",
+  "idx_scan": "13",
+  "size": "48 kB"
+ },
+ {
+  "relname": "daily_credit_claims",
+  "n_live_tup": "1",
+  "seq_scan": "17",
+  "idx_scan": "437",
+  "size": "40 kB"
+ },
+ {
+  "relname": "workspace_settings",
+  "n_live_tup": "0",
+  "seq_scan": "18",
+  "idx_scan": "126",
+  "size": "32 kB"
+ },
+ {
+  "relname": "subject_assets",
+  "n_live_tup": "0",
+  "seq_scan": "76",
+  "idx_scan": "5",
+  "size": "32 kB"
+ },
+ {
+  "relname": "email_verification_codes",
+  "n_live_tup": "0",
+  "seq_scan": "8",
+  "idx_scan": "18",
+  "size": "48 kB"
+ },
+ {
+  "relname": "payment_events",
+  "n_live_tup": "0",
+  "seq_scan": "20",
+  "idx_scan": "20",
+  "size": "32 kB"
+ },
+ {
+  "relname": "inspiration_items",
+  "n_live_tup": "0",
+  "seq_scan": "2",
+  "idx_scan": "19",
+  "size": "48 kB"
+ },
+ {
+  "relname": "public_works",
+  "n_live_tup": "0",
+  "seq_scan": "3",
+  "idx_scan": "45",
+  "size": "64 kB"
+ },
+ {
+  "relname": "user_api_configs",
+  "n_live_tup": "0",
+  "seq_scan": "19",
+  "idx_scan": "132",
+  "size": "32 kB"
+ },
+ {
+  "relname": "project_connectors",
+  "n_live_tup": "0",
+  "seq_scan": "27",
+  "idx_scan": "16",
+  "size": "64 kB"
+ },
+ {
+  "relname": "design_research_reports",
+  "n_live_tup": "0",
+  "seq_scan": "13",
+  "idx_scan": "10",
+  "size": "48 kB"
+ }
+]
+
+### unused_indexes
+[
+ {
+  "tbl": "asset_objects",
+  "idx": "asset_objects_bucket_object_path_key",
+  "idx_scan": "0",
+  "size": "40 kB"
+ },
+ {
+  "tbl": "brand_kit_assets",
+  "idx": "brand_kit_assets_pkey",
+  "idx_scan": "0",
+  "size": "32 kB"
+ },
+ {
+  "tbl": "asset_objects",
+  "idx": "asset_objects_tags_gin_idx",
+  "idx_scan": "0",
+  "size": "24 kB"
+ },
+ {
+  "tbl": "chat_sessions",
+  "idx": "chat_sessions_thread_id_non_null_idx",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "skills",
+  "idx": "skills_category_idx",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "workspace_skills",
+  "idx": "workspace_skills_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "daily_credit_claims",
+  "idx": "daily_credit_claims_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "subscriptions",
+  "idx": "subscriptions_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "credit_balances",
+  "idx": "credit_balances_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "credit_transactions",
+  "idx": "credit_transactions_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "project_connectors",
+  "idx": "project_connectors_workspace_id_url_key",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "projects",
+  "idx": "projects_workspace_slug_key",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "agent_runs",
+  "idx": "agent_runs_thread_id_created_at_idx",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "profiles",
+  "idx": "profiles_public_slug_key",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "inspiration_items",
+  "idx": "inspiration_items_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "asset_objects",
+  "idx": "asset_objects_workspace_created_idx",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "projects",
+  "idx": "projects_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "skill_files",
+  "idx": "skill_files_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "commission_runs",
+  "idx": "commission_runs_pkey",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "canvas_shares",
+  "idx": "canvas_shares_token_key",
+  "idx_scan": "0",
+  "size": "16 kB"
+ },
+ {
+  "tbl": "subscriptions",
+  "idx": "idx_subscriptions_ls_customer",
+  "idx_scan": "0",
+  "size": "8192 bytes"
+ },
+ {
+  "tbl": "payment_events",
+  "idx": "payment_events_pkey",
+  "idx_scan": "0",
+  "size": "8192 bytes"
+ },
+ {
+  "tbl": "payment_events",
+  "idx": "idx_payment_events_ls_event",
+  "idx_scan": "0",
+  "size": "8192 bytes"
+ },
+ {
+  "tbl": "subscriptions",
+  "idx": "idx_subscriptions_ls_subscription",
+  "idx_scan": "0",
+  "size": "8192 bytes"
+ }
+]
+
+### buckets
+[
+ {
+  "id": "brand-kit-assets",
+  "public": false,
+  "file_size_limit": "10485760",
+  "allowed_mime_types": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif",
+   "image/svg+xml"
+  ]
+ },
+ {
+  "id": "canvases",
+  "public": true,
+  "file_size_limit": "5242880",
+  "allowed_mime_types": [
+   "image/png"
+  ]
+ },
+ {
+  "id": "deliverables",
+  "public": true,
+  "file_size_limit": null,
+  "allowed_mime_types": null
+ },
+ {
+  "id": "project-assets",
+  "public": true,
+  "file_size_limit": "52428800",
+  "allowed_mime_types": null
+ },
+ {
+  "id": "user-avatars",
+  "public": false,
+  "file_size_limit": "5242880",
+  "allowed_mime_types": [
+   "image/png",
+   "image/jpeg",
+   "image/webp",
+   "image/gif"
+  ]
+ },
+ {
+  "id": "workspace-assets",
+  "public": false,
+  "file_size_limit": "52428800",
+  "allowed_mime_types": null
+ }
+]
+
+### storage_policies
+[
+ {
+  "policyname": "brand_kit_assets_delete",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'brand-kit-assets'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+  "with_check": null
+ },
+ {
+  "policyname": "brand_kit_assets_insert",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((bucket_id = 'brand-kit-assets'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))"
+ },
+ {
+  "policyname": "brand_kit_assets_select",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'brand-kit-assets'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+  "with_check": null
+ },
+ {
+  "policyname": "brand_kit_assets_update",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'brand-kit-assets'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+  "with_check": "((bucket_id = 'brand-kit-assets'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))"
+ },
+ {
+  "policyname": "canvases_insert_authenticated",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "(bucket_id = 'canvases'::text)"
+ },
+ {
+  "policyname": "canvases_select_public",
+  "cmd": "SELECT",
+  "roles": "{public}",
+  "qual": "(bucket_id = 'canvases'::text)",
+  "with_check": null
+ },
+ {
+  "policyname": "project_assets_delete_admin",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'project-assets'::text) AND ( SELECT private.is_workspace_admin_or_owner(private.try_parse_uuid((storage.foldername(objects.name))[1])) AS is_workspace_admin_or_owner))",
+  "with_check": null
+ },
+ {
+  "policyname": "project_assets_insert_admin",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((bucket_id = 'project-assets'::text) AND ( SELECT private.is_workspace_admin_or_owner(private.try_parse_uuid((storage.foldername(objects.name))[1])) AS is_workspace_admin_or_owner))"
+ },
+ {
+  "policyname": "project_assets_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'project-assets'::text) AND ( SELECT private.is_workspace_member(private.try_parse_uuid((storage.foldername(objects.name))[1])) AS is_workspace_member))",
+  "with_check": null
+ },
+ {
+  "policyname": "project_assets_update_admin",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'project-assets'::text) AND ( SELECT private.is_workspace_admin_or_owner(private.try_parse_uuid((storage.foldername(objects.name))[1])) AS is_workspace_admin_or_owner))",
+  "with_check": "((bucket_id = 'project-assets'::text) AND ( SELECT private.is_workspace_admin_or_owner(private.try_parse_uuid((storage.foldername(objects.name))[1])) AS is_workspace_admin_or_owner))"
+ },
+ {
+  "policyname": "user_avatars_delete_owner",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'user-avatars'::text) AND (private.try_parse_uuid((storage.foldername(name))[1]) = ( SELECT auth.uid() AS uid)))",
+  "with_check": null
+ },
+ {
+  "policyname": "user_avatars_insert_owner",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((bucket_id = 'user-avatars'::text) AND (private.try_parse_uuid((storage.foldername(name))[1]) = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "policyname": "user_avatars_select_owner",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'user-avatars'::text) AND (private.try_parse_uuid((storage.foldername(name))[1]) = ( SELECT auth.uid() AS uid)))",
+  "with_check": null
+ },
+ {
+  "policyname": "user_avatars_update_owner",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'user-avatars'::text) AND (private.try_parse_uuid((storage.foldername(name))[1]) = ( SELECT auth.uid() AS uid)))",
+  "with_check": "((bucket_id = 'user-avatars'::text) AND (private.try_parse_uuid((storage.foldername(name))[1]) = ( SELECT auth.uid() AS uid)))"
+ },
+ {
+  "policyname": "workspace_assets_delete_admin",
+  "cmd": "DELETE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'workspace-assets'::text) AND private.is_workspace_admin_or_owner(private.workspace_asset_workspace(name)))",
+  "with_check": null
+ },
+ {
+  "policyname": "workspace_assets_insert_member",
+  "cmd": "INSERT",
+  "roles": "{authenticated}",
+  "qual": null,
+  "with_check": "((bucket_id = 'workspace-assets'::text) AND private.is_workspace_member(private.workspace_asset_workspace(name)))"
+ },
+ {
+  "policyname": "workspace_assets_select_member",
+  "cmd": "SELECT",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'workspace-assets'::text) AND private.is_workspace_member(private.workspace_asset_workspace(name)))",
+  "with_check": null
+ },
+ {
+  "policyname": "workspace_assets_update_member",
+  "cmd": "UPDATE",
+  "roles": "{authenticated}",
+  "qual": "((bucket_id = 'workspace-assets'::text) AND private.is_workspace_member(private.workspace_asset_workspace(name)))",
+  "with_check": null
+ }
+]
+D:\aaaaaaaaa\ALOOK\node_modules\pg\lib\client.js:631
+          Error.captureStackTrace(err)
+                ^
+
+error: column i.indkey does not exist
+    at D:\aaaaaaaaa\ALOOK\node_modules\pg\lib\client.js:631:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async q (D:\aaaaaaaaa\ALOOK\scripts\_audit_rls.mts:24:13)
+    at async <anonymous> (D:\aaaaaaaaa\ALOOK\scripts\_audit_rls.mts:113:1) {
+  length: 161,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: 'Perhaps you meant to reference the column "x.indkey".',
+  position: '50',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3723',
+  routine: 'errorMissingColumn'
+}
+
+Node.js v22.12.0

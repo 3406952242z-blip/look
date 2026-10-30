@@ -1,5 +1,6 @@
 // @credits-system — Agent tool runtime with credit checks before image/video generation
 import { randomUUID } from "node:crypto";
+import { classifyError } from "../utils/error-sanitizer.js";
 import { rm } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -1695,11 +1696,12 @@ async function updatePersistedRunFailure(
     return;
   }
 
+  // 分类码让失败能被统计和告警，用户看到的仍是中文短句
+  const classified = classifyError(error);
   await agentRunMetadataService.updateRun({
     completedAt: now(),
-    errorCode: "run_failed",
-    errorMessage:
-      error instanceof Error ? error.message : "Deep agent runtime failed.",
+    errorCode: classified.code,
+    errorMessage: classified.message,
     runId: run.runId,
     status: "failed",
   });
