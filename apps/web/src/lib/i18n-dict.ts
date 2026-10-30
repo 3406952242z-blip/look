@@ -437,6 +437,7 @@ export const EN_DICT: Record<string, string> = {
   "飞书公开文档": "Feishu public document",
   "高清": "HD",
   "选择界面语言，随时可在顶栏切换。": "Pick the interface language — you can switch any time from the top bar.",
+  "如果画布上已经出现这张图，说明已完成，刷新即可——不影响结果。": "If the image is already on the canvas, it finished — reload to see it. The result is unaffected.",
 };
 
 export const ZH_DICT: Record<string, string> = {

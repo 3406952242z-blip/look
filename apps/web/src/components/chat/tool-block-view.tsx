@@ -152,7 +152,12 @@ export const ToolBlockView = React.memo(function ToolBlockView({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const config = getToolConfig(block.toolName);
-  const isCompleted = block.status === "completed";
+  // 有图就等于完成：图片可能已经落到画布上，而"完成"事件因为断流/超时没到 ——
+  // 那不该继续显示"生成中"，否则用户看到成品了、卡片还在转。
+  const imageArtifactEarly = block.artifacts?.find((a: { type: string }) => a.type === "image");
+  const isCompleted =
+    block.status === "completed" ||
+    (block.toolName === "generate_image" && Boolean(imageArtifactEarly));
   const hasOutput = block.output && Object.keys(block.output).length > 0;
   const hasInput = block.input && Object.keys(block.input).length > 0;
   const hasDetails = hasOutput || hasInput;
@@ -238,6 +243,27 @@ export const ToolBlockView = React.memo(function ToolBlockView({
           isVideoTool={isVideoTool}
           error={mediaError}
         />
+      )}
+
+      {/* Layer 2a: 图片还在生成 —— 必须有个明确的卡片。
+          以前这个状态什么都不渲染，用户只看到模型正文里那句"图片生成中..."永远挂在那里；
+          而图其实可能已经落到画布上了（worker 先落库、完成事件没到）。
+          所以这里给一个带提示的等待态，并明确告诉他可以去画布确认。 */}
+      {isImageTool && !isCompleted && (
+        <div className="rounded-xl border-[0.5px] border-border p-3">
+          <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
+            <span className="font-medium">{t("正在生成图片…")}</span>
+            {modelName && (
+              <span className="text-[12px] text-muted-foreground/70">
+                {formatModelDisplayName(modelName)}
+              </span>
+            )}
+          </div>
+          <p className="mt-1.5 text-[12px] text-muted-foreground/70">
+            {t("如果画布上已经出现这张图，说明已完成，刷新即可——不影响结果。")}
+          </p>
+        </div>
       )}
 
       {/* Layer 2b: Image generation card with inline preview */}
