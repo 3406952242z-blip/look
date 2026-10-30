@@ -72,10 +72,11 @@ export async function registerCanvasRoutes(
         const user = await options.auth.authenticate(request);
         if (!user) return sendUnauthorized(reply);
         const payload = canvasSaveRequestSchema.parse(request.body);
-        await options.canvasService.saveCanvasContent(
+        const saveResult = await options.canvasService.saveCanvasContent(
           user,
           request.params.canvasId,
           payload.content,
+          payload.baseRevision,
         );
         const bodySize = JSON.stringify(request.body).length;
         request.log.info(
@@ -84,7 +85,13 @@ export async function registerCanvasRoutes(
         );
         return reply
           .code(200)
-          .send(canvasSaveResponseSchema.parse({ ok: true }));
+          .send(
+            canvasSaveResponseSchema.parse({
+              ok: true,
+              merged: saveResult.merged,
+              revision: saveResult.revision,
+            }),
+          );
       } catch (error) {
         request.log.error(
           { canvasId: request.params.canvasId, err: error },

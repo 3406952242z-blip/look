@@ -170,9 +170,19 @@ export const canvasGetResponseSchema = z.object({
 
 export const canvasSaveRequestSchema = z.object({
   content: canvasContentSchema,
+  /**
+   * 这份内容基于画布的哪一版。服务端据此判断浏览器是否已经过期：
+   * 过期时按元素 id 并集合并，不会用旧快照覆盖掉 agent 新插的元素。
+   * 省略时按"客户端就是最新"处理（旧客户端兼容路径）。
+   */
+  baseRevision: z.number().int().nonnegative().optional(),
 });
 
 export const canvasSaveResponseSchema = z.object({
+  /** true = 服务端发现你快照落后，做了并集合并（前端应重新拉一次画布） */
+  merged: z.boolean().optional(),
+  /** 保存后的版本号，前端下次保存直接带上 */
+  revision: z.number().int().nonnegative().optional(),
   ok: z.literal(true),
 });
 

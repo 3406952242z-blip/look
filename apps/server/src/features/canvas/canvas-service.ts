@@ -24,11 +24,16 @@ export type CanvasService = {
     user: AuthenticatedUser,
     canvasId: string,
   ): Promise<{ updatedAt: string | null }>;
+  /**
+   * baseRevision 是浏览器这份快照基于哪一版。落后时服务端按元素 id 并集合并，
+   * 而不是用旧快照覆盖 —— 覆盖会静默删掉 agent 刚插进画布的元素。
+   */
   saveCanvasContent(
     user: AuthenticatedUser,
     canvasId: string,
     content: CanvasContent,
-  ): Promise<void>;
+    baseRevision?: number,
+  ): Promise<{ merged: boolean; revision: number }>;
 };
 
 /**
@@ -46,7 +51,7 @@ export function createCanvasService(options: {
       const client = options.createUserClient(user.accessToken);
       const { data, error } = await client
         .from("canvases")
-        .select("id, name, project_id, content")
+        .select("id, name, project_id, content, revision")
         .eq("id", canvasId)
         .single();
 
@@ -63,11 +68,14 @@ export function createCanvasService(options: {
         id: data.id,
         name: data.name,
         projectId: data.project_id,
+        // revision 必须跟着内容一起出去：前端保存时要带回来，
+        // 服务端才知道这份快照是否落后于 agent 的写入。
+        revision: (data.revision as number | undefined) ?? 0,
         content: resolvedContent,
       };
     },
 
-    async saveCanvasContent(user, canvasId, content) {
+    async saveCanvasContent(user, canvasId, content, baseRevision) {
       const client = options.createUserClient(user.accessToken);
 
       // Storage policies key on the first path segment being the workspace id, so
@@ -82,47 +90,109 @@ export function createCanvasService(options: {
 
       // 0 行更新不算 error：画布被删、id 打错、或用别人的画布（RLS 过滤掉）时
       // 以前一律回 200 {ok:true}，前端据此清掉 dirty 标记 → 编辑静默丢失。
-      //
-      // 同时用 revision 做乐观锁：冲突说明 agent 刚往这张画布写过东西，
-      // 直接覆盖会把它的元素冲掉；重读一次 revision 再写，让双方都落到画布上。
-      const { data: current, error: readError } = await client
-        .from("canvases")
-        .select("revision")
-        .eq("id", canvasId)
-        .maybeSingle();
-      if (readError) {
-        throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
-      }
-      if (!current) {
-        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+      const readCurrent = async () => {
+        const { data, error } = await client
+          .from("canvases")
+          .select("revision, content")
+          .eq("id", canvasId)
+          .maybeSingle();
+        if (error) {
+          throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
+        }
+        if (!data) {
+          throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+        }
+        return {
+          revision: data.revision as number,
+          content: data.content as unknown as CanvasContent,
+        };
+      };
+
+      /**
+       * 合并策略。
+       *
+       * 以前这里是个"重试到写成功为止"的循环：版本对不上就拿 revision + 1 再写一次，
+       * 于是**必然成功** —— 浏览器里那份旧快照把 agent 刚插进去的元素整片覆盖掉。
+       * 用户看到的就是"厨房和浴室这两张生成成功了，但画布上只剩 3 个元素，
+       * 那两张 id 已经查不到"，紧接着 agent 拿着查不到的 id 去生图，整个 run 失败。
+       *
+       * 现在按"谁有权删什么"来判定，而不是按版本号：
+       *   - 浏览器是它自己画的东西的权威，所以普通元素以它为准（删了就是删了）；
+       *   - customData.source === "generated" 的元素是 agent/worker 落进来的，
+       *     浏览器那份快照里没有，只可能是"它还没看到"，不是"用户删了它" —— 补回去。
+       * 这样不需要前端配合，也不会把用户手画的东西复活。
+       */
+      const mergeGeneratedElements = (
+        server: CanvasContent,
+        fromClient: CanvasContent,
+      ): { content: CanvasContent; restored: number } => {
+        const clientIds = new Set(
+          ((fromClient.elements ?? []) as { id?: string }[])
+            .map((el) => el.id)
+            .filter((id): id is string => typeof id === "string"),
+        );
+        const orphaned = ((server.elements ?? []) as Record<string, unknown>[]).filter((el) => {
+          const id = el?.id;
+          if (typeof id !== "string" || clientIds.has(id)) return false;
+          const custom = (el as { customData?: { source?: string } }).customData;
+          return custom?.source === "generated";
+        });
+        if (orphaned.length === 0) return { content: fromClient, restored: 0 };
+        return {
+          content: {
+            ...fromClient,
+            elements: [...((fromClient.elements ?? []) as unknown[]), ...orphaned] as CanvasContent["elements"],
+          } as CanvasContent,
+          restored: orphaned.length,
+        };
+      };
+
+      let current = await readCurrent();
+      const firstMerge = mergeGeneratedElements(current.content, leanContent);
+      let toWrite = firstMerge.content;
+      let merged = firstMerge.restored > 0;
+      if (merged) {
+        console.warn(
+          `[canvas] save would have dropped ${firstMerge.restored} generated element(s) — restored them` +
+            (typeof baseRevision === "number" ? ` (client base ${baseRevision}, current ${current.revision})` : ""),
+        );
       }
 
-      let savedRows: { id: string }[] | null = null;
-      let error: { message: string } | null = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      const write = async (payload: CanvasContent, revision: number) => {
         const result = await client
           .from("canvases")
-          .update({ content: leanContent as unknown as Json })
+          .update({ content: payload as unknown as Json })
           .eq("id", canvasId)
-          .eq("revision", (current.revision as number) + attempt)
+          .eq("revision", revision)
           .select("id");
-        savedRows = result.data as { id: string }[] | null;
-        error = result.error as { message: string } | null;
-        if (!error && savedRows && savedRows.length > 0) break;
-        if (error) break;
-        // 0 行 = 版本已被别人推进，交给下一轮（revision + 1）再试
-        console.warn(
-          `[canvas] save conflict on revision ${(current.revision as number) + attempt}, retrying`,
-        );
+        return {
+          rows: result.data as { id: string }[] | null,
+          error: result.error as { message: string } | null,
+        };
+      };
+
+      let { rows, error } = await write(toWrite, current.revision);
+
+      // 0 行且无错误 = 恰好在读和写之间被别人推进了。重读、合并、再写一次；
+      // 再失败就如实回 409，让浏览器重新拉一次画布，而不是装作成功。
+      if (!error && (!rows || rows.length === 0)) {
+        current = await readCurrent();
+        const retryMerge = mergeGeneratedElements(current.content, toWrite);
+        toWrite = retryMerge.content;
+        merged = merged || retryMerge.restored > 0;
+        ({ rows, error } = await write(toWrite, current.revision));
       }
 
       if (error) {
         throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas.", 500);
       }
-      if (!savedRows || savedRows.length === 0) {
+      if (!rows || rows.length === 0) {
         throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas (conflict).", 409);
       }
+
+      return { merged, revision: current.revision + 1 };
     },
+
     /** 只读版本号，供客户端低成本判断画布是否被改过（不读内容、不下载图片） */
     async getCanvasVersion(user: AuthenticatedUser, canvasId: string) {
       const client = options.createUserClient(user.accessToken);
