@@ -25,6 +25,8 @@ export type ToolActivity = ToolBlock;
 type ChatMessageProps = {
   canvasId?: string | undefined;
   onSend?: ((text: string) => void) | undefined;
+  /** 重跑上一条用户消息。失败后用户最需要的入口，以前只有报错没有按钮。 */
+  onRetry?: (() => void) | undefined;
   role: "user" | "assistant";
   contentBlocks: ContentBlock[];
   isStreaming?: boolean;
@@ -48,6 +50,7 @@ export const ChatMessage = React.memo(
     isStreaming,
     canvasId,
     onSend,
+    onRetry,
   }: ChatMessageProps) {
     const isUser = role === "user";
 
@@ -72,7 +75,8 @@ export const ChatMessage = React.memo(
       prev.contentBlocks === next.contentBlocks &&
       prev.isStreaming === next.isStreaming &&
       prev.canvasId === next.canvasId &&
-      prev.onSend === next.onSend
+      prev.onSend === next.onSend &&
+      prev.onRetry === next.onRetry
     );
   },
 );
@@ -269,11 +273,13 @@ const AssistantMessage = React.memo(function AssistantMessage({
   isStreaming,
   canvasId,
   onSend,
+  onRetry,
 }: {
   contentBlocks: ContentBlock[];
   isStreaming: boolean;
   canvasId?: string | undefined;
   onSend?: ((text: string) => void) | undefined;
+  onRetry?: (() => void) | undefined;
 }) {
   const { t } = useLocale();
   // Find the last text block index for streaming cursor placement
@@ -398,6 +404,23 @@ const AssistantMessage = React.memo(function AssistantMessage({
       })}
       {nothingVisible && (
         <div className="text-xs text-muted-foreground">{t("✓ 已完成")}</div>
+      )}
+      {/* 重试入口。以前失败后屏幕上只有一句道歉，没有任何按钮 ——
+          用户只能自己重新描述一遍需求，等于把上下文丢了。
+          现在直接把上一条用户消息重发一次。 */}
+      {!isStreaming && onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-1 flex w-fit items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          title={t("重发上一条消息")}
+        >
+          <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9" />
+            <path d="M2 4.5V8h3.5" />
+          </svg>
+          {t("重试")}
+        </button>
       )}
     </motion.div>
   );

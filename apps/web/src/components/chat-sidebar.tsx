@@ -1161,12 +1161,32 @@ export function ChatSidebar({
               )}
             />
           ) : (
-            messages.map((msg) => (
+            messages.map((msg, msgIndex) => (
               <ChatMessage
                 key={msg.id}
                 role={msg.role}
                 canvasId={canvasId}
                 onSend={(text) => void handleSend(text)}
+                {...(msg.role === "assistant" &&
+                msgIndex === messages.length - 1 &&
+                !streaming
+                  ? {
+                      onRetry: () => {
+                        // 找到这条回答对应的那条用户消息，原文重发。
+                        // 不用"最新一条用户消息"，是为了历史会话里点旧回答的重试也指向正确的问题。
+                        const previousUser = messages
+                          .slice(0, msgIndex)
+                          .reverse()
+                          .find((m) => m.role === "user");
+                        const text = (previousUser?.contentBlocks ?? [])
+                          .filter((b) => b.type === "text")
+                          .map((b) => (b.type === "text" ? b.text : ""))
+                          .join("\n")
+                          .trim();
+                        if (text) void handleSend(text);
+                      },
+                    }
+                  : {})}
                 contentBlocks={msg.contentBlocks}
                 isStreaming={
                   streaming &&
