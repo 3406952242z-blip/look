@@ -52,6 +52,19 @@ const PLAN_COLORS: Record<string, string> = {
   business: "bg-primary/20 text-primary-foreground",
 };
 
+// ── Compact badge label ──────────────────────────────────────
+
+/** The self-use plan reports MAX_SAFE_INTEGER as "unlimited", which printed as
+ * 9007199254740k in a 9px badge and pushed the rail out of shape. Mirror the header:
+ * infinite reads as ∞, six figures get compact notation, everything else stays exact. */
+function formatCompactBalance(value: number): string {
+  if (!Number.isFinite(value) || value >= 1e15) return "∞";
+  if (value > 9999) {
+    return new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  }
+  return String(value);
+}
+
 // ── Main component ───────────────────────────────────────────
 
 export function CreditBalance() {
@@ -131,7 +144,7 @@ export function CreditBalance() {
       >
         <Sparkles className="h-4 w-4 text-muted-foreground" />
         <span className="text-[9px] font-medium leading-none text-muted-foreground tabular-nums">
-          {balance > 9999 ? `${Math.floor(balance / 1000)}k` : balance}
+          {formatCompactBalance(balance)}
         </span>
 
         {/* Pulsing claim indicator */}

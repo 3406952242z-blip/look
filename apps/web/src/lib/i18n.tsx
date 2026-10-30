@@ -38,12 +38,17 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("zh");
 
   useEffect(() => {
+    let next: Locale = "zh";
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "en" || saved === "zh") setLocaleState(saved);
+      if (saved === "en" || saved === "zh") next = saved;
     } catch {
       /* storage unavailable */
     }
+    setLocaleState(next);
+    // The document ships as zh-CN; a visitor who chose English needs the attribute to
+    // follow, or CJK-aware fonts and line breaking stay on the wrong locale.
+    document.documentElement.lang = next === "en" ? "en" : "zh-CN";
   }, []);
 
   const setLocale = useCallback((l: Locale) => {
