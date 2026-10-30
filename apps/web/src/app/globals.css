@@ -565,3 +565,20 @@
   .surface-card, .surface-card:hover, .press, .press:active { transition: none; transform: none; }
   .skeleton-shimmer { animation: none; }
 }
+
+/* ── 大屏等比放大 ────────────────────────────────────────────────
+   界面字号是固定 px 的 12–16，按 1440 宽的笔记本调的。在 2560 的显示器上
+   同样的字号只占屏宽的一半比例，中文尤其显小。把根字号按视口缓慢放大，
+   rem 驱动的字号/间距/侧栏会自动跟上，不用逐个类名改。 */
+@media (min-width: 1600px) {
+  html {
+    font-size: clamp(17px, 0.28vw + 12.52px, 20px);
+  }
+}
+
+/* 最小的那一层（侧栏标签、卡片元信息）用的是固定 px，不跟根字号走，单独抬一档 */
+@media (min-width: 1600px) {
+  .text-\[10px\] { font-size: 0.6875rem; }
+  .text-\[11px\] { font-size: 0.75rem; }
+  .text-\[12px\] { font-size: 0.8125rem; }
+}
