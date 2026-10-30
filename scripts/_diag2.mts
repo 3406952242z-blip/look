@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+const env: Record<string,string> = Object.fromEntries(readFileSync(new URL("../.env.local", import.meta.url),"utf8").split(/\r?\n/).map(l=>l.match(/^([A-Z0-9_]+)\s*=\s*(.*)$/)).filter((m): m is RegExpMatchArray => !!m).map(m=>[m[1],m[2].replace(/^["']|["']$/g,"")]));
+const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_KEY, {auth:{persistSession:false}});
+const runs = await admin.from("agent_runs").select("id,session_id,status,error_code,error_message,created_at").order("created_at",{ascending:false}).limit(8);
+console.log("error:", runs.error?.message ?? "无");
+for (const r of (runs.data ?? []) as any[]) console.log(`${r.created_at.slice(11,19)} ${r.status} ${r.error_code ?? "-"} ${String(r.error_message ?? "-").slice(0,80)} sess=${String(r.session_id).slice(0,8)}`);
+const jobs = await admin.from("background_jobs").select("id,job_type,status,error_code,error_message,payload,created_at,session_id").order("created_at",{ascending:false}).limit(8);
+console.log("\n=== 最近任务 ===", jobs.error?.message ?? "");
+for (const j of (jobs.data ?? []) as any[]) console.log(`${j.created_at.slice(11,19)} ${j.job_type} ${j.status} model=${j.payload?.model ?? "-"} ${j.error_code ?? ""} ${String(j.error_message ?? "").slice(0,70)} sess=${String(j.session_id).slice(0,8)}`);

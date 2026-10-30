@@ -40,6 +40,30 @@ export async function registerCanvasRoutes(
     },
   );
 
+  /**
+   * 轻量版本号：只回 updated_at。
+   *
+   * 为什么需要：agent 或 worker 改完画布，前端不会知道——canvas.sync 只在 run 流式期间
+   * 发给发起它的那个标签页，流结束后才落库的图片（worker 兜底）谁都收不到通知，
+   * 用户只能刷新才看到图，看起来就像"选了选项没出图"。这条接口让客户端低成本轮询。
+   */
+  app.get<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/version",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthorized(reply);
+        const version = await options.canvasService.getCanvasVersion(
+          user,
+          request.params.canvasId,
+        );
+        return reply.code(200).send(version);
+      } catch (error) {
+        return sendCanvasError(error, reply);
+      }
+    },
+  );
+
   app.put<{ Params: { canvasId: string } }>(
     "/api/canvases/:canvasId",
     { bodyLimit: 50 * 1024 * 1024 }, // 50 MB — canvas content includes base64 image data

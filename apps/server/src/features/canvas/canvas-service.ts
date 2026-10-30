@@ -4,10 +4,10 @@ import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.
 
 export class CanvasServiceError extends Error {
   readonly statusCode: number;
-  readonly code: "canvas_not_found" | "canvas_save_failed";
+  readonly code: "canvas_not_found" | "canvas_save_failed" | "canvas_query_failed";
 
   constructor(
-    code: "canvas_not_found" | "canvas_save_failed",
+    code: "canvas_not_found" | "canvas_save_failed" | "canvas_query_failed",
     message: string,
     statusCode: number,
   ) {
@@ -19,6 +19,11 @@ export class CanvasServiceError extends Error {
 
 export type CanvasService = {
   getCanvas(user: AuthenticatedUser, canvasId: string): Promise<CanvasDetail>;
+  /** 只读版本号：客户端据此判断画布是否被 agent/worker 改过 */
+  getCanvasVersion(
+    user: AuthenticatedUser,
+    canvasId: string,
+  ): Promise<{ updatedAt: string | null }>;
   saveCanvasContent(
     user: AuthenticatedUser,
     canvasId: string,
@@ -84,7 +89,24 @@ export function createCanvasService(options: {
         throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas.", 500);
       }
     },
+    /** 只读版本号，供客户端低成本判断画布是否被改过（不读内容、不下载图片） */
+    async getCanvasVersion(user: AuthenticatedUser, canvasId: string) {
+      const client = options.createUserClient(user.accessToken);
+      const { data, error } = await client
+        .from("canvases")
+        .select("updated_at")
+        .eq("id", canvasId)
+        .maybeSingle();
+      if (error) {
+        throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
+      }
+      if (!data) {
+        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+      }
+      return { updatedAt: (data as { updated_at?: string | null }).updated_at ?? null };
+    },
   };
+
 }
 
 // ---------------------------------------------------------------------------

@@ -24,6 +24,7 @@ import { EditableProjectName } from "../../components/editable-project-name";
 import { LoadingScreen } from "../../components/loading-screen";
 
 import { ThemeToggle } from "../../components/theme-toggle";
+import { useCanvasVersionPoll } from "../../hooks/use-canvas-version-poll";
 import { useJobFallbackPolling } from "../../hooks/use-job-fallback-polling";
 import { useWebSocket } from "../../hooks/use-websocket";
 import { useAuth } from "../../lib/auth-context";
@@ -288,6 +289,14 @@ function CanvasPageContent() {
       },
       [handleCanvasSync],
     ),
+  });
+
+  // 兜底监听：agent / worker 直接写库后，前端靠版本号发现变化。
+  // canvas.sync 只在 run 流式期间到达，流结束后落库的图不会通知到任何标签页。
+  useCanvasVersionPoll({
+    canvasId: canvasData?.id,
+    accessToken,
+    onChanged: handleCanvasSync,
   });
 
   const handleSessionChange = useCallback(
