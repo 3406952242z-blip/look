@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -45,6 +45,9 @@ vi.mock("next/navigation", () => ({
 import RegisterPage from "../src/app/register/page";
 import { AuthProvider } from "../src/lib/auth-context";
 
+// supabase-js emits SIGNED_IN after sign-in; the provider reads the user from it.
+let authStateCallback: ((event: string, session: unknown) => void) | null = null;
+
 describe("Register page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -52,8 +55,10 @@ describe("Register page", () => {
     vi.stubGlobal("fetch", mockFetch);
     mockSignIn.mockResolvedValue({ data: { session: null }, error: null });
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
-    mockOnAuthStateChange.mockReturnValue({
-      data: { subscription: { unsubscribe: vi.fn() } },
+    authStateCallback = null;
+    mockOnAuthStateChange.mockImplementation((callback: (event: string, session: unknown) => void) => {
+      authStateCallback = callback;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
     });
   });
 
@@ -138,6 +143,17 @@ describe("Register page", () => {
 
     await waitFor(() => {
       expect(mockFetchViewer).toHaveBeenCalledWith("fresh-token");
+    });
+
+    // The redirect follows the auth event supabase-js emits after sign-in.
+    act(() => {
+      authStateCallback?.("SIGNED_IN", {
+        access_token: "fresh-token",
+        user: { id: "u1", email: "new-user@example.com" },
+      });
+    });
+
+    await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/home");
     });
   });

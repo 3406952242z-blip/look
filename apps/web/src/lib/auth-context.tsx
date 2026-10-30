@@ -84,16 +84,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (window as unknown as Record<string, unknown>).__authBoot = {
       stored: stored ? "yes" : "no",
       hasUser: stored ? "yes" : "no",
-      build: "c742554+",
     };
 
     supabase.auth
       .getSession()
       .then(({ data }) => {
         clearTimeout(authTimeout);
-        settled = true;
         // A refreshed session carries a new access token and must replace it.
-        if (data.session) apply(data.session);
+        if (data.session) {
+          settled = true;
+          apply(data.session);
+          return;
+        }
+        // No session: this is the signed-out case, and it must finish the boot.
+        // Clearing the fallback timer without applying null left `loading` true
+        // forever for every logged-out visitor — a permanent spinner on /login.
+        if (settled) return;
+        settled = true;
+        apply(null);
       })
       .catch(() => {
         clearTimeout(authTimeout);

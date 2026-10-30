@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -59,12 +59,18 @@ vi.mock("next/navigation", () => ({
 import LoginPage from "../src/app/login/page";
 import { AuthProvider } from "../src/lib/auth-context";
 
+// supabase-js emits SIGNED_IN after a successful password sign-in; the provider learns
+// about the new user through this callback, so the test has to emit it too.
+let authStateCallback: ((event: string, session: unknown) => void) | null = null;
+
 describe("Login page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
-    mockOnAuthStateChange.mockReturnValue({
-      data: { subscription: { unsubscribe: vi.fn() } },
+    authStateCallback = null;
+    mockOnAuthStateChange.mockImplementation((callback: (event: string, session: unknown) => void) => {
+      authStateCallback = callback;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
     });
     mockSearchParams.mockReturnValue(new URLSearchParams());
   });
@@ -147,6 +153,17 @@ describe("Login page", () => {
         password: "password-123",
       });
       expect(mockFetchViewer).toHaveBeenCalledWith("session-token");
+    });
+
+    // The redirect is driven by the auth event, not by the form itself.
+    act(() => {
+      authStateCallback?.("SIGNED_IN", {
+        access_token: "session-token",
+        user: { id: "u1", email: "user@example.com" },
+      });
+    });
+
+    await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/home");
     });
   });
