@@ -93,7 +93,7 @@ export function createUploadService(options: {
           source: "upload",
           tags: [],
           ...(input.projectId ? { project_id: input.projectId } : {}),
-          ...(await imageDimensions(input.fileBuffer)),
+          ...(await imageDimensions(input.fileBuffer, input.mimeType)),
         })
         .select("id, bucket, object_path, mime_type, byte_size, workspace_id, project_id, name, source, tags, width, height, metadata, created_at, updated_at")
         .single();
@@ -195,12 +195,27 @@ function buildObjectPath(
   return `${workspaceId}/${timestamp}-${safeName}`;
 }
 
-async function imageDimensions(fileBuffer: Buffer): Promise<{ width?: number; height?: number }> {
-  const metadata = await sharp(fileBuffer).metadata();
-  return {
-    ...(metadata.width ? { width: metadata.width } : {}),
-    ...(metadata.height ? { height: metadata.height } : {}),
-  };
+/**
+ * 只有图片才读尺寸。
+ *
+ * 原来无条件调 sharp()：上传 HTML/PDF 这类非图片时 sharp 会抛
+ * "Input buffer contains unsupported image format"，于是整条上传失败——deck（网页 PPT）
+ * 生成就是被这一行彻底打断的。看不懂的文件就当没有尺寸，别让它连累上传。
+ */
+async function imageDimensions(
+  fileBuffer: Buffer,
+  mimeType?: string,
+): Promise<{ width?: number; height?: number }> {
+  if (mimeType && !mimeType.startsWith("image/")) return {};
+  try {
+    const metadata = await sharp(fileBuffer).metadata();
+    return {
+      ...(metadata.width ? { width: metadata.width } : {}),
+      ...(metadata.height ? { height: metadata.height } : {}),
+    };
+  } catch {
+    return {};
+  }
 }
 
 async function getAssetUrl(

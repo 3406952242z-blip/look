@@ -116,10 +116,20 @@ export async function registerShareRoutes(
     const user = await options.auth.authenticate(request);
     if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
-    const parsed = briefSchema.safeParse(request.body);
+    // 兼容客户端把载荷多包一层 { brief: {...} } 的写法：这是最容易犯的形状错误，
+    // 与其静默清空，不如认下来。
+    const rawBody = request.body as Record<string, unknown> | undefined;
+    const candidate =
+      rawBody && typeof rawBody === "object" && "brief" in rawBody ? rawBody.brief : rawBody;
+    const parsed = briefSchema.safeParse(candidate ?? {});
     if (!parsed.success) {
       return reply.code(400).send({
         error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+      });
+    }
+    if (Object.keys(parsed.data).length === 0) {
+      return reply.code(400).send({
+        error: { code: "empty_brief", message: "brief 里没有任何已知字段，拒绝用空对象覆盖已有内容。" },
       });
     }
     try {
