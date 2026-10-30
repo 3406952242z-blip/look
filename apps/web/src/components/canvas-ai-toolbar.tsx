@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
 import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
 import { saveTemplateFromSelection } from "./canvas/canvas-templates";
+import { useLocale } from "@/lib/i18n";
 
 type CanvasAIToolbarProps = {
   accessToken: string;
@@ -15,6 +16,7 @@ export function CanvasAIToolbar({
   accessToken,
   excalidrawApi,
 }: CanvasAIToolbarProps) {
+  const { t } = useLocale();
   const [activePanel, setActivePanel] = useState<"image" | null>(null);
   const [templateToast, setTemplateToast] = useState<string | null>(null);
 
@@ -129,7 +131,7 @@ export function CanvasAIToolbar({
         <button
           onClick={handleSaveTemplate}
           className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
-          title="把选中元素存为模板"
+          title={t("把选中元素存为模板")}
         >
           <svg
             className="h-4 w-4"
@@ -149,7 +151,7 @@ export function CanvasAIToolbar({
         <button
           onClick={handleDownload}
           className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
-          title="下载：选中则导出选中元素，未选中导出整张画布 (PNG)"
+          title={t("下载：选中则导出选中元素，未选中导出整张画布 (PNG)")}
         >
           <svg
             className="h-4 w-4"

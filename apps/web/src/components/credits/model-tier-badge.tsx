@@ -1,5 +1,6 @@
-// @credits-system — Model tier badge: displays credit cost, plan tier, and lock for inaccessible models
 "use client";
+
+// @credits-system — Model tier badge: displays credit cost, plan tier, and lock for inaccessible models
 
 import { Lock } from "lucide-react";
 import type { SubscriptionPlan } from "@loomic/shared";

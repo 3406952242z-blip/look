@@ -31,6 +31,7 @@ export default function WorkspaceLayout({
 }: {
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -55,7 +56,7 @@ export default function WorkspaceLayout({
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-background focus:text-foreground focus:rounded-md focus:shadow-lg"
       >
-        跳到主内容
+        {t("跳到主内容")}
       </a>
       <AppSidebar />
       {/* pb-14 on mobile for the fixed bottom navigation bar, reset on md+ */}

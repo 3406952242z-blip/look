@@ -13,6 +13,7 @@ import {
 } from "../../lib/canvas-video-generator";
 import type { VideoModelInfo } from "../../lib/server-api";
 import { fetchVideoModels, generateVideoDirect } from "../../lib/server-api";
+import { useLocale } from "@/lib/i18n";
 // No longer needs poster frame extraction -- videos use embeddable elements
 
 type VideoGeneratorPanelProps = {
@@ -47,6 +48,7 @@ export function VideoGeneratorPanel({
   canvasScrollZoom,
   onClose,
 }: VideoGeneratorPanelProps) {
+  const { t } = useLocale();
   const [prompt, setPrompt] = useState(data.prompt);
   const [model, setModel] = useState(data.model);
   const [aspectRatio, setAspectRatio] = useState(data.aspectRatio);
@@ -363,13 +365,13 @@ export function VideoGeneratorPanel({
           {firstFrame ? (
             <img
               src={firstFrame.dataUrl}
-              alt="首帧"
+              alt={t("首帧")}
               className="h-full w-full rounded-2xl object-cover"
             />
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">首帧</span>
+              <span className="text-[10px] text-muted-foreground">{t("首帧")}</span>
             </>
           )}
         </button>
@@ -390,13 +392,13 @@ export function VideoGeneratorPanel({
           {lastFrame ? (
             <img
               src={lastFrame.dataUrl}
-              alt="尾帧"
+              alt={t("尾帧")}
               className="h-full w-full rounded-2xl object-cover"
             />
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">尾帧</span>
+              <span className="text-[10px] text-muted-foreground">{t("尾帧")}</span>
             </>
           )}
         </button>
@@ -414,7 +416,7 @@ export function VideoGeneratorPanel({
               void handleGenerate();
             }
           }}
-          placeholder="今天我们要创作什么"
+          placeholder={t("今天我们要创作什么")}
           disabled={loading}
           style={{ scrollbarWidth: "none" }}
           className="min-h-[44px] max-h-[140px] w-full resize-none border-none bg-transparent text-[14px] leading-[22px] text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-scrollbar]:hidden"

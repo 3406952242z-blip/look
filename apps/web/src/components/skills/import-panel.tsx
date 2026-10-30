@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/toast";
 import { ApiApplicationError, importSkillFromUrl } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,6 +46,7 @@ export function ImportPanel({
   onImported,
   onSwitchToInstalled,
 }: ImportPanelProps) {
+  const { t } = useLocale();
   const { success, error: showError } = useToast();
 
   const [url, setUrl] = useState("");
@@ -127,10 +129,10 @@ export function ImportPanel({
           </div>
           <div>
             <h3 className="text-sm font-medium text-foreground">
-              从 URL 导入技能
+              {t("从 URL 导入技能")}
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              支持 GitHub 仓库 URL 和 npm tarball URL
+              {t("支持 GitHub 仓库 URL 和 npm tarball URL")}
             </p>
           </div>
         </div>
@@ -152,7 +154,7 @@ export function ImportPanel({
               }}
               onKeyDown={handleKeyDown}
               disabled={isLoading}
-              aria-label="技能 URL"
+              aria-label={t("技能 URL")}
               className={cn(
                 "h-8 w-full rounded-lg border bg-transparent pl-8 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
                 isError
@@ -169,11 +171,11 @@ export function ImportPanel({
             {isLoading ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                导入中...
+                {t("导入中...")}
               </>
             ) : (
               <>
-                导入
+                {t("导入")}
                 <ArrowRight className="size-3.5" />
               </>
             )}
@@ -204,7 +206,7 @@ export function ImportPanel({
               <span className="text-sm font-medium text-foreground">
                 {importState.skillName}
               </span>
-              <span className="text-xs text-muted-foreground">已导入</span>
+              <span className="text-xs text-muted-foreground">{t("已导入")}</span>
             </div>
             <div className="flex items-center gap-2">
               {onSwitchToInstalled && (
@@ -213,11 +215,11 @@ export function ImportPanel({
                   size="xs"
                   onClick={onSwitchToInstalled}
                 >
-                  查看已安装
+                  {t("查看已安装")}
                 </Button>
               )}
               <Button variant="ghost" size="xs" onClick={handleReset}>
-                继续导入
+                {t("继续导入")}
               </Button>
             </div>
           </motion.div>
@@ -226,7 +228,7 @@ export function ImportPanel({
         {/* Hint examples */}
         <div className="mt-4 space-y-1.5">
           <p className="text-[11px] font-medium text-muted-foreground">
-            支持的格式
+            {t("支持的格式")}
           </p>
           <div className="space-y-1">
             <p className="font-mono text-[11px] text-muted-foreground/70">

@@ -9,6 +9,7 @@ import type { VideoModelInfo } from "../lib/server-api";
 import { fetchImageModels, fetchVideoModels } from "../lib/server-api";
 import { useImageModelPreference } from "../hooks/use-image-model-preference";
 import { useVideoModelPreference } from "../hooks/use-video-model-preference";
+import { useLocale } from "@/lib/i18n";
 
 export function ImageModelPreferencePopover({
   open,
@@ -19,6 +20,7 @@ export function ImageModelPreferencePopover({
   onClose: () => void;
   anchorRef: React.RefObject<HTMLElement | null>;
 }) {
+  const { t } = useLocale();
   const { preference, setMode, toggleModel } = useImageModelPreference();
   const [models, setModels] = useState<ImageModelInfo[]>([]);
   const [activeTab, setActiveTab] = useState<"image" | "video">("image");
@@ -165,10 +167,10 @@ export function ImageModelPreferencePopover({
             </span>
             <div className="flex flex-1 flex-col">
               <span className="text-[13px] font-medium text-foreground">
-                自动（Agent 挑选）
+                {t("自动（Agent 挑选）")}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                不锁定模型，由 Agent 按任务决定
+                {t("不锁定模型，由 Agent 按任务决定")}
               </span>
             </div>
             {currentPreference.mode === "auto" && (

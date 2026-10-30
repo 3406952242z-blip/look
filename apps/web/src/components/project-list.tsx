@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useDeleteProject } from "@/hooks/use-delete-project";
 import { formatDate } from "@/lib/utils";
 import { DeleteProjectDialog } from "./delete-project-dialog";
+import { useLocale } from "@/lib/i18n";
 
 interface ProjectListProps {
   projects: ProjectSummary[];
@@ -21,6 +22,7 @@ export function ProjectList({
   onCreateClick,
   onDeleted,
 }: ProjectListProps) {
+  const { t } = useLocale();
   const { pendingId, deleting, requestDelete, confirmDelete, cancelDelete } =
     useDeleteProject(onDeleted ? { onDeleted } : undefined);
 
@@ -29,7 +31,7 @@ export function ProjectList({
       {/* Header */}
       <div className="mb-4 sm:mb-6">
         <h1 className="text-base font-medium text-foreground sm:text-lg">
-          项目
+          {t("项目")}
         </h1>
       </div>
 
@@ -63,7 +65,7 @@ export function ProjectList({
               />
             </svg>
             <span className="text-xs font-semibold text-foreground sm:text-sm">
-              新建项目
+              {t("新建项目")}
             </span>
           </div>
         </div>

@@ -31,6 +31,7 @@ import {
   searchMarketplace,
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -148,6 +149,7 @@ function MarketplaceDetailDialog({
   onOpenChange: (open: boolean) => void;
   onInstall: (packageName: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [installing, setInstalling] = useState(false);
 
   const handleInstall = useCallback(async () => {
@@ -178,24 +180,24 @@ function MarketplaceDetailDialog({
         {/* Meta grid */}
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="space-y-0.5">
-            <span className="text-muted-foreground">作者</span>
+            <span className="text-muted-foreground">{t("作者")}</span>
             <p className="font-medium text-foreground">{skill.author}</p>
           </div>
           {skill.license && (
             <div className="space-y-0.5">
-              <span className="text-muted-foreground">许可证</span>
+              <span className="text-muted-foreground">{t("许可证")}</span>
               <p className="font-medium text-foreground">{skill.license}</p>
             </div>
           )}
           <div className="space-y-0.5">
-            <span className="text-muted-foreground">包名</span>
+            <span className="text-muted-foreground">{t("包名")}</span>
             <p className="font-medium font-mono text-foreground">
               {skill.packageName}
             </p>
           </div>
           {skill.homepage && (
             <div className="space-y-0.5">
-              <span className="text-muted-foreground">主页</span>
+              <span className="text-muted-foreground">{t("主页")}</span>
               <a
                 href={skill.homepage}
                 target="_blank"
@@ -203,7 +205,7 @@ function MarketplaceDetailDialog({
                 className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
                 onClick={(e) => e.stopPropagation()}
               >
-                链接
+                {t("链接")}
                 <ExternalLink className="size-3" />
               </a>
             </div>
@@ -245,12 +247,12 @@ function MarketplaceDetailDialog({
             {installing ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                安装中...
+                {t("安装中...")}
               </>
             ) : (
               <>
                 <ArrowDownToLine className="size-3.5" />
-                安装
+                {t("安装")}
               </>
             )}
           </Button>
@@ -268,6 +270,7 @@ export function MarketplacePanel({
   accessToken,
   onInstalled,
 }: MarketplacePanelProps) {
+  const { t } = useLocale();
   const { success, error: showError } = useToast();
 
   // Search state
@@ -401,10 +404,10 @@ export function MarketplacePanel({
         <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
-          placeholder="搜索 skills.sh 市场..."
+          placeholder={t("搜索 skills.sh 市场...")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="搜索市场技能"
+          aria-label={t("搜索市场技能")}
           className="h-10 w-full rounded-lg border border-input bg-transparent pl-8 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8"
         />
         {loading && (
@@ -424,10 +427,10 @@ export function MarketplacePanel({
             <Package className="size-5 text-muted-foreground" />
           </div>
           <p className="text-sm font-medium text-foreground">
-            搜索社区技能
+            {t("搜索社区技能")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            输入关键词搜索 skills.sh 上的社区技能包
+            {t("输入关键词搜索 skills.sh 上的社区技能包")}
           </p>
         </motion.div>
       )}
@@ -444,10 +447,10 @@ export function MarketplacePanel({
             <Search className="size-5 text-muted-foreground" />
           </div>
           <p className="text-sm font-medium text-foreground">
-            未找到匹配的技能
+            {t("未找到匹配的技能")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            尝试其他搜索关键词
+            {t("尝试其他搜索关键词")}
           </p>
         </motion.div>
       )}

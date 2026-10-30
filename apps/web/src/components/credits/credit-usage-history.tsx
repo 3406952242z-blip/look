@@ -1,5 +1,6 @@
-// @credits-system — Usage history table showing credit transactions
 "use client";
+
+// @credits-system — Usage history table showing credit transactions
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Zap } from "lucide-react";

@@ -8,6 +8,7 @@ import {
   DialogContent,
 } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { useLocale } from "@/lib/i18n";
 
 interface DeleteProjectDialogProps {
   open: boolean;
@@ -22,11 +23,12 @@ export function DeleteProjectDialog({
   onConfirm,
   onCancel,
 }: DeleteProjectDialogProps) {
+  const { t } = useLocale();
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onCancel(); }}>
       <DialogContent className="sm:max-w-sm" showCloseButton={false}>
         <p className="text-sm font-medium text-foreground">
-          确定删除此项目？此操作无法撤销。
+          {t("确定删除此项目？此操作无法撤销。")}
         </p>
         <div className="mt-4 flex items-center justify-end gap-3">
           <Button
@@ -35,7 +37,7 @@ export function DeleteProjectDialog({
             disabled={deleting}
             className="rounded-xl"
           >
-            取消
+            {t("取消")}
           </Button>
           <Button
             onClick={onConfirm}

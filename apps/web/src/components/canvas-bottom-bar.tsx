@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HexColorPicker } from "react-colorful";
+import { useLocale } from "@/lib/i18n";
 
 /* ── Preset color swatches for background picker ── */
 const BG_PRESETS = ["transparent","#000000","#FFFFFF","#d3f256","#6C5CE7","#00B894","#FD79A8","#0984E3"] as const;
@@ -127,6 +128,7 @@ function ElementRow({ el, onSelect }: { el: ExcalidrawEl; onSelect: (id: string)
    Main component
    ================================================================ */
 export function CanvasBottomBar({ excalidrawApi, layersOpen, onToggleLayers, filesOpen, onToggleFiles, leftPanelOpen }: CanvasBottomBarProps) {
+  const { t } = useLocale();
   /* ── Zoom state ── */
   const [zoom, setZoom] = useState(1);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
@@ -251,7 +253,7 @@ export function CanvasBottomBar({ excalidrawApi, layersOpen, onToggleLayers, fil
         <div className="flex flex-col gap-3">
           {/* Title bar */}
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-foreground">画布背景色</span>
+            <span className="text-xs font-medium text-foreground">{t("画布背景色")}</span>
             <button type="button" className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setBgPickerOpen(false)} aria-label="Close color picker">
               <CloseIcon className="h-3.5 w-3.5" />

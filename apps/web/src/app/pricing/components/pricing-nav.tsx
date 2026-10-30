@@ -4,8 +4,10 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { LoomicLogo } from "@/components/icons/loomic-logo";
 import { buttonVariants } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 
 export function PricingNav() {
+  const { t } = useLocale();
   return (
     <motion.header
       initial={{ opacity: 0, y: -12 }}
@@ -26,13 +28,13 @@ export function PricingNav() {
             href="/login"
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            登录
+            {t("登录")}
           </Link>
           <Link
             href="/register"
             className={buttonVariants({ size: "sm" })}
           >
-            免费开始
+            {t("免费开始")}
           </Link>
         </div>
       </nav>

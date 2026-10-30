@@ -5,6 +5,7 @@ import { fetchViewer } from "../lib/server-api";
 import { useEffect, useState } from "react";
 
 import type { SkillMentionItem } from "./canvas-image-picker";
+import { useLocale } from "@/lib/i18n";
 
 /**
  * Starter prompts, used only when the workspace has no skills installed. These are
@@ -139,6 +140,7 @@ export function ChatSkills({
   onPickSkill,
   activeSkillSlugs = [],
 }: ChatSkillsProps) {
+  const { t } = useLocale();
   const { user, session } = useAuth();
   const [displayName, setDisplayName] = useState<string | null>(null);
 
@@ -176,13 +178,13 @@ export function ChatSkills({
           </svg>
         </div>
         <p className="text-sm text-muted-foreground">Hi {userName}!</p>
-        <p className="text-xl font-semibold tracking-wide text-foreground">今天一起创作点什么？</p>
+        <p className="text-xl font-semibold tracking-wide text-foreground">{t("今天一起创作点什么？")}</p>
       </div>
 
       {skills.length > 0 ? (
         <div className="w-full max-w-[340px]">
           <p className="mb-1.5 px-0.5 text-[11px] font-medium tracking-wide text-muted-foreground">
-            技能 · 选中后 Agent 按它的流程执行
+            {t("技能 · 选中后 Agent 按它的流程执行")}
           </p>
           <div className="grid max-h-[196px] w-full grid-cols-2 gap-2 overflow-y-auto pr-0.5">
             {sortSkills(skills).slice(0, 8).map((skill) => {

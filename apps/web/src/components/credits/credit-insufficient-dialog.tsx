@@ -1,5 +1,6 @@
-// @credits-system — Insufficient credits dialog: shown when balance is too low for a generation
 "use client";
+
+// @credits-system — Insufficient credits dialog: shown when balance is too low for a generation
 
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, Gift, Loader2, Zap, X } from "lucide-react";

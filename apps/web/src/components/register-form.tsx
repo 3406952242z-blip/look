@@ -12,6 +12,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
+import { useLocale } from "@/lib/i18n";
 
 const stagger = {
   hidden: {},
@@ -24,6 +25,7 @@ const fadeIn = {
 } as any;
 
 export function RegisterForm() {
+  const { t } = useLocale();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -213,7 +215,7 @@ export function RegisterForm() {
               className="space-y-4"
             >
               <div className="space-y-2">
-                <Label htmlFor="register-email">邮箱</Label>
+                <Label htmlFor="register-email">{t("邮箱")}</Label>
                 <Input
                   id="register-email"
                   type="email"
@@ -224,7 +226,7 @@ export function RegisterForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="register-password">密码（至少 8 位）</Label>
+                <Label htmlFor="register-password">{t("密码（至少 8 位）")}</Label>
                 <Input
                   id="register-password"
                   type="password"
@@ -248,14 +250,14 @@ export function RegisterForm() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="code">邮箱验证码</Label>
+                <Label htmlFor="code">{t("邮箱验证码")}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="code"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
-                    placeholder="6 位验证码"
+                    placeholder={t("6 位验证码")}
                     value={code}
                     onChange={(e) =>
                       setCode(e.target.value.replace(/[^0-9]/g, ""))

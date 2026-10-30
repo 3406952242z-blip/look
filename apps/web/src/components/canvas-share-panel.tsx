@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 /**
  * 分享 / 评论 / 项目要求 —— 一个面板解决"给甲方看"这段路。
@@ -42,6 +43,7 @@ export function CanvasSharePanel({
   onClose: () => void;
   onBriefSaved: (brief: CanvasBrief) => void;
 }) {
+  const { t } = useLocale();
   const [link, setLink] = useState<string | null>(null);
   const [comments, setComments] = useState<CanvasComment[]>([]);
   const [brief, setBrief] = useState({
@@ -164,11 +166,11 @@ export function CanvasSharePanel({
   return (
     <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xl">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-foreground">分享与评论</p>
+        <p className="text-[13px] font-semibold text-foreground">{t("分享与评论")}</p>
         <button
           type="button"
           onClick={onClose}
-          aria-label="关闭分享面板"
+          aria-label={t("关闭分享面板")}
           className="rounded px-1.5 py-0.5 text-[12px] text-muted-foreground hover:text-foreground"
         >
           ✕
@@ -191,7 +193,7 @@ export function CanvasSharePanel({
                 disabled={busy}
                 className="flex-1 rounded-lg border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
               >
-                复制
+                {t("复制")}
               </button>
               <button
                 type="button"
@@ -199,7 +201,7 @@ export function CanvasSharePanel({
                 disabled={busy}
                 className="flex-1 rounded-lg px-2 py-1 text-[11px] text-muted-foreground hover:text-red-500 disabled:opacity-50"
               >
-                撤回
+                {t("撤回")}
               </button>
             </div>
           </>
@@ -214,7 +216,7 @@ export function CanvasSharePanel({
           </button>
         )}
         <p className="text-[10px] leading-snug text-muted-foreground">
-          甲方打开就能看，点元素留意见，不用注册。链接可随时撤回。
+          {t("甲方打开就能看，点元素留意见，不用注册。链接可随时撤回。")}
         </p>
       </div>
 
@@ -223,7 +225,7 @@ export function CanvasSharePanel({
           评论 {openCount > 0 ? `(${openCount} 条待处理)` : ""}
         </p>
         {comments.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">还没有评论。</p>
+          <p className="text-[11px] text-muted-foreground">{t("还没有评论。")}</p>
         ) : (
           <ul className="flex max-h-[220px] flex-col gap-1.5 overflow-y-auto">
             {comments.map((comment) => (
@@ -243,14 +245,14 @@ export function CanvasSharePanel({
                       minute: "2-digit",
                     })}
                   </span>
-                  {comment.elementId && <span className="rounded bg-muted px-1">元素</span>}
+                  {comment.elementId && <span className="rounded bg-muted px-1">{t("元素")}</span>}
                   {!comment.resolved && (
                     <button
                       type="button"
                       onClick={() => void resolve(comment.id)}
                       className="ml-auto rounded px-1 hover:text-foreground"
                     >
-                      已处理
+                      {t("已处理")}
                     </button>
                   )}
                 </div>
@@ -262,24 +264,24 @@ export function CanvasSharePanel({
       </div>
 
       <div className="border-t border-border pt-2">
-        <p className="mb-1 text-[12px] font-medium text-foreground">项目要求（巡检会照着查）</p>
+        <p className="mb-1 text-[12px] font-medium text-foreground">{t("项目要求（巡检会照着查）")}</p>
         <div className="flex flex-col gap-1">
           <input
             value={brief.requiredText}
             onChange={(e) => setBrief((b) => ({ ...b, requiredText: e.target.value }))}
-            placeholder="必须出现的文案，逗号分隔"
+            placeholder={t("必须出现的文案，逗号分隔")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />
           <input
             value={brief.forbiddenText}
             onChange={(e) => setBrief((b) => ({ ...b, forbiddenText: e.target.value }))}
-            placeholder="不能出现的词，逗号分隔"
+            placeholder={t("不能出现的词，逗号分隔")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />
           <input
             value={brief.brandColors}
             onChange={(e) => setBrief((b) => ({ ...b, brandColors: e.target.value }))}
-            placeholder="品牌色如 #1B4332, #F5EDE0"
+            placeholder={t("品牌色如 #1B4332, #F5EDE0")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />
           <button
@@ -288,7 +290,7 @@ export function CanvasSharePanel({
             disabled={busy}
             className="mt-0.5 rounded-lg border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
           >
-            保存要求
+            {t("保存要求")}
           </button>
         </div>
       </div>

@@ -150,7 +150,11 @@ export default function SettingsPage() {
       <div className="max-w-xl">
         {activeTab === "profile" ? (
           <>
-          <LanguageSwitcher />
+          <div className="mb-4">
+            <p className="mb-2 text-sm font-medium">{t("界面语言")}</p>
+            <p className="mb-3 text-xs text-muted-foreground">{t("选择界面语言，随时可在顶栏切换。")}</p>
+            <LanguageSwitcher />
+          </div>
           <ProfileSection
             displayName={profile.displayName}
             email={profile.email}

@@ -7,6 +7,7 @@ import { TemplatePicker } from "./canvas-templates";
 import { generateImageDirect } from "@/lib/server-api";
 import { insertImageOnCanvas, measureImage } from "@/lib/canvas-elements";
 import { randomId } from "../../lib/random-id";
+import { useLocale } from "@/lib/i18n";
 
 interface QuickAddStatus {
   kind: "busy" | "ok" | "error";
@@ -48,6 +49,7 @@ export function CanvasQuickAdd({
   lastSelectedIds,
   onConsumeSelection,
 }: CanvasQuickAddProps) {
+  const { t } = useLocale();
   // Snapshot at mount: Excalidraw already deselected by the time this menu
   // opens (empty-canvas pointerdown clears the selection), so the lineage
   // source must be captured from the selection that existed right before.
@@ -297,7 +299,7 @@ export function CanvasQuickAdd({
               onClick={() => setView("main")}
               className="mb-1 flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
             >
-              ‹ 返回
+              {t("‹ 返回")}
             </button>
           )}
           <form
@@ -311,7 +313,7 @@ export function CanvasQuickAdd({
               autoFocus
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="描述画面，回车快速生成图片…"
+              placeholder={t("描述画面，回车快速生成图片…")}
               className="w-full rounded-xl bg-muted/60 px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
             />
           </form>
@@ -336,7 +338,7 @@ export function CanvasQuickAdd({
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
             >
               <Type className="size-4" />
-              添加文字
+              {t("添加文字")}
             </button>
             <button
               type="button"
@@ -357,7 +359,7 @@ export function CanvasQuickAdd({
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
             >
               <Layers className="size-4" />
-              应用模板
+              {t("应用模板")}
               <span className="ml-auto text-xs text-muted-foreground">›</span>
             </button>
           </div>

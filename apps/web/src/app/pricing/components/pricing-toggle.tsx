@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import type { BillingPeriod } from "./pricing-data";
+import { useLocale } from "@/lib/i18n";
 
 interface PricingToggleProps {
   value: BillingPeriod;
@@ -14,6 +15,7 @@ const options: { key: BillingPeriod; label: string }[] = [
 ];
 
 export function PricingToggle({ value, onChange }: PricingToggleProps) {
+  const { t } = useLocale();
   return (
     <div className="bg-muted inline-flex items-center gap-1 rounded-full p-1">
       {options.map(({ key, label }) => (
@@ -39,7 +41,7 @@ export function PricingToggle({ value, onChange }: PricingToggleProps) {
           </span>
           {key === "yearly" && (
             <span className="bg-accent text-accent-foreground relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none">
-              省 25%
+              {t("省 25%")}
             </span>
           )}
         </button>

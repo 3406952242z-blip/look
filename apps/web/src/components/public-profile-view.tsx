@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { fetchPublicProfile } from "@/lib/community-api";
+import { useLocale } from "@/lib/i18n";
 
 export function PublicProfileView({ slug }: { slug: string }) {
+  const { t } = useLocale();
   const [profile, setProfile] = useState<CommunityProfile | null>(null);
   const [works, setWorks] = useState<PublicWork[]>([]);
   const [notFound, setNotFound] = useState(false);
@@ -29,9 +31,9 @@ export function PublicProfileView({ slug }: { slug: string }) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f5f3ec] p-8 text-center text-[#191a17]">
         <div>
-          <h1 className="text-2xl font-semibold">找不到这个公开主页</h1>
+          <h1 className="text-2xl font-semibold">{t("找不到这个公开主页")}</h1>
           <Link href="/explore" className="mt-4 inline-block underline">
-            返回 Explore
+            {t("返回 Explore")}
           </Link>
         </div>
       </main>
@@ -41,7 +43,7 @@ export function PublicProfileView({ slug }: { slug: string }) {
   if (!profile) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f5f3ec] text-black/50">
-        正在加载公开主页…
+        {t("正在加载公开主页…")}
       </main>
     );
   }
@@ -70,7 +72,7 @@ export function PublicProfileView({ slug }: { slug: string }) {
         </section>
 
         <h2 className="mt-12 text-2xl font-semibold">
-          作品 <span className="text-base font-normal text-black/40">{works.length}</span>
+          {t("作品")} <span className="text-base font-normal text-black/40">{works.length}</span>
         </h2>
 
         {works.length ? (
@@ -88,7 +90,7 @@ export function PublicProfileView({ slug }: { slug: string }) {
           </div>
         ) : (
           <div className="mt-5 rounded-2xl border border-dashed border-black/20 p-10 text-center text-black/50">
-            还没有公开作品。
+            {t("还没有公开作品。")}
           </div>
         )}
       </div>

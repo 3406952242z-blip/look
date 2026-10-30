@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GoogleFontItem } from "../../lib/font-api";
 import { fetchGoogleFonts } from "../../lib/font-api";
+import { useLocale } from "@/lib/i18n";
 
 interface FontPickerDialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function FontPickerDialog({
   onClose,
   onSelect,
 }: FontPickerDialogProps) {
+  const { t } = useLocale();
   const [fonts, setFonts] = useState<GoogleFontItem[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -99,7 +101,7 @@ export function FontPickerDialog({
         <div className="p-3 border-b">
           <input
             type="text"
-            placeholder="搜索字体..."
+            placeholder={t("搜索字体...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none focus:ring-1 focus:ring-black/10"
@@ -152,7 +154,7 @@ export function FontPickerDialog({
             onClick={onClose}
             className="px-4 py-1.5 text-sm border rounded-lg hover:bg-muted cursor-pointer"
           >
-            取消
+            {t("取消")}
           </button>
           <button
             type="button"
@@ -160,7 +162,7 @@ export function FontPickerDialog({
             disabled={!selected}
             className="px-4 py-1.5 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 cursor-pointer"
           >
-            添加
+            {t("添加")}
           </button>
         </div>
       </div>

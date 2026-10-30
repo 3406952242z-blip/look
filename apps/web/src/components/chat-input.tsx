@@ -298,7 +298,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
         {slashMatches.length > 0 && (
           <div className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border-[0.5px] border-border bg-card shadow-card">
             <div className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
-              / 使用技能
+              {t("/ 使用技能")}
             </div>
             {slashMatches.map((s) => (
               <button
@@ -328,7 +328,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={t("随心输入")} 
-          aria-label="输入消息"
+          aria-label={t("输入消息")}
           rows={1}
           style={{ scrollbarWidth: "none" }}
           className="min-h-[48px] max-h-60 resize-none bg-transparent px-1 text-sm leading-[1.8] text-foreground placeholder:text-foreground/45 focus:outline-none [&::-webkit-scrollbar]:hidden"

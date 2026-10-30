@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { Providers } from "../components/providers";
 import { BuildWatcher } from "../components/build-watcher";
+import { GlobalLocaleToggle } from "../components/global-locale-toggle";
 
 import "./globals.css";
 
@@ -35,11 +36,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
+    <html lang="zh-CN" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
         <LocaleProvider>
           <Providers>{children}</Providers>
+          <GlobalLocaleToggle />
         </LocaleProvider>
         <Script
           src="https://app.lemonsqueezy.com/js/lemon.js"

@@ -12,6 +12,7 @@ import {
 import { type Variants } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/landing/section-header";
+import { useLocale } from "@/lib/i18n";
 import {
   ScrollReveal,
   slideInLeft,
@@ -256,13 +257,14 @@ function FeatureDivider() {
 // ---------------------------------------------------------------------------
 
 export function FeatureShowcase() {
+  const { t } = useLocale();
   return (
     <section id="features" className="py-24 md:py-32">
       <div className="max-w-6xl mx-auto px-4">
         {/* Section header */}
         <div className="mb-20 md:mb-28">
           <SectionHeader
-            title="设计，超越生成"
+            title={t("设计，超越生成")}
             subtitle="Look 不只是生成工具，更是你的智能设计伙伴"
             className="[&_h2]:tracking-tighter"
           />

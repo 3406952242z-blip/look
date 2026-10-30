@@ -2,6 +2,7 @@
 
 import type { ChatSessionSummary } from "@loomic/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 type SessionSelectorProps = {
   sessions: ChatSessionSummary[];
@@ -64,6 +65,7 @@ export function SessionSelector({
   onNewChat,
   onDelete,
 }: SessionSelectorProps) {
+  const { t } = useLocale();
   const activeSession = sessions.find((s) => s.id === activeSessionId);
   const [open, setOpen] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -136,7 +138,7 @@ export function SessionSelector({
           <div className="absolute left-0 top-full mt-1.5 z-50 w-[260px] rounded-lg border border-border bg-popover shadow-lg overflow-hidden">
             {/* Header */}
             <div className="px-3 pt-3 pb-2">
-              <p className="text-xs font-medium text-foreground mb-2">历史对话</p>
+              <p className="text-xs font-medium text-foreground mb-2">{t("历史对话")}</p>
               {/* Search */}
               <div className="relative">
                 <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70" />
@@ -144,7 +146,7 @@ export function SessionSelector({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="请输入搜索关键词"
+                  placeholder={t("请输入搜索关键词")}
                   className="w-full rounded-md border border-input bg-muted py-1.5 pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground/70 outline-none focus:border-input-border focus:bg-background transition-colors"
                 />
               </div>
@@ -190,7 +192,7 @@ export function SessionSelector({
                             setConfirmingId(null);
                           }}
                         >
-                          取消
+                          {t("取消")}
                         </button>
                         <button
                           type="button"
@@ -200,7 +202,7 @@ export function SessionSelector({
                             handleDelete(s.id);
                           }}
                         >
-                          删除
+                          {t("删除")}
                         </button>
                       </div>
                     </>

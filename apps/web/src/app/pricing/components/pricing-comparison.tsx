@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { featureCategories, pricingTiers, fadeInUp } from "./pricing-data";
+import { useLocale } from "@/lib/i18n";
 
 const tierIds = pricingTiers.map((t) => t.id);
 const proIndex = tierIds.indexOf("pro");
@@ -28,6 +29,7 @@ function CellValue({ value }: { value: string | boolean }) {
 }
 
 export function PricingComparison() {
+  const { t } = useLocale();
   const [expanded, setExpanded] = useState(false);
 
   const visibleCategories = expanded
@@ -46,10 +48,10 @@ export function PricingComparison() {
       {/* Header */}
       <div className="mx-auto mb-12 max-w-6xl text-center">
         <h2 className="text-2xl font-bold text-foreground md:text-3xl">
-          功能对比
+          {t("功能对比")}
         </h2>
         <p className="mt-3 text-base text-muted-foreground">
-          查看所有套餐的详细功能差异
+          {t("查看所有套餐的详细功能差异")}
         </p>
       </div>
 

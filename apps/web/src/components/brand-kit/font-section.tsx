@@ -8,6 +8,7 @@ import { cn } from "../../lib/utils";
 import { FontPickerDialog } from "./font-picker-dialog";
 import { InlineInput } from "./inline-input";
 import { SectionHeader } from "./section-header";
+import { useLocale } from "@/lib/i18n";
 
 interface FontSectionProps {
   fonts: BrandKitAsset[];
@@ -26,6 +27,7 @@ export function FontSection({
   onDeleteFont,
   onUpdateLabel,
 }: FontSectionProps) {
+  const { t } = useLocale();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -138,14 +140,14 @@ export function FontSection({
                   }}
                   className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
-                  从字体库选择
+                  {t("从字体库选择")}
                 </button>
                 <button
                   type="button"
                   onClick={handleManualInput}
                   className="flex w-full items-center rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
-                  手动输入字体名称
+                  {t("手动输入字体名称")}
                 </button>
               </div>
             )}

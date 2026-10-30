@@ -1,5 +1,6 @@
-// @credits-system — Header button showing credit balance + upgrade CTA (Lovart style)
 "use client";
+
+// @credits-system — Header button showing credit balance + upgrade CTA (Lovart style)
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Gift, Zap } from "lucide-react";

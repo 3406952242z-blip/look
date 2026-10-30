@@ -1,5 +1,6 @@
-// @credits-system — Sidebar credit balance widget with popover, animated counter, and daily claim
 "use client";
+
+// @credits-system — Sidebar credit balance widget with popover, animated counter, and daily claim
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

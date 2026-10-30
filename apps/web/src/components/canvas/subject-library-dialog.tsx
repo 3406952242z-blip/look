@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocale } from "@/lib/i18n";
 
 import {
   deleteSubject,
@@ -44,6 +45,7 @@ export function SubjectLibraryDialog({
   excalidrawApi: any;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const [subjects, setSubjects] = useState<SubjectAsset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<SubjectAsset | null>(null);
@@ -130,7 +132,7 @@ export function SubjectLibraryDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">主体库</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("主体库")}</h3>
           <button
             type="button"
             onClick={() => !loading && onClose()}
@@ -240,7 +242,7 @@ export function SubjectLibraryDialog({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={loading}
-              placeholder="描述新场景，如：放在雪山下的木桌上，晨光逆光，产品摄影"
+              placeholder={t("描述新场景，如：放在雪山下的木桌上，晨光逆光，产品摄影")}
               className="mb-2 h-20 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
             />
             {active.category === "character" && (

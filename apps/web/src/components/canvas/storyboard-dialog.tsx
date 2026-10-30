@@ -16,6 +16,7 @@ import {
   type StoryboardStatus,
 } from "@/lib/server-api";
 import { insertVideoOnCanvas } from "@/lib/canvas-elements";
+import { useLocale } from "@/lib/i18n";
 
 export function StoryboardDialog({
   accessToken,
@@ -26,6 +27,7 @@ export function StoryboardDialog({
   excalidrawApi: any;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const [script, setScript] = useState("");
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<StoryboardStatus | null>(null);
@@ -96,18 +98,18 @@ export function StoryboardDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">动态分镜</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("动态分镜")}</h3>
           <button
             type="button"
             onClick={() => !running && onClose()}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
           >
-            关闭
+            {t("关闭")}
           </button>
         </div>
 
         <p className="mb-2 text-xs text-muted-foreground">
-          粘贴脚本（可分段）→ 自动拆分镜表 → 逐镜出预览图 → 拼成带字幕预览片落画布。
+          {t("粘贴脚本（可分段）→ 自动拆分镜表 → 逐镜出预览图 → 拼成带字幕预览片落画布。")}
         </p>
 
         <textarea
@@ -123,11 +125,11 @@ export function StoryboardDialog({
             <table className="w-full text-left text-[11px]">
               <thead className="sticky top-0 bg-muted text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1">镜号</th>
-                  <th className="px-2 py-1">画面</th>
-                  <th className="px-2 py-1">台词</th>
-                  <th className="px-2 py-1">时长</th>
-                  <th className="px-2 py-1">预览图</th>
+                  <th className="px-2 py-1">{t("镜号")}</th>
+                  <th className="px-2 py-1">{t("画面")}</th>
+                  <th className="px-2 py-1">{t("台词")}</th>
+                  <th className="px-2 py-1">{t("时长")}</th>
+                  <th className="px-2 py-1">{t("预览图")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -175,14 +177,14 @@ export function StoryboardDialog({
                   rel="noreferrer"
                   className="rounded-lg bg-muted px-3 py-1.5 text-xs text-foreground hover:text-foreground/80"
                 >
-                  预览片 ↗
+                  {t("预览片 ↗")}
                 </a>
                 <button
                   type="button"
                   onClick={() => void handleInsert()}
                   className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground"
                 >
-                  插入画布
+                  {t("插入画布")}
                 </button>
               </>
             )}

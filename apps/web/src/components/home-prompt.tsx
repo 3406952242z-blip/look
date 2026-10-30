@@ -20,10 +20,10 @@ import type {
 } from "../hooks/use-image-attachments";
 import { useImageModelPreference } from "../hooks/use-image-model-preference";
 import { useVideoModelPreference } from "../hooks/use-video-model-preference";
-import { useLocale } from "../lib/i18n";
 import { AgentModelSelector } from "./agent-model-selector";
 import { ImageAttachmentBar } from "./image-attachment-bar";
 import { ImageModelPreferencePopover } from "./image-model-preference";
+import { useLocale } from "@/lib/i18n";
 
 export type HomePromptHandle = {
   /** Programmatically set the textarea value (e.g. from an example pill). */
@@ -232,7 +232,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                   onClick={onClearSelectedSeed}
                   className="shrink-0 rounded-full border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  清除
+                  {t("清除")}
                 </button>
               ) : null}
             </div>
@@ -354,7 +354,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           role="img"
-                          aria-label="生图模型"
+                          aria-label={t("生图模型")}
                         >
                           <rect x="3" y="3" width="18" height="18" rx="2" />
                           <circle
@@ -366,7 +366,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                           />
                           <path d="m21 15-4.2-4.2a2 2 0 0 0-2.8 0L6 21" />
                         </svg>
-                        生图模型
+                        {t("生图模型")}
                       </button>
                       <ImageModelPreferencePopover
                         open={modelPopoverOpen}

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/landing/section-header";
 import { StaggerContainer, scaleUp } from "@/components/landing/motion";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Pricing plan data
@@ -172,6 +173,7 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
 // ---------------------------------------------------------------------------
 
 export function PricingPreview() {
+  const { t } = useLocale();
   return (
     <section id="pricing" className="py-24 md:py-32 relative overflow-hidden">
       {/* Subtle dots grid background */}
@@ -187,7 +189,7 @@ export function PricingPreview() {
       <div className="relative max-w-5xl mx-auto px-4">
         <div className="mb-14 md:mb-20">
           <SectionHeader
-            title="选择你的计划"
+            title={t("选择你的计划")}
             subtitle="灵活定价，按需选择"
           />
         </div>

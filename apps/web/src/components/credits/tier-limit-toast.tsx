@@ -1,5 +1,6 @@
-// @credits-system — Tier limit toast notifications: concurrency, model access, and resolution limits
 "use client";
+
+// @credits-system — Tier limit toast notifications: concurrency, model access, and resolution limits
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Lock, Maximize2, Timer, X } from "lucide-react";

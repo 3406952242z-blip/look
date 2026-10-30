@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Layers, Trash2 } from "lucide-react";
 import { randomId } from "../../lib/random-id";
+import { useLocale } from "@/lib/i18n";
 
 const STORAGE_KEY = "look_canvas_templates";
 
@@ -104,13 +105,14 @@ export function TemplatePicker({
   at: { x: number; y: number };
   onApplied: () => void;
 }) {
+  const { t } = useLocale();
   const [templates, setTemplates] = useState<CanvasTemplate[]>([]);
   useEffect(() => setTemplates(loadTemplates()), []);
 
   if (templates.length === 0) {
     return (
       <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-        还没有模板。在画布上选中若干元素，点右上角工具条的「模板」按钮保存。
+        {t("还没有模板。在画布上选中若干元素，点右上角工具条的「模板」按钮保存。")}
       </p>
     );
   }
@@ -134,7 +136,7 @@ export function TemplatePicker({
           </button>
           <button
             type="button"
-            aria-label="删除模板"
+            aria-label={t("删除模板")}
             onClick={() => {
               const next = templates.filter((t) => t.id !== tpl.id);
               saveTemplates(next);

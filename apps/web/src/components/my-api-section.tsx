@@ -221,12 +221,13 @@ function ApiCard({
 }
 
 function ComingSoonCard({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+  const { t } = useLocale();
   return (
     <div className="rounded-lg border border-dashed bg-background/20 p-3 opacity-60">
       <div className="mb-1 flex items-center gap-2">
         <span className="text-muted-foreground">{icon}</span>
         <span className="text-sm font-medium text-muted-foreground">{title}</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">即将支持</span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t("即将支持")}</span>
       </div>
       <p className="text-[11px] text-muted-foreground">{desc}</p>
     </div>

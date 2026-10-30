@@ -8,6 +8,7 @@ import { Sparkles, ChevronDown, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fadeUp, blurIn, scaleUp } from "@/components/landing/motion";
 import { TypewriterText, useTypewriter } from "@/components/landing/typewriter";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // HeroBadge
@@ -81,6 +82,7 @@ function MockupCursor() {
 // ---------------------------------------------------------------------------
 
 function HeroMockup() {
+  const { t } = useLocale();
   // Pointer parallax: normalized -0.5..0.5 -> spring-damped ±4-5deg tilt
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -181,7 +183,7 @@ function HeroMockup() {
             <div className="rounded-xl border border-border bg-card p-1.5 shadow-2xl">
               <Image
                 src="/images/showcase/showcase-dark-1.jpg"
-                alt="Look 生成的时尚视觉作品"
+                alt={t("Look 生成的时尚视觉作品")}
                 width={320}
                 height={400}
                 unoptimized
@@ -190,7 +192,7 @@ function HeroMockup() {
               <div className="flex items-center gap-1.5 px-1 py-1.5">
                 <span className="size-1.5 rounded-full bg-accent" />
                 <span className="text-[10px] text-muted-foreground">
-                  Look · 视觉作品
+                  {t("Look · 视觉作品")}
                 </span>
               </div>
             </div>
@@ -217,7 +219,7 @@ function HeroMockup() {
                   <span className="relative inline-flex size-2 rounded-full bg-green-500" />
                 </span>
                 <span className="text-[11px] font-medium text-foreground">
-                  正在生成
+                  {t("正在生成")}
                 </span>
                 <span className="ml-auto text-[10px] text-muted-foreground">
                   GPT Image 2 · 86%
@@ -233,7 +235,7 @@ function HeroMockup() {
                 />
               </div>
               <p className="mt-2 truncate text-[11px] text-muted-foreground">
-                先锋金属质感时尚大片，暗调海景，电影光
+                {t("先锋金属质感时尚大片，暗调海景，电影光")}
               </p>
             </div>
           </div>
@@ -291,6 +293,7 @@ function AnimatedSubtitle({ show }: { show: boolean }) {
 // ---------------------------------------------------------------------------
 
 export function HeroSection() {
+  const { t } = useLocale();
   const { isComplete } = useTypewriter({
     text: "创造力的边界不止是星辰大海",
     speed: 60,
@@ -383,7 +386,7 @@ export function HeroSection() {
           transition={{ delay: descDelay }}
           className="mt-6 text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
         >
-          从灵感到作品，Look 是你的 AI 设计伙伴。智能理解你的创意意图，生成专业级设计，让每一个想法都能成为现实。
+          {t("从灵感到作品，Look 是你的 AI 设计伙伴。智能理解你的创意意图，生成专业级设计，让每一个想法都能成为现实。")}
         </motion.p>
 
         {/* CTA Buttons */}
@@ -407,7 +410,7 @@ export function HeroSection() {
                 "linear-gradient(135deg, oklch(0.90 0.17 115) 0%, oklch(0.82 0.17 115) 100%)",
             }}
           >
-            开始创作
+            {t("开始创作")}
           </Link>
           <a
             href="#showcase"
@@ -419,7 +422,7 @@ export function HeroSection() {
             }}
             className="group inline-flex items-center gap-2 px-8 py-3 rounded-full text-base font-medium border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-all duration-200"
           >
-            查看案例
+            {t("查看案例")}
             <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
           </a>
         </motion.div>

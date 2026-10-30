@@ -32,6 +32,7 @@ import {
   scaleToFit,
 } from "@/lib/canvas-elements";
 import { deleteProject } from "@/lib/server-api";
+import { useLocale } from "@/lib/i18n";
 
 interface CanvasLogoMenuProps {
   accessToken: string;
@@ -45,6 +46,7 @@ function dispatchKeyToExcalidraw(
   key: string,
   opts: { metaKey?: boolean; shiftKey?: boolean } = {},
 ) {
+  const { t } = useLocale();
   const el = document.querySelector(".excalidraw-container");
   if (!el) return;
   el.dispatchEvent(
@@ -72,6 +74,7 @@ export function CanvasLogoMenu({
   canvasId,
   excalidrawApi,
 }: CanvasLogoMenuProps) {
+  const { t } = useLocale();
   const router = useRouter();
   const { error: toastError } = useToast();
   const { create: createNewProject } = useCreateProject();
@@ -180,7 +183,7 @@ export function CanvasLogoMenu({
       >
         <DropdownMenuTrigger
           className="flex size-10 items-center justify-center rounded-xl border border-border bg-card/80 shadow-sm backdrop-blur-sm transition-colors hover:bg-card cursor-pointer outline-none sm:size-8"
-          aria-label="菜单"
+          aria-label={t("菜单")}
         >
           <LoomicLogo className="size-5 text-foreground" />
         </DropdownMenuTrigger>
@@ -190,11 +193,11 @@ export function CanvasLogoMenu({
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => router.push("/home")}>
               <Home className="size-4" />
-              主页
+              {t("主页")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/projects")}>
               <FolderOpen className="size-4" />
-              项目库
+              {t("项目库")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
 
@@ -204,7 +207,7 @@ export function CanvasLogoMenu({
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => createNewProject()}>
               <Plus className="size-4" />
-              新建项目
+              {t("新建项目")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -221,7 +224,7 @@ export function CanvasLogoMenu({
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
               <ImagePlus className="size-4" />
-              导入图片
+              {t("导入图片")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
 
@@ -233,7 +236,7 @@ export function CanvasLogoMenu({
               onClick={() => dispatchKeyToExcalidraw("z", { metaKey: true })}
             >
               <Undo2 className="size-4" />
-              撤销
+              {t("撤销")}
               <DropdownMenuShortcut>⌘Z</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -245,12 +248,12 @@ export function CanvasLogoMenu({
               }
             >
               <Redo2 className="size-4" />
-              重做
+              {t("重做")}
               <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleDuplicateElements}>
               <Copy className="size-4" />
-              复制对象
+              {t("复制对象")}
               <DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -261,7 +264,7 @@ export function CanvasLogoMenu({
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => excalidrawApi?.scrollToContent()}>
               <Maximize2 className="size-4" />
-              显示画布所有元素
+              {t("显示画布所有元素")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 interface Question {
   question: string;
@@ -34,6 +35,7 @@ export function QuestionsCard({
   disabled,
   onSend,
 }: QuestionsCardProps) {
+  const { t } = useLocale();
   const [picked, setPicked] = useState<Record<number, string>>({});
   /** Only one free-form answer is open at a time, so a single ref can focus it. */
   const [openCustomQi, setOpenCustomQi] = useState<number | null>(null);
@@ -134,7 +136,7 @@ export function QuestionsCard({
                     ref={customInputRef}
                     value={customText[qi] ?? ""}
                     disabled={disabled}
-                    placeholder="直接写你的想法，回车发送"
+                    placeholder={t("直接写你的想法，回车发送")}
                     onChange={(event) =>
                       setCustomText((prev) => ({
                         ...prev,
@@ -158,7 +160,7 @@ export function QuestionsCard({
                     onClick={() => submitCustom(qi)}
                     className="h-8 shrink-0 rounded-md border border-border px-3 text-xs text-foreground transition-colors hover:border-accent disabled:opacity-50"
                   >
-                    发送
+                    {t("发送")}
                   </button>
                 </div>
               )}
@@ -168,7 +170,7 @@ export function QuestionsCard({
       </div>
       {disabled && (
         <div className="mt-3 text-[11px] text-muted-foreground">
-          回复生成中，稍候即可点选
+          {t("回复生成中，稍候即可点选")}
         </div>
       )}
       {Object.keys(picked).length > 0 && (

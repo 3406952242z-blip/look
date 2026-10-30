@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 import {
   buildLineageGraph,
   getLineageParentIds,
@@ -47,6 +48,7 @@ function parentLabels(
 }
 
 export function CanvasLineagePanel({ api, open, onClose }: Props) {
+  const { t } = useLocale();
   const [elements, setElements] = useState<LineageElement[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -149,11 +151,11 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
   return (
     <aside
       className="absolute right-3 top-14 z-40 flex max-h-[calc(100%-7rem)] w-[340px] flex-col overflow-hidden rounded-2xl border border-border bg-card/95 shadow-2xl backdrop-blur"
-      aria-label="来源与版本"
+      aria-label={t("来源与版本")}
     >
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold">来源 / 版本</h2>
+          <h2 className="text-sm font-semibold">{t("来源 / 版本")}</h2>
           <p className="text-[11px] text-muted-foreground">
             {images.length} 张图片 · {graph.childrenById.size} 个来源
           </p>
@@ -163,7 +165,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
           onClick={onClose}
           className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
         >
-          关闭
+          {t("关闭")}
         </button>
       </header>
       <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
@@ -173,7 +175,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
           onClick={stack}
           className="rounded-md border px-2 py-1 text-xs disabled:opacity-40"
         >
-          堆叠
+          {t("堆叠")}
         </button>
         <button
           type="button"
@@ -181,7 +183,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
           onClick={spread}
           className="rounded-md border px-2 py-1 text-xs disabled:opacity-40"
         >
-          展开
+          {t("展开")}
         </button>
         <button
           type="button"
@@ -189,7 +191,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
           onClick={batchDownload}
           className="rounded-md border px-2 py-1 text-xs disabled:opacity-40"
         >
-          下载所选
+          {t("下载所选")}
         </button>
         <span className="ml-auto text-[11px] text-muted-foreground">
           选中 {selected.length}
@@ -198,13 +200,13 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
       {compare.length === 2 && (
         <section className="border-b border-border px-3 py-2">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-xs font-medium">两版对比</span>
+            <span className="text-xs font-medium">{t("两版对比")}</span>
             <button
               type="button"
               onClick={() => setCompareIds([])}
               className="text-[11px] text-muted-foreground"
             >
-              清除
+              {t("清除")}
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -240,7 +242,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {images.length === 0 ? (
           <p className="px-2 py-8 text-center text-xs text-muted-foreground">
-            暂无生成图片
+            {t("暂无生成图片")}
           </p>
         ) : (
           images
@@ -281,14 +283,14 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
                       onClick={() => toggleCompare(item.id)}
                       className={`rounded border px-1.5 py-0.5 text-[10px] ${compareIds.includes(item.id) ? "bg-accent text-accent-foreground" : ""}`}
                     >
-                      对比
+                      {t("对比")}
                     </button>
                     <button
                       type="button"
                       onClick={() => download(item)}
                       className="rounded border px-1.5 py-0.5 text-[10px]"
                     >
-                      下载
+                      {t("下载")}
                     </button>
                   </div>
                   {typeof info.prompt === "string" && (

@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { generateImageDirect } from "@/lib/server-api";
+import { useLocale } from "@/lib/i18n";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
@@ -82,6 +83,7 @@ export function BatchGenerateDialog({
   excalidrawApi: any;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const [channelId, setChannelId] = useState("xiaohongshu");
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -150,18 +152,18 @@ export function BatchGenerateDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">整套出图</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("整套出图")}</h3>
           <button
             type="button"
             onClick={() => !loading && onClose()}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
           >
-            关闭
+            {t("关闭")}
           </button>
         </div>
 
         <p className="mb-3 text-xs text-muted-foreground">
-          选渠道 → 写一次需求 → 自动按该渠道的常用尺寸出齐一套，逐张落在画布上。
+          {t("选渠道 → 写一次需求 → 自动按该渠道的常用尺寸出齐一套，逐张落在画布上。")}
         </p>
 
         {/* Channel chips */}
@@ -193,7 +195,7 @@ export function BatchGenerateDialog({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={loading}
-          placeholder="一次描述整套内容，如：复古汽车主题海报，墨绿与奶油白配色，胶片颗粒质感"
+          placeholder={t("一次描述整套内容，如：复古汽车主题海报，墨绿与奶油白配色，胶片颗粒质感")}
           className="mb-2 h-20 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
         />
 

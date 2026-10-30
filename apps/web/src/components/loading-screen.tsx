@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 /**
  * Full-screen loading screen with the animated look "framing eye".
@@ -8,6 +9,7 @@ import { useEffect, useState } from "react";
  * - Accent ticks + catchlight: the brand's spark of attention
  */
 export function LoadingScreen() {
+  const { t } = useLocale();
   // A spinner with no information is unanswerable: "it keeps loading" could be a
   // stale bundle, a dead API or an auth that never resolved. After a few seconds
   // this reports the running build, whether the API answers, and lets the user
@@ -135,7 +137,7 @@ export function LoadingScreen() {
         {slow && (
           <div className="mt-2 flex flex-col items-center gap-2 text-center">
             <p className="max-w-[280px] text-xs leading-relaxed text-foreground/50">
-              加载超过 5 秒
+              {t("加载超过 5 秒")}
               <br />
               构建 {probe?.build ?? "读取中"} · 接口 {probe?.api ?? "读取中"}
               <br />
@@ -146,7 +148,7 @@ export function LoadingScreen() {
               onClick={() => window.location.reload()}
               className="rounded-md border border-foreground/20 px-3 py-1 text-xs text-foreground/70"
             >
-              重新加载
+              {t("重新加载")}
             </button>
           </div>
         )}

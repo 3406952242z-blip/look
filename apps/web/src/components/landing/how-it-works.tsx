@@ -5,6 +5,7 @@ import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/landing/section-header";
 import { StaggerContainer, FadeUp } from "@/components/landing/motion";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Step data
@@ -127,13 +128,14 @@ function StepCard({ step, isLast }: { step: Step; isLast: boolean }) {
 // ---------------------------------------------------------------------------
 
 export function HowItWorks() {
+  const { t } = useLocale();
   return (
     <section className="py-24 md:py-32 bg-muted/30">
       <div className="max-w-5xl mx-auto px-4">
         {/* Section header */}
         <div className="mb-16 md:mb-20">
           <SectionHeader
-            title="三步开始创作"
+            title={t("三步开始创作")}
             subtitle="从想法到作品，简单到超乎想象"
           />
         </div>

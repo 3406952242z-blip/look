@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { fetchProject, updateProject } from "@/lib/server-api";
+import { useLocale } from "@/lib/i18n";
 
 export function ProjectStyleButton({
   accessToken,
@@ -20,6 +21,7 @@ export function ProjectStyleButton({
   accessToken: string;
   projectId: string;
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState("");
   const [loading, setLoading] = useState(false);
@@ -59,7 +61,7 @@ export function ProjectStyleButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="项目风格设定（Agent 生成时自动遵守）"
+        title={t("项目风格设定（Agent 生成时自动遵守）")}
         className={`flex h-8 items-center gap-1 rounded-full border-[0.5px] px-2.5 text-xs transition-colors ${
           hasStyle
             ? "border-accent bg-accent/10 text-foreground hover:bg-accent/20"

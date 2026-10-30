@@ -5,8 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 import { faqItems, fadeInUp } from "./pricing-data";
+import { useLocale } from "@/lib/i18n";
 
 export function PricingFAQ() {
+  const { t } = useLocale();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggle = (index: number) => {
@@ -25,7 +27,7 @@ export function PricingFAQ() {
       {/* Header */}
       <div className="mx-auto mb-12 max-w-3xl text-center">
         <h2 className="text-foreground text-2xl font-bold md:text-3xl">
-          常见问题
+          {t("常见问题")}
         </h2>
       </div>
 

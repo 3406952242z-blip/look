@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "../../lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 import {
   createMemory,
   deleteMemory,
@@ -45,6 +46,7 @@ const KINDS: { kind: MemoryKind; label: string; hint: string; placeholder: strin
 ];
 
 export function MemoriesPage() {
+  const { t } = useLocale();
   const { session } = useAuth();
   const token = session?.access_token;
 
@@ -142,9 +144,9 @@ export function MemoriesPage() {
   return (
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-6 md:px-8">
       <header>
-        <h1 className="text-xl font-semibold text-foreground">记忆</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("记忆")}</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          写在这里的事，每次对话都会带上，不用重复解释。随时可以改、可以关、可以删。
+          {t("写在这里的事，每次对话都会带上，不用重复解释。随时可以改、可以关、可以删。")}
         </p>
       </header>
 
@@ -192,12 +194,12 @@ export function MemoriesPage() {
       </section>
 
       {loading ? (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">读取中…</p>
+        <p className="py-8 text-center text-[13px] text-muted-foreground">{t("读取中…")}</p>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
-          <p className="text-[13px] text-foreground">还没有记忆</p>
+          <p className="text-[13px] text-foreground">{t("还没有记忆")}</p>
           <p className="mt-1 text-[12px] text-muted-foreground">
-            也可以直接在对话里说「记住我喜欢极简扁平」，我会自己记上。
+            {t("也可以直接在对话里说「记住我喜欢极简扁平」，我会自己记上。")}
           </p>
         </div>
       ) : (
@@ -230,14 +232,14 @@ export function MemoriesPage() {
                             disabled={busy === item.id}
                             className="rounded-md bg-foreground px-2 py-1 text-[11px] text-background"
                           >
-                            保存
+                            {t("保存")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditing(null)}
                             className="rounded-md px-2 py-1 text-[11px] text-muted-foreground"
                           >
-                            取消
+                            {t("取消")}
                           </button>
                         </>
                       ) : (
@@ -247,14 +249,14 @@ export function MemoriesPage() {
                           </p>
                           <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                             {item.source === "conversation" && (
-                              <span className="rounded bg-muted px-1.5 py-0.5">对话中记的</span>
+                              <span className="rounded bg-muted px-1.5 py-0.5">{t("对话中记的")}</span>
                             )}
                             <button
                               type="button"
                               onClick={() => setEditing({ id: item.id, content: item.content })}
                               className="rounded px-1.5 py-0.5 hover:text-foreground"
                             >
-                              改
+                              {t("改")}
                             </button>
                             <button
                               type="button"
@@ -270,7 +272,7 @@ export function MemoriesPage() {
                               disabled={busy === item.id}
                               className="rounded px-1.5 py-0.5 hover:text-red-500"
                             >
-                              删
+                              {t("删")}
                             </button>
                           </div>
                         </>

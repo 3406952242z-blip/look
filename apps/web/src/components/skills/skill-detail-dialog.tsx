@@ -16,6 +16,7 @@ import type { SkillDetail, SkillFileEntry, SkillSource } from "@loomic/shared";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -92,6 +93,7 @@ export function SkillDetailDialog({
   onDelete,
   onStart,
 }: SkillDetailDialogProps) {
+  const { t } = useLocale();
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -155,23 +157,23 @@ export function SkillDetailDialog({
         {/* Meta grid */}
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="space-y-0.5">
-            <span className="text-muted-foreground">作者</span>
+            <span className="text-muted-foreground">{t("作者")}</span>
             <p className="font-medium text-foreground">{skill.author}</p>
           </div>
           <div className="space-y-0.5">
-            <span className="text-muted-foreground">版本</span>
+            <span className="text-muted-foreground">{t("版本")}</span>
             <p className="font-medium text-foreground">v{skill.version}</p>
           </div>
           {skill.license && (
             <div className="space-y-0.5">
-              <span className="text-muted-foreground">许可证</span>
+              <span className="text-muted-foreground">{t("许可证")}</span>
               <p className="font-medium text-foreground">{skill.license}</p>
             </div>
           )}
           <div className="space-y-0.5">
             <span className="text-muted-foreground flex items-center gap-1">
               <Calendar className="size-3" />
-              更新日期
+              {t("更新日期")}
             </span>
             <p className="font-medium text-foreground">{updatedDate}</p>
           </div>
@@ -213,10 +215,10 @@ export function SkillDetailDialog({
         {/* Footer actions */}
         {onStart && (
           <div className="rounded-lg border border-accent/30 bg-accent/10 p-3">
-            <p className="mb-2 text-xs font-medium text-foreground">任务技能：填入结构化输入后直接开始</p>
+            <p className="mb-2 text-xs font-medium text-foreground">{t("任务技能：填入结构化输入后直接开始")}</p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => handleAction(() => onStart(skill.id, "canvas"), "start-canvas")} disabled={actionLoading !== null}>一键进入画布</Button>
-              <Button variant="outline" size="sm" onClick={() => handleAction(() => onStart(skill.id, "brief"), "start-brief")} disabled={actionLoading !== null}>生成 Brief</Button>
+              <Button size="sm" onClick={() => handleAction(() => onStart(skill.id, "canvas"), "start-canvas")} disabled={actionLoading !== null}>{t("一键进入画布")}</Button>
+              <Button variant="outline" size="sm" onClick={() => handleAction(() => onStart(skill.id, "brief"), "start-brief")} disabled={actionLoading !== null}>{t("生成 Brief")}</Button>
             </div>
           </div>
         )}
@@ -232,7 +234,7 @@ export function SkillDetailDialog({
                   animate={{ opacity: 1, scale: 1 }}
                   className="mr-auto flex items-center gap-2"
                 >
-                  <span className="text-xs text-destructive">确认删除?</span>
+                  <span className="text-xs text-destructive">{t("确认删除?")}</span>
                   <Button
                     variant="destructive"
                     size="xs"
@@ -251,7 +253,7 @@ export function SkillDetailDialog({
                     size="xs"
                     onClick={() => setConfirmDelete(false)}
                   >
-                    取消
+                    {t("取消")}
                   </Button>
                 </motion.div>
               ) : (
@@ -262,7 +264,7 @@ export function SkillDetailDialog({
                   onClick={() => setConfirmDelete(true)}
                 >
                   <Trash2 className="size-3.5" />
-                  删除
+                  {t("删除")}
                 </Button>
               )}
             </>
@@ -272,7 +274,7 @@ export function SkillDetailDialog({
           {isUserSkill && (
             <Button variant="outline" size="sm" disabled>
               <Pen className="size-3.5" />
-              编辑
+              {t("编辑")}
             </Button>
           )}
 

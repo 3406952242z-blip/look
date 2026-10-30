@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import type { ImageModelInfo } from "../../lib/server-api";
 import { fetchImageModels, generateImageDirect } from "../../lib/server-api";
 import { useGenerationErrorHandler } from "../../hooks/use-generation-error-handler";
+import { useLocale } from "@/lib/i18n";
 import {
   updateImageGeneratorElement,
   resizeImageGeneratorElement,
@@ -49,6 +50,7 @@ export function ImageGeneratorPanel({
   canvasScrollZoom,
   onClose,
 }: ImageGeneratorPanelProps) {
+  const { t } = useLocale();
   const [prompt, setPrompt] = useState(data.prompt);
   const [model, setModel] = useState(data.model);
   const [aspectRatio, setAspectRatio] = useState(data.aspectRatio);
@@ -268,7 +270,7 @@ export function ImageGeneratorPanel({
             void handleGenerate();
           }
         }}
-        placeholder="今天我们要创作什么"
+        placeholder={t("今天我们要创作什么")}
         disabled={loading}
         style={{ scrollbarWidth: "none" }}
         className="min-h-[74px] max-h-[140px] w-full resize-none border-none bg-transparent p-1 text-[14px] leading-[18px] text-foreground placeholder:text-muted-foreground focus:outline-none [&::-webkit-scrollbar]:hidden"

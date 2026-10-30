@@ -10,6 +10,7 @@ import { MentionPill } from "./chat/mention-pill";
 import { ThinkingBlockView } from "./chat/thinking-block-view";
 import { ToolBlockView } from "./chat/tool-block-view";
 import { QuestionsCard } from "./chat/questions-card";
+import { useLocale } from "@/lib/i18n";
 
 // Re-export types for backward compatibility with existing consumers
 export type { ContentBlock, ToolArtifact };
@@ -269,6 +270,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
   canvasId?: string | undefined;
   onSend?: ((text: string) => void) | undefined;
 }) {
+  const { t } = useLocale();
   // Find the last text block index for streaming cursor placement
   const lastTextIdx = useMemo(() => {
     for (let i = contentBlocks.length - 1; i >= 0; i--) {
@@ -390,7 +392,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         return null;
       })}
       {nothingVisible && (
-        <div className="text-xs text-muted-foreground">✓ 已完成</div>
+        <div className="text-xs text-muted-foreground">{t("✓ 已完成")}</div>
       )}
     </motion.div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 interface CanvasSelectionBadgeProps {
   api: any;
@@ -23,6 +24,7 @@ type Badge = {
  * selection box (viewport coords). Pure overlay — pointer-events-none.
  */
 export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps) {
+  const { t } = useLocale();
   const [badge, setBadge] = useState<Badge | null>(null);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
     >
       {badge.isAI && (
         <span className="rounded bg-accent px-1 py-px text-[9px] font-semibold text-accent-foreground">
-          AI生成
+          {t("AI生成")}
         </span>
       )}
       {badge.title && (

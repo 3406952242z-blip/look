@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import type { BrandKitSummary } from "@loomic/shared";
 import { fetchBrandKits } from "@/lib/brand-kit-api";
 import { updateProject } from "@/lib/server-api";
+import { useLocale } from "@/lib/i18n";
 
 interface BrandKitSelectorProps {
   accessToken: string;
@@ -20,6 +21,7 @@ export function BrandKitSelector({
   currentBrandKitId,
   onBrandKitChange,
 }: BrandKitSelectorProps) {
+  const { t } = useLocale();
   const [kits, setKits] = useState<BrandKitSummary[]>([]);
   const [open, setOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -109,7 +111,7 @@ export function BrandKitSelector({
                 <Check className="h-4 w-4" />
               )}
             </span>
-            <span>无</span>
+            <span>{t("无")}</span>
           </button>
 
           {/* Kit list */}
@@ -131,7 +133,7 @@ export function BrandKitSelector({
 
           {kits.length === 0 && (
             <p className="px-3 py-2 text-sm text-muted-foreground">
-              暂无品牌套件
+              {t("暂无品牌套件")}
             </p>
           )}
         </div>

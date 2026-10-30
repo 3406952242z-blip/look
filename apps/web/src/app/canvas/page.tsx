@@ -32,6 +32,7 @@ import {
   insertVideoOnCanvas,
 } from "../../lib/canvas-elements";
 import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
+import { useLocale } from "@/lib/i18n";
 
 // The canvas route used to ship everything above the fold: chat sidebar, files and
 // layers panels, the logo menu, the style picker. None of them are needed to put a
@@ -64,6 +65,7 @@ const ProjectStyleButton = dynamic(
 );
 
 function CanvasPageContent() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const canvasId = searchParams.get("id");
   const initialSessionId = searchParams.get("session") ?? undefined;
@@ -418,7 +420,7 @@ function CanvasPageContent() {
         <div className="space-y-1 text-sm text-muted-foreground">
           <p>画布 ID：{canvasId ?? "（缺失）"}</p>
           <p>登录 token：{hasToken ? "已就绪" : "未就绪"}</p>
-          <p>已等待超过 12 秒</p>
+          <p>{t("已等待超过 12 秒")}</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
@@ -426,7 +428,7 @@ function CanvasPageContent() {
             onClick={() => window.location.reload()}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            重新加载
+            {t("重新加载")}
           </button>
           <button
             type="button"
@@ -436,7 +438,7 @@ function CanvasPageContent() {
             }}
             className="rounded-lg border px-4 py-2 text-sm font-medium"
           >
-            先以空白画布进入
+            {t("先以空白画布进入")}
           </button>
         </div>
       </div>
@@ -456,7 +458,7 @@ function CanvasPageContent() {
           onClick={() => window.location.reload()}
           className="rounded-lg border px-4 py-2 text-sm font-medium"
         >
-          重新加载
+          {t("重新加载")}
         </button>
       </div>
     );
@@ -497,40 +499,40 @@ function CanvasPageContent() {
             type="button"
             onClick={() => setReviewOpen((v) => !v)}
             aria-pressed={reviewOpen}
-            title="检查字号、对比度、出血与遮挡"
+            title={t("检查字号、对比度、出血与遮挡")}
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
               reviewOpen
                 ? "border-foreground/30 bg-muted text-foreground"
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
             }`}
           >
-            巡检
+            {t("巡检")}
           </button>
           <button
             type="button"
             onClick={() => setShareOpen((v) => !v)}
             aria-pressed={shareOpen}
-            title="生成甲方可见链接、收评论、写项目要求"
+            title={t("生成甲方可见链接、收评论、写项目要求")}
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
               shareOpen
                 ? "border-foreground/30 bg-muted text-foreground"
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
             }`}
           >
-            分享
+            {t("分享")}
           </button>
           <button
             type="button"
             onClick={() => setLineageOpen((v) => !v)}
             aria-pressed={lineageOpen}
-            title="查看生成来源、版本与父子关系"
+            title={t("查看生成来源、版本与父子关系")}
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
               lineageOpen
                 ? "border-foreground/30 bg-muted text-foreground"
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
             }`}
           >
-            来源
+            {t("来源")}
           </button>
         </div>
       </div>

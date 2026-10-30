@@ -33,6 +33,7 @@ import {
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 import { startSkill } from "@/lib/community-api";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Tab types
@@ -80,6 +81,7 @@ const emptyVariants = {
 // ---------------------------------------------------------------------------
 
 export default function SkillsPage() {
+  const { t } = useLocale();
   const { session } = useAuth();
 
   // Token ref pattern (same as settings page)
@@ -365,7 +367,7 @@ export default function SkillsPage() {
       {/* Header */}
       <h1 className="text-base font-semibold sm:text-lg">Skills</h1>
       <p className="mt-1 mb-4 text-xs text-muted-foreground sm:mb-6 sm:text-sm">
-        为您的智能体提供预封装且可重复的最佳实践与工具
+        {t("为您的智能体提供预封装且可重复的最佳实践与工具")}
       </p>
 
       {/* Tab navigation -- scrollable on narrow screens */}
@@ -429,10 +431,10 @@ export default function SkillsPage() {
               <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="搜索技能..."
+                placeholder={t("搜索技能...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="搜索技能"
+                aria-label={t("搜索技能")}
                 className="h-10 w-full rounded-lg border border-input bg-transparent pl-8 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-7"
               />
             </div>
@@ -445,7 +447,7 @@ export default function SkillsPage() {
               onClick={() => setOfficialOnly((p) => !p)}
             >
               <ShieldCheck className="size-3.5" />
-              官方
+              {t("官方")}
             </Button>
           </div>
 
@@ -478,16 +480,16 @@ export default function SkillsPage() {
 
             <div className="flex-1 min-w-0">
               <h3 className="text-sm font-medium text-foreground">
-                添加自定义技能
+                {t("添加自定义技能")}
               </h3>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                添加技能以解锁您智能体的新功能
+                {t("添加技能以解锁您智能体的新功能")}
               </p>
             </div>
 
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="size-3.5" />
-              添加
+              {t("添加")}
             </Button>
           </motion.div>
 

@@ -15,6 +15,7 @@ import { GuidanceSection } from "./guidance-section";
 import { ImageSection } from "./image-section";
 import { InlineInput } from "./inline-input";
 import { LogoSection } from "./logo-section";
+import { useLocale } from "@/lib/i18n";
 
 interface BrandKitEditorProps {
   kit: BrandKitDetail;
@@ -56,6 +57,7 @@ export function BrandKitEditor({
   onDuplicateKit,
   onUploadAsset,
 }: BrandKitEditorProps) {
+  const { t } = useLocale();
   const colors = useMemo(() => filterAssets(kit.assets, "color"), [kit.assets]);
   const fonts = useMemo(() => filterAssets(kit.assets, "font"), [kit.assets]);
   const logos = useMemo(() => filterAssets(kit.assets, "logo"), [kit.assets]);
@@ -146,7 +148,7 @@ export function BrandKitEditor({
         <div className="flex items-center gap-3 shrink-0 ml-4">
           {/* Apply to new projects toggle */}
           <span className="text-sm text-muted-foreground whitespace-nowrap">
-            应用到新项目
+            {t("应用到新项目")}
           </span>
           <button
             type="button"
@@ -238,6 +240,7 @@ function MoreMenu({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -274,7 +277,7 @@ function MoreMenu({
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <Copy className="h-4 w-4 text-muted-foreground" />
-            复制
+            {t("复制")}
           </button>
           <button
             type="button"
@@ -285,7 +288,7 @@ function MoreMenu({
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
-            删除
+            {t("删除")}
           </button>
         </div>
       )}

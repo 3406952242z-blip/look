@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 
 import { editImageDirect } from "@/lib/server-api";
 import { getServerBaseUrl } from "@/lib/env";
+import { useLocale } from "@/lib/i18n";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
@@ -57,6 +58,7 @@ export function ImageEditModal({
   accessToken: string;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const [mode, setMode] = useState<Mode>("inpaint");
   const [prompt, setPrompt] = useState("");
   // "text" mode: what the selected text should be replaced with
@@ -375,13 +377,13 @@ export function ImageEditModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">AI 编辑图片</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("AI 编辑图片")}</h3>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
           >
-            关闭
+            {t("关闭")}
           </button>
         </div>
 
@@ -436,7 +438,7 @@ export function ImageEditModal({
 
         {mode === "outpaint" && (
           <div className="mb-2 flex items-center gap-2 text-xs text-foreground">
-            <span>扩展比例</span>
+            <span>{t("扩展比例")}</span>
             {[1.5, 2].map((s) => (
               <button
                 key={s}
@@ -462,7 +464,7 @@ export function ImageEditModal({
             value={replaceText}
             onChange={(e) => setReplaceText(e.target.value)}
             disabled={loading}
-            placeholder="输入要替换成的文字，如：限时五折"
+            placeholder={t("输入要替换成的文字，如：限时五折")}
             className="mb-2 h-9 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
           />
         )}
@@ -496,8 +498,8 @@ export function ImageEditModal({
             disabled={loading}
             className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
           >
-            <option value="standard">标准质量</option>
-            <option value="hd">高清</option>
+            <option value="standard">{t("标准质量")}</option>
+            <option value="hd">{t("高清")}</option>
           </select>
           <button
             type="button"

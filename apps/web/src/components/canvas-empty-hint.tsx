@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 type CanvasEmptyHintProps = {
   excalidrawApi: any;
@@ -16,6 +17,7 @@ export function CanvasEmptyHint({
   excalidrawApi,
   onOpenChat,
 }: CanvasEmptyHintProps) {
+  const { t } = useLocale();
   const [hasElements, setHasElements] = useState(false);
   const onOpenChatRef = useRef(onOpenChat);
   onOpenChatRef.current = onOpenChat;
@@ -95,7 +97,7 @@ export function CanvasEmptyHint({
             strokeLinejoin="round"
           />
         </svg>
-        输入想法开始创作，或从下面选一个方向
+        {t("输入想法开始创作，或从下面选一个方向")}
       </div>
       {/* Quick-action chips → dispatched to the tool menu */}
       <div className="pointer-events-auto hidden flex-wrap items-center justify-center gap-2 sm:flex">

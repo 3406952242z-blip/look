@@ -8,6 +8,7 @@ import { Sun, Moon, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LoomicLogo } from "@/components/icons/loomic-logo";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // look brand mark — shared component (the framing eye)
@@ -68,6 +69,7 @@ function ThemeToggle() {
 // ---------------------------------------------------------------------------
 
 function NavCTA() {
+  const { t } = useLocale();
   const [glowActive, setGlowActive] = useState(true);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ function NavCTA() {
         glowActive && "landing-nav-cta-glow",
       )}
     >
-      开始创作
+      {t("开始创作")}
     </Link>
   );
 }
@@ -93,6 +95,7 @@ function NavCTA() {
 // ---------------------------------------------------------------------------
 
 export function FloatingNav() {
+  const { t } = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -195,7 +198,7 @@ export function FloatingNav() {
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-center h-9 w-full rounded-full bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/80 transition-colors"
                 >
-                  开始创作
+                  {t("开始创作")}
                 </Link>
               </div>
             </nav>

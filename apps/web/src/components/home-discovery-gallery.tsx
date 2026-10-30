@@ -40,6 +40,7 @@ function DiscoveryTab({ active, label, onClick }: DiscoveryTabProps) {
 }
 
 function formatMetric(value: number): string {
+  const { t } = useLocale();
   return new Intl.NumberFormat("zh-CN", {
     notation: value >= 1000 ? "compact" : "standard",
     maximumFractionDigits: 1,
@@ -104,7 +105,7 @@ export function HomeDiscoveryGallery({
       <div className="mb-5 flex flex-col gap-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-medium text-foreground">灵感发现</h2>
+            <h2 className="text-lg font-medium text-foreground">{t("灵感发现")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {t(
                 "点击卡片会把案例的完整提示词填进输入框，你可以直接改、补充细节或原样发送。",
@@ -171,7 +172,7 @@ export function HomeDiscoveryGallery({
                   </span>
                 </div>
                 <p className="mt-1 text-left text-xs text-muted-foreground">
-                  点击填入输入框，可自由修改
+                  {t("点击填入输入框，可自由修改")}
                 </p>
               </div>
 

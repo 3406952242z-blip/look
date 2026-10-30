@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Logo mark -- reused from nav
@@ -116,6 +117,7 @@ function DiscordIcon({ className }: { className?: string }) {
 // ---------------------------------------------------------------------------
 
 export function LandingFooter() {
+  const { t } = useLocale();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -132,7 +134,7 @@ export function LandingFooter() {
             </Link>
 
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              AI 驱动的创意设计平台
+              {t("AI 驱动的创意设计平台")}
             </p>
 
             {/* Social links */}
@@ -194,7 +196,7 @@ export function LandingFooter() {
           <p className="text-sm text-muted-foreground">
             &copy; {currentYear} Look. All rights reserved.
           </p>
-          <span className="text-sm text-muted-foreground">简体中文</span>
+          <span className="text-sm text-muted-foreground">{t("简体中文")}</span>
         </div>
       </div>
     </footer>

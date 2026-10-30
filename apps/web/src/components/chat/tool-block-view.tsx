@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 
 import type { ToolBlock } from "@loomic/shared";
 import { ChatImage } from "./image-lightbox";
+import { useLocale } from "@/lib/i18n";
 import {
   formatModelDisplayName,
   formatOutputPreview,
@@ -144,6 +145,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
   /** Session-bound canvas — enables the "view on canvas" jump after generation. */
   canvasId?: string | undefined;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelRight, setPanelRight] = useState(416);
@@ -258,7 +260,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
                 <rect x="2" y="2" width="12" height="12" rx="2" />
                 <path d="M6 6h4v4H6z" />
               </svg>
-              在画布中查看 →
+              {t("在画布中查看 →")}
             </button>
           )}
         </div>
@@ -301,7 +303,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
               >
                 <path d="M9.78 11.78a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 0-1.06l3.5-3.5a.75.75 0 0 1 1.06 1.06L6.56 8l3.22 3.22a.75.75 0 0 1 0 1.06Z" />
               </svg>
-              查看详情
+              {t("查看详情")}
             </button>
           )}
         </div>
@@ -442,6 +444,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
   hasDetails: boolean;
   onOpenPanel: () => void;
 }) {
+  const { t } = useLocale();
   const handleDownload = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -505,7 +508,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
             <>
               <span>&middot;</span>
               <span className="hover:text-foreground transition-colors">
-                查看详情
+                {t("查看详情")}
               </span>
             </>
           )}
@@ -528,6 +531,7 @@ function ToolDetailPanel({
   rightOffset: number;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const [inputExpanded, setInputExpanded] = useState(false);
   const hasInput = block.input && Object.keys(block.input).length > 0;
   const config = getToolConfig(block.toolName);
@@ -606,7 +610,7 @@ function ToolDetailPanel({
                 >
                   <path d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 0 1 0 1.06l-3.5 3.5a.75.75 0 0 1-1.06-1.06L9.44 8 6.22 4.78a.75.75 0 0 1 0-1.06Z" />
                 </svg>
-                输入参数
+                {t("输入参数")}
               </button>
               {inputExpanded && (
                 <div className="mt-2 space-y-1.5">
@@ -634,7 +638,7 @@ function ToolDetailPanel({
           ) : block.outputSummary ? (
             <div>
               <div className="text-xs font-medium text-muted-foreground mb-2">
-                输出
+                {t("输出")}
               </div>
               <div className="rounded-lg bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words">
                 {block.outputSummary}
@@ -646,7 +650,7 @@ function ToolDetailPanel({
           {block.artifacts && block.artifacts.length > 0 && (
             <div>
               <div className="text-xs font-medium text-muted-foreground mb-2">
-                附件
+                {t("附件")}
               </div>
               <div className="flex flex-wrap gap-2">
                 {block.artifacts.map((artifact: { type: string; url: string; title?: string | undefined }) =>
@@ -679,6 +683,7 @@ function ToolOutputRenderer({
   toolName: string;
   output: Record<string, unknown>;
 }) {
+  const { t } = useLocale();
   if (toolName === "get_brand_kit" && isBrandKitOutput(output)) {
     return <BrandKitOutput data={output} />;
   }
@@ -696,7 +701,7 @@ function ToolOutputRenderer({
     return (
       <div>
         <div className="text-xs font-medium text-muted-foreground mb-2">
-          输出
+          {t("输出")}
         </div>
         <div className="space-y-2">
           {entries.map(([key, value]) => (
@@ -718,7 +723,7 @@ function ToolOutputRenderer({
   return (
     <div>
       <div className="text-xs font-medium text-muted-foreground mb-2">
-        输出
+        {t("输出")}
       </div>
       <div className="rounded-xl bg-muted px-4 py-3 overflow-x-auto max-h-[360px] overflow-y-auto">
         <pre className="text-[12px] leading-5 text-muted-foreground whitespace-pre-wrap break-all font-mono">

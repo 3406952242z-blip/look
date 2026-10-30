@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import {
   reviewCanvas,
@@ -40,6 +41,7 @@ export function CanvasReviewPanel({
   onApplyFix,
   brief,
 }: CanvasReviewPanelProps) {
+  const { t } = useLocale();
   const [issues, setIssues] = useState<ReviewIssue[]>([]);
   const [runCount, setRunCount] = useState(0);
 
@@ -60,7 +62,7 @@ export function CanvasReviewPanel({
     <div className="absolute top-16 right-3 z-30 flex max-h-[min(70vh,560px)] w-[320px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
       <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2.5">
         <div>
-          <p className="text-[13px] font-semibold text-foreground">画布巡检</p>
+          <p className="text-[13px] font-semibold text-foreground">{t("画布巡检")}</p>
           <p className="text-[11px] text-muted-foreground">{summary}</p>
         </div>
         <div className="flex items-center gap-1">
@@ -70,12 +72,12 @@ export function CanvasReviewPanel({
             className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
             title={`第 ${runCount} 次检查`}
           >
-            重新检查
+            {t("重新检查")}
           </button>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭巡检"
+            aria-label={t("关闭巡检")}
             className="rounded-md px-1.5 py-1 text-[13px] leading-none text-muted-foreground hover:text-foreground"
           >
             ✕
@@ -86,7 +88,7 @@ export function CanvasReviewPanel({
       <div className="flex-1 overflow-y-auto px-2 py-2">
         {issues.length === 0 ? (
           <p className="px-2 py-6 text-center text-[12px] text-muted-foreground">
-            没有发现硬伤。字号、对比度、出血和遮挡都正常。
+            {t("没有发现硬伤。字号、对比度、出血和遮挡都正常。")}
           </p>
         ) : (
           <ul className="flex flex-col gap-1">
@@ -115,7 +117,7 @@ export function CanvasReviewPanel({
                       onClick={() => onApplyFix(issue.fix!)}
                       className="absolute right-2 top-2 rounded-md border border-border bg-card px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted"
                     >
-                      修复
+                      {t("修复")}
                     </button>
                   )}
                 </li>
@@ -126,7 +128,7 @@ export function CanvasReviewPanel({
       </div>
 
       <p className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
-        本地规则检查，不会调用模型 · 点条目可定位元素
+        {t("本地规则检查，不会调用模型 · 点条目可定位元素")}
       </p>
     </div>
   );

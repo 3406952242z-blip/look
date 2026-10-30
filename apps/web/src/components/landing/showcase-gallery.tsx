@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/landing/section-header";
 import { StaggerContainer, scaleUp } from "@/components/landing/motion";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Gallery -- local high-res images (1200px, optimized jpg)
@@ -114,12 +115,13 @@ function GalleryCard({ item }: { item: GalleryItem }) {
 // ---------------------------------------------------------------------------
 
 export function ShowcaseGallery() {
+  const { t } = useLocale();
   return (
     <section id="showcase" className="py-24 md:py-32">
       <div className="max-w-6xl mx-auto px-4">
         <div className="mb-14 md:mb-20">
           <SectionHeader
-            title="创意无界"
+            title={t("创意无界")}
             subtitle="探索 AI 驱动的无限设计可能"
           />
         </div>

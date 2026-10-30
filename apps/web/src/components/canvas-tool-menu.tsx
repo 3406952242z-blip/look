@@ -121,6 +121,7 @@ function ImageEditTrigger({
 }
 import { VideoGeneratorPanel } from "./canvas/video-generator-panel";
 import { VideoPlayerPanel } from "./canvas/video-player-panel";
+import { useLocale } from "@/lib/i18n";
 
 type ToolType =
   | "hand"
@@ -193,6 +194,7 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
   screenH: number;
   model?: string;
 }) {
+  const { t } = useLocale();
   return (
     <div
       key={id}
@@ -236,6 +238,7 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
 });
 
 export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: CanvasToolMenuProps) {
+  const { t } = useLocale();
   const [activeTool, setActiveTool] = useState<string>("selection");
 
   // Image generator state
@@ -634,8 +637,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* AI Image -- creates a placeholder on canvas */}
         <button
           type="button"
-          title="AI 生成图片"
-          aria-label="AI 生成图片"
+          title={t("AI 生成图片")}
+          aria-label={t("AI 生成图片")}
           onClick={handleCreateImageGenerator}
           className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
             activeGeneratorId
@@ -649,8 +652,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* AI Video -- creates a placeholder on canvas */}
         <button
           type="button"
-          title="AI 生成视频"
-          aria-label="AI 生成视频"
+          title={t("AI 生成视频")}
+          aria-label={t("AI 生成视频")}
           onClick={handleCreateVideoGenerator}
           className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
             activeVideoGenId
@@ -666,8 +669,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* P1: Subject library */}
         <button
           type="button"
-          title="主体库"
-          aria-label="主体库"
+          title={t("主体库")}
+          aria-label={t("主体库")}
           onClick={() => setShowSubjectLibrary(true)}
           className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
         >
@@ -677,8 +680,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* P1: Batch generate (整套出图) */}
         <button
           type="button"
-          title="整套出图"
-          aria-label="整套出图"
+          title={t("整套出图")}
+          aria-label={t("整套出图")}
           onClick={() => setShowBatchDialog(true)}
           className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
         >
@@ -688,8 +691,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* P2: Pitch Deck */}
         <button
           type="button"
-          title="演示稿（Pitch Deck）"
-          aria-label="演示稿"
+          title={t("演示稿（Pitch Deck）")}
+          aria-label={t("演示稿")}
           onClick={() => setShowDeckDialog(true)}
           className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
         >
@@ -699,8 +702,8 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         {/* P2: Dynamic storyboard */}
         <button
           type="button"
-          title="动态分镜"
-          aria-label="动态分镜"
+          title={t("动态分镜")}
+          aria-label={t("动态分镜")}
           onClick={() => setShowStoryboardDialog(true)}
           className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
         >

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../../lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 import {
   createCommission,
   deleteCommission,
@@ -41,6 +42,7 @@ function formatDate(iso: string | null): string {
 }
 
 export function CommissionsPage() {
+  const { t } = useLocale();
   const { session } = useAuth();
   const tokenRef = useRef(session?.access_token);
   tokenRef.current = session?.access_token;
@@ -202,9 +204,9 @@ export function CommissionsPage() {
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 md:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">设计委托</h1>
+          <h1 className="text-xl font-semibold text-foreground">{t("设计委托")}</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            写一次提示词，按节奏自动出图。到点由后台执行，结果留在卡片上。
+            {t("写一次提示词，按节奏自动出图。到点由后台执行，结果留在卡片上。")}
           </p>
         </div>
         <button
@@ -226,16 +228,16 @@ export function CommissionsPage() {
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="grid gap-3 md:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">名称</span>
+              <span className="text-[11px] text-muted-foreground">{t("名称")}</span>
               <input
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="每周品牌海报"
+                placeholder={t("每周品牌海报")}
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">节奏</span>
+              <span className="text-[11px] text-muted-foreground">{t("节奏")}</span>
               <select
                 value={form.cadence}
                 onChange={(e) =>
@@ -243,30 +245,30 @@ export function CommissionsPage() {
                 }
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
-                <option value="once">单次</option>
-                <option value="daily">每天</option>
-                <option value="weekly">每周</option>
-                <option value="monthly">每月</option>
+                <option value="once">{t("单次")}</option>
+                <option value="daily">{t("每天")}</option>
+                <option value="weekly">{t("每周")}</option>
+                <option value="monthly">{t("每月")}</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 md:col-span-2">
-              <span className="text-[11px] text-muted-foreground">提示词</span>
+              <span className="text-[11px] text-muted-foreground">{t("提示词")}</span>
               <textarea
                 value={form.prompt}
                 onChange={(e) => setForm((f) => ({ ...f, prompt: e.target.value }))}
                 rows={3}
-                placeholder="极简品牌海报，大量留白，单一几何主视觉，深色背景金色线条"
+                placeholder={t("极简品牌海报，大量留白，单一几何主视觉，深色背景金色线条")}
                 className="resize-none rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">结果存到项目（可选）</span>
+              <span className="text-[11px] text-muted-foreground">{t("结果存到项目（可选）")}</span>
               <select
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
-                <option value="">只留在委托记录里</option>
+                <option value="">{t("只留在委托记录里")}</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}
@@ -275,7 +277,7 @@ export function CommissionsPage() {
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">画幅</span>
+              <span className="text-[11px] text-muted-foreground">{t("画幅")}</span>
               <select
                 value={form.aspectRatio}
                 onChange={(e) => setForm((f) => ({ ...f, aspectRatio: e.target.value }))}
@@ -296,19 +298,19 @@ export function CommissionsPage() {
               disabled={form.name.trim().length === 0 || form.prompt.trim().length < 4}
               className="rounded-lg bg-foreground px-3 py-1.5 text-[13px] font-medium text-background disabled:opacity-40"
             >
-              创建
+              {t("创建")}
             </button>
           </div>
         </section>
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-[13px] text-muted-foreground">读取中…</p>
+        <p className="py-10 text-center text-[13px] text-muted-foreground">{t("读取中…")}</p>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
-          <p className="text-[13px] text-foreground">还没有委托</p>
+          <p className="text-[13px] text-foreground">{t("还没有委托")}</p>
           <p className="mt-1 text-[12px] text-muted-foreground">
-            适合固定产出的物料：每周社媒图、每月节气海报、每天上新图。
+            {t("适合固定产出的物料：每周社媒图、每月节气海报、每天上新图。")}
           </p>
         </div>
       ) : (
@@ -328,12 +330,12 @@ export function CommissionsPage() {
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-[12px] text-muted-foreground">
-                    还没有产出
+                    {t("还没有产出")}
                   </span>
                 )}
                 {!item.enabled && (
                   <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">
-                    已暂停
+                    {t("已暂停")}
                   </span>
                 )}
               </div>
@@ -363,7 +365,7 @@ export function CommissionsPage() {
                     rel="noreferrer"
                     className="text-[11px] text-muted-foreground underline decoration-dotted"
                   >
-                    试运行结果已出（未进历史）
+                    {t("试运行结果已出（未进历史）")}
                   </a>
                 )}
                 {(runs[item.id]?.length ?? 0) > 0 && (
@@ -383,10 +385,10 @@ export function CommissionsPage() {
                         </span>
                         <span>{new Date(run.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                         {run.durationMs != null && <span>{(run.durationMs / 1000).toFixed(0)}s</span>}
-                        {run.canvasId && <span>已进画布</span>}
+                        {run.canvasId && <span>{t("已进画布")}</span>}
                         {run.imageUrl && (
                           <a href={run.imageUrl} target="_blank" rel="noreferrer" className="underline decoration-dotted">
-                            看图
+                            {t("看图")}
                           </a>
                         )}
                       </li>
@@ -415,7 +417,7 @@ export function CommissionsPage() {
                     onClick={() => void loadRuns(item.id)}
                     className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
                   >
-                    记录
+                    {t("记录")}
                   </button>
                   <button
                     type="button"
@@ -431,7 +433,7 @@ export function CommissionsPage() {
                     disabled={busyId === item.id}
                     className="ml-auto rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:text-red-500 disabled:opacity-50"
                   >
-                    删除
+                    {t("删除")}
                   </button>
                 </div>
               </div>

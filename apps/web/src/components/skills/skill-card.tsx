@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Category badge colour mapping
@@ -111,6 +112,7 @@ export function SkillCard({
   onClick,
   onUninstall,
 }: SkillCardProps) {
+  const { t } = useLocale();
   // SOURCE_CONFIG exhaustively covers all SkillSource values ("system" | "community" | "user")
   // Non-null assertion is safe: every possible SkillSource key is present in SOURCE_CONFIG.
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -204,7 +206,7 @@ export function SkillCard({
                   onClick(skill);
                 }}
               >
-                查看详情
+                {t("查看详情")}
               </DropdownMenuItem>
               {skill.installed && onUninstall && (
                 <DropdownMenuItem
@@ -214,7 +216,7 @@ export function SkillCard({
                     onUninstall(skill.id);
                   }}
                 >
-                  卸载
+                  {t("卸载")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

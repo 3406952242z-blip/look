@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 import {
   fetchProviderStatus,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/server-api";
 
 export function ProvidersSection() {
+  const { t } = useLocale();
   const [providers, setProviders] = useState<ProviderStatus[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,15 +36,15 @@ export function ProvidersSection() {
   }
 
   if (!providers) {
-    return <div className="text-sm text-muted-foreground">加载中…</div>;
+    return <div className="text-sm text-muted-foreground">{t("加载中…")}</div>;
   }
 
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">
-        密钥只保存在本机 <code className="rounded bg-muted px-1">.env.local</code>{" "}
+        {t("密钥只保存在本机")} <code className="rounded bg-muted px-1">.env.local</code>{" "}
         中，不会进入数据库或 git。改完 .env.local 后重启{" "}
-        <code className="rounded bg-muted px-1">pnpm dev</code> 生效。
+        <code className="rounded bg-muted px-1">pnpm dev</code> {t("生效。")}
       </p>
 
       <div className="space-y-3">
