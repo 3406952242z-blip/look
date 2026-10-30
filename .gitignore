@@ -62,3 +62,7 @@ docs/lovart-deep-analysis-*.md
 docs/tech/pricing-profitability-report.md
 docs/tech/replicate-models-pricing.md
 scripts/content/state/
+
+# 提交信息临时文件（不能用 /tmp，原生 git 读不到）
+.m.txt
+.committmp.txt

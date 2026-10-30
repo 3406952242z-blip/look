@@ -1,0 +1,1 @@
+chore: keep commit-message scratch files out of the repo
