@@ -184,6 +184,11 @@ const UserMessage = React.memo(function UserMessage({
 /* ------------------------------------------------------------------ */
 
 const ASK_QUESTIONS_TOOL = "ask_user_questions";
+// propose_plan 复用提问卡的数据结构（questions + options）。以前前端只认
+// ask_user_questions，于是"出图前必须让用户确认"这一步既不显示卡片也不显示按钮，
+// 用户屏幕上什么都没有，agent 却在等 —— 成本闸门变成了黑洞。
+const PLAN_TOOL = "propose_plan";
+const QUESTION_TOOLS = new Set([ASK_QUESTIONS_TOOL, PLAN_TOOL]);
 
 type AskQuestion = { question: string; options: string[] };
 type AskQuestionsPayload = { questions: AskQuestion[]; context?: string };
@@ -301,7 +306,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
     name === "generate_image" ||
     name === "generate_video" ||
     name === "load_skills" ||
-    name === ASK_QUESTIONS_TOOL;
+    QUESTION_TOOLS.has(name ?? "");
   const visibleToolCount = contentBlocks.filter(
     (b) => b.type === "tool" && isResultTool(b.toolName),
   ).length;
@@ -363,7 +368,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
 
         if (block.type === "tool") {
           // Lovart-style clarifying questions — interactive card, pick = send.
-          if (block.toolName === ASK_QUESTIONS_TOOL && onSend) {
+          if (QUESTION_TOOLS.has(block.toolName ?? "") && onSend) {
             const ask = readAskQuestions(block);
             if (ask) {
               return (

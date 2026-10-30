@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import { Client } from "pg";
+const env: Record<string,string> = Object.fromEntries(readFileSync(new URL("../.env.local", import.meta.url),"utf8").split(/\r?\n/).map(l=>l.match(/^([A-Z0-9_]+)\s*=\s*(.*)$/)).filter((m): m is RegExpMatchArray => !!m).map(m=>[m[1],m[2].replace(/^["']|["']$/g,"")]));
+const ref = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0];
+const c = new Client({host:"aws-0-ap-southeast-1.pooler.supabase.com",port:5432,user:"postgres."+ref,password:env.SUPABASE_DB_PASSWORD,database:"postgres",ssl:{rejectUnauthorized:false}});
+await c.connect();
+const f = await c.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' order by 1");
+console.log("private 函数:", f.rows.map(r=>Object.values(r)[0]).join(", "));
+const pol = await c.query("select tablename, policyname, cmd, qual, with_check from pg_policies where tablename in ('background_jobs','canvas_shares') order by tablename");
+for (const r of pol.rows) console.log(`${r.tablename} | ${r.policyname} | ${r.cmd} | using=${r.qual ?? "-"} | check=${r.with_check ?? "-"}`);
+await c.end();

@@ -114,10 +114,12 @@ function applyMove(
 ): HandlerResult {
   const el = findElement(elements, op.element_id!);
   if (!el) return { description: `[skip] element ${op.element_id} not found` };
-  el.x = op.x;
-  el.y = op.y;
+  // 只写模型显式给出的轴。以前无条件赋 op.y：模型说"往右挪 100"时 y 被写成 undefined，
+  // JSON 序列化把键丢掉，元素从此没有 y，前端算成 NaN 直接从画布上消失。
+  if (op.x !== undefined) el.x = op.x;
+  if (op.y !== undefined) el.y = op.y;
   bumpVersion(el);
-  return { description: `moved ${shortLabel(el)} to (${op.x}, ${op.y})` };
+  return { description: `moved ${shortLabel(el)} to (${el.x}, ${el.y})` };
 }
 
 function applyResize(
@@ -126,11 +128,12 @@ function applyResize(
 ): HandlerResult {
   const el = findElement(elements, op.element_id!);
   if (!el) return { description: `[skip] element ${op.element_id} not found` };
-  el.width = op.width;
-  el.height = op.height;
+  // 同理：只改给出来的那个维度，否则另一个维度会变成 undefined
+  if (op.width !== undefined) el.width = op.width;
+  if (op.height !== undefined) el.height = op.height;
   bumpVersion(el);
   return {
-    description: `resized ${shortLabel(el)} to ${op.width}x${op.height}`,
+    description: `resized ${shortLabel(el)} to ${el.width}x${el.height}`,
   };
 }
 
@@ -747,7 +750,7 @@ export function createManipulateCanvasTool(deps: {
       const client = deps.createUserClient(accessToken);
       const { data, error } = await client
         .from("canvases")
-        .select("content")
+        .select("content, revision")
         .eq("id", canvasId)
         .single();
 
@@ -793,10 +796,27 @@ export function createManipulateCanvasTool(deps: {
 
       // --- Write back ----------------------------------------------------------
       const updatedContent = { ...content, elements };
-      const { error: writeError } = await client
-        .from("canvases")
-        .update({ content: updatedContent })
-        .eq("id", canvasId);
+      // 带 revision 写入：这中间用户可能刚自动保存过一次，直接整行覆盖会把他的编辑冲掉。
+      // 冲突（0 行）或锁超时就重来一轮，最多 3 次。
+      let writeError: { message: string } | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data: written, error: err } = await client
+          .from("canvases")
+          .update({ content: updatedContent })
+          .eq("id", canvasId)
+          .eq("revision", ((data as { revision?: number }).revision ?? 0) + attempt)
+          .select("id");
+        writeError = err ?? null;
+        if (!err && written && written.length > 0) {
+          writeError = null;
+          break;
+        }
+        if (!err) {
+          writeError = { message: "revision conflict (canvas changed while applying operations)" };
+        }
+        if (!/timeout|canceling statement|lock|revision conflict/i.test(writeError?.message ?? "")) break;
+        await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      }
 
       if (writeError) {
         return JSON.stringify({

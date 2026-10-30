@@ -35,6 +35,7 @@ const TOOL_CONFIG: Record<string, ToolDisplayConfig> = {
   project_search: { label: "\u641c\u7d22\u9879\u76ee", icon: "search", showCard: true },
   task: { label: "\u6267\u884c\u4efb\u52a1", icon: "tool", showCard: false },
   load_skills: { label: "\u6280\u80fd\u52a0\u8f7d", icon: "tool", showCard: true },
+  propose_plan: { label: "\u65b9\u6848\u786e\u8ba4", icon: "eye", showCard: false },
   ask_user_questions: { label: "\u63d0\u95ee", icon: "eye", showCard: false },
 };
 

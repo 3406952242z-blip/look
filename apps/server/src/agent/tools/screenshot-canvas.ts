@@ -78,15 +78,23 @@ export function createScreenshotCanvasTool(deps: {
           }
         }
 
+        // 这句 summary 必须说实话：工具返回的是字符串，截图不会进入模型上下文。
+        // 之前只说"captured"，模型就以为自己看过图，然后凭想象描述配色和重叠情况 ——
+        // 把幻觉包装成视觉校验，比不给截图更糟。
+        if (!screenshotUrl) {
+          return JSON.stringify({
+            error: "screenshot_unavailable",
+            message:
+              "Screenshot was rendered but could not be stored, so there is no image to show. Do not claim you inspected it — use inspect_canvas for structural facts.",
+          });
+        }
+
         const output: Record<string, unknown> = {
-          summary: `Canvas screenshot captured (${result.width}x${result.height}, mode: ${input.mode})`,
+          summary: `Canvas screenshot captured (${result.width}x${result.height}, mode: ${input.mode}). It is shown to the USER only; it is not attached to your context. Do not describe colours, spacing or overlaps from it — call inspect_canvas for structural facts.`,
           width: result.width,
           height: result.height,
+          screenshotUrl,
         };
-
-        if (screenshotUrl) {
-          output.screenshotUrl = screenshotUrl;
-        }
 
         return JSON.stringify(output);
       } catch (error) {

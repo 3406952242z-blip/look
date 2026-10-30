@@ -34,15 +34,25 @@ export async function runDueCommissions(
   }
 
   const rows = (data ?? []) as CommissionRow[];
+  let claimedCount = 0;
   for (const row of rows) {
     const commission = mapRow(row);
-    // Claim first: a 30s image call must not overlap the next tick.
+    // 抢占必须是原子的：以前是「无条件 update」，两个实例（或多副本）在同一 tick
+    // 会各自拿到同一批行并各跑一次 —— 同一张图付两次钱、写两条 commission_runs。
+    // 现在把读到的 next_run_at 作为条件，0 行更新即说明别人先抢到了。
     const claimAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (client as any)
+    const { data: claimed } = await (client as any)
       .from("design_commissions")
       .update({ next_run_at: claimAt })
-      .eq("id", commission.id);
+      .eq("id", commission.id)
+      .eq("next_run_at", row.next_run_at)
+      .select("id");
+    if (!claimed || claimed.length === 0) {
+      log(`commission ${commission.name}: already claimed by another worker, skipping`);
+      continue;
+    }
+    claimedCount += 1;
     try {
       const result = await executeCommission(client, commission);
       log(`commission ${commission.name} → ${result.imageUrl.slice(0, 80)}`);
@@ -51,5 +61,5 @@ export async function runDueCommissions(
       log(`commission ${commission.name} failed: ${message}`);
     }
   }
-  return rows.length;
+  return claimedCount;
 }

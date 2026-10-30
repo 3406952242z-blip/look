@@ -65,19 +65,35 @@ export async function registerPaymentWebhookRoute(
     const admin = options.getAdminClient();
     const eventId = payload.data?.id ?? null;
 
-    const { error: insertError } = await (admin as any)
-      .from("payment_events")
-      .insert({
-        event_name: eventName,
-        lemon_squeezy_event_id: eventId,
-        workspace_id: workspaceId,
-        payload: payload as unknown as Record<string, unknown>,
-        processed: false,
-      });
+    // 签名只证明"来源可信"，不证明"只处理一次"。Lemon Squeezy 会重试，人工也会重放，
+    // 而没有幂等键时每一次都会再发一整月积分（库里也就多一条审计行）。
+    //
+    // 所以这里用事件 id 做抢占：事件 id 上有唯一索引，insert 冲突即说明这条事件已经
+    // 处理过（或正在处理），直接回 200 不再往下走 —— 前提是当前不是 failed 状态。
+    if (eventId) {
+      const { data: claimed, error: claimError } = await (admin as any)
+        .from("payment_events")
+        .insert({
+          event_name: eventName,
+          lemon_squeezy_event_id: eventId,
+          workspace_id: workspaceId,
+          payload: payload as unknown as Record<string, unknown>,
+          processed: false,
+        })
+        .select("id")
+        .maybeSingle();
 
-    if (insertError) {
-      console.error("[Webhook] Failed to log payment event:", (insertError as any).message);
-      // Continue processing even if audit logging fails
+      if (claimError) {
+        // 23505 = 唯一键冲突：这条事件已经在处理或处理过了
+        if ((claimError as { code?: string }).code === "23505") {
+          console.log(`[Webhook] Duplicate delivery of ${eventId} — ignored`);
+          return reply.code(200).send({ received: true, duplicate: true });
+        }
+        console.error("[Webhook] Failed to claim payment event:", (claimError as any).message);
+        // 审计写不进去时不要阻断真实付款的处理，但要让它可见
+      } else if (!claimed) {
+        return reply.code(200).send({ received: true, duplicate: true });
+      }
     }
 
     // ── 4. Process event ─────────────────────────────────────

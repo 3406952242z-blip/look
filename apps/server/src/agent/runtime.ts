@@ -1103,9 +1103,29 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
       );
 
       // Create backend — production uses StateBackend (no local shell).
-      const backendResult = createAgentBackend(agentEnv, run.canvasId, {
-        hasWorkspaceSkills: workspaceSkills.length > 0,
-      });
+      //
+      // 这一步以前在 try 之外：state 模式缺 canvasId、或沙箱根目录不可写时直接抛出，
+      // 异常穿透整个 async generator，finally 不执行、DB 里那条 run 永远停在 running，
+      // 客户端还会收到未经脱敏的原始异常文本。现在自己兜住并落库。
+      let backendResult: ReturnType<typeof createAgentBackend>;
+      try {
+        backendResult = createAgentBackend(agentEnv, run.canvasId, {
+          hasWorkspaceSkills: workspaceSkills.length > 0,
+        });
+      } catch (backendError) {
+        const failedEvent = toFailedEvent(runId, now, backendError);
+        run.status = "failed";
+        await updatePersistedRunFailure(
+          options.agentRunMetadataService,
+          run,
+          now,
+          backendError,
+        ).catch((persistErr) =>
+          console.error("[agent-runtime] persist backend failure failed:", persistErr),
+        );
+        yield failedEvent;
+        return;
+      }
 
       // ── Run watchdog (self-use safety) ──
       // Bound wall-clock time so a looping or stuck model cannot burn
@@ -1560,6 +1580,35 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
             stream,
             workspaceSkills: workspaceSkills.map((s) => ({ name: s.name })),
           })) {
+            // 看门狗 abort 之后，流被干净截断，adapter 会 yield run.canceled ——
+            // 用户看到"已取消"像是自己点的停止，实际是 15 分钟超时被砍。
+            // 这里把超时场景改写成 run.failed，给出可行动的原因。
+            if (event.type === "run.canceled" && runTimedOut) {
+              const timeoutEvent: StreamEvent = {
+                type: "run.failed",
+                runId,
+                timestamp: now(),
+                error: {
+                  code: "run_failed",
+                  message: "这次处理超时了，可以重试，或者把任务拆小一点。",
+                  details: { reason: "run_timeout" },
+                },
+              };
+              run.status = "failed";
+              try {
+                await syncPersistedRunFromEvent(
+                  options.agentRunMetadataService,
+                  run,
+                  timeoutEvent,
+                  now,
+                );
+              } catch (persistErr) {
+                console.error("[agent-runtime] persist timeout failure failed:", persistErr);
+              }
+              yield timeoutEvent;
+              return;
+            }
+
             run.status = mapEventToStatus(event);
             try {
               await syncPersistedRunFromEvent(
@@ -1624,6 +1673,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
         }
       } finally {
         if (watchdog) clearTimeout(watchdog);
+        // 每个结束的 run 都带着完整的 prompt / attachments / controller。
+        // 以前永不删除，长跑的进程内存随 run 数线性上涨（也不利于 GC）。
+        runs.delete(runId);
         if (backendResult.sandboxDir) {
           rm(backendResult.sandboxDir, { recursive: true, force: true }).catch(
             (err) => console.warn("[sandbox] cleanup failed:", err.message),

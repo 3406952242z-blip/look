@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,8 @@ interface PricingPlan {
   period: string;
   features: string[];
   cta: string;
+  /** 没有 href 的 CTA 就是死按钮——三个主转化入口曾经全是 */
+  href?: string;
   highlighted: boolean;
 }
 
@@ -35,6 +38,7 @@ const PLANS: PricingPlan[] = [
       "社区支持",
     ],
     cta: "免费开始",
+    href: "/register",
     highlighted: false,
   },
   {
@@ -51,6 +55,7 @@ const PLANS: PricingPlan[] = [
       "高清导出",
     ],
     cta: "升级 Pro",
+    href: "/pricing",
     highlighted: true,
   },
   {
@@ -66,6 +71,7 @@ const PLANS: PricingPlan[] = [
       "专属客户经理",
     ],
     cta: "联系我们",
+    href: "mailto:hello@loomic.design",
     highlighted: false,
   },
 ];
@@ -146,9 +152,10 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
       {/* CTA */}
       <div className="mt-8">
         {plan.highlighted ? (
-          <button
+          <Link
+            href={plan.href ?? "/pricing"}
             className={cn(
-              "w-full rounded-lg py-2.5 text-sm font-medium transition-all duration-200",
+              "flex w-full items-center justify-center rounded-lg py-2.5 text-sm font-medium transition-all duration-200",
               "hover:scale-[1.02] active:scale-[0.98]",
             )}
             style={{
@@ -157,11 +164,13 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
             }}
           >
             {plan.cta}
-          </button>
+          </Link>
         ) : (
-          <Button variant="outline" className="w-full">
-            {plan.cta}
-          </Button>
+          <Link href={plan.href ?? "/pricing"} className="block w-full">
+            <Button variant="outline" className="w-full">
+              {plan.cta}
+            </Button>
+          </Link>
         )}
       </div>
     </motion.div>

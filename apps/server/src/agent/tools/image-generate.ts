@@ -429,7 +429,17 @@ export function createImageGenerateTool(deps?: {
         }
       }
 
-      // 把元素 id 换成真图：不然下游会当非法 URL 全丢掉，系列图就散了。
+      // 先把 assetId（用户上传的参考图）换成 dataURL，再解析画布元素 id —— 顺序不能反。
+      // resolveCanvasImageRefs 只保留 http:/data: 开头的字符串，assetId 既不是元素 id
+      // 也不是 URL，先解析就会被整批丢掉：用户的参考图永远到不了模型，工具还返回 success。
+      if (prepared.inputImages?.length && attachmentMap) {
+        prepared = {
+          ...prepared,
+          inputImages: prepared.inputImages.map((ref) => attachmentMap[ref] ?? ref),
+        };
+      }
+
+      // 再把元素 id 换成真图：不然下游会当非法 URL 全丢掉，系列图就散了。
       const canvasId = (config as any)?.configurable?.canvas_id as string | undefined;
       if (canvasId && prepared.inputImages?.length && deps?.createUserClient && accessToken) {
         try {

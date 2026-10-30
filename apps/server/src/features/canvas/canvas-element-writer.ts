@@ -308,110 +308,132 @@ export async function insertImageElement(
     }
   }
 
-  // 2. Read canvas
-  const { data, error } = await client
-    .from("canvases")
-    .select("content")
-    .eq("id", opts.canvasId)
-    .single();
-
-  if (error || !data) {
-    throw new Error(`Canvas not found: ${opts.canvasId}`);
-  }
-
-  const content = (data.content as CanvasContent) ?? { elements: [], appState: {} };
-  const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
-  const files = ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
-
-  // 同一张图可能被插两次：agent 侧插入和 worker 兜底各来一遍，两边各自读到的都是
-  // 旧快照，于是同一文件出现两个元素、坐标只差几个像素。这里在写之前按对象路径查一遍，
-  // 已经引用这张图的元素直接返回，不再叠一个。
-  const baseName = opts.objectPath.split("/").pop() ?? opts.objectPath;
-  const existingFile = Object.entries(files).find(([, file]) => {
-    const ref = String(
-      (file as { storageUrl?: string; dataURL?: string })?.storageUrl ??
-        (file as { dataURL?: string })?.dataURL ??
-        "",
-    );
-    return ref.includes(opts.objectPath) || (baseName.length > 8 && ref.includes(baseName));
-  });
-  if (existingFile) {
-    const [existingFileId] = existingFile;
-    const existingElement = elements.find(
-      (element) =>
-        !element.isDeleted && String((element as { fileId?: string }).fileId) === existingFileId,
-    );
-    if (existingElement) {
-      console.log(
-        `[canvas-element-writer] 已存在，跳过插入 canvasId=${opts.canvasId} elementId=${existingElement.id}`,
-      );
-      return { elementId: String(existingElement.id) };
-    }
-  }
-
-  // 3. Placement — merge: honor explicit width/height when given (models
-  // frequently send size without coordinates), auto-locate the rest.
-  const auto = calculateAutoPlacement(
-    elements,
-    explicitPlacement?.width ?? opts.width,
-    explicitPlacement?.height ?? opts.height,
-    IMAGE_MAX_SIZE,
-    opts.provenance?.parentElementIds,
-  );
-  const hasCanvasParent = Boolean(
-    opts.provenance?.parentElementIds?.some((id) =>
-      elements.some((element) => !element.isDeleted && String(element.id) === id),
-    ),
-  );
-  const placement: Placement = {
-    x: hasCanvasParent ? auto.x : explicitPlacement?.x ?? auto.x,
-    y: hasCanvasParent ? auto.y : explicitPlacement?.y ?? auto.y,
-    width: explicitPlacement?.width ?? auto.width,
-    height: explicitPlacement?.height ?? auto.height,
-  };
-
-  // 4. Build element + files entry with base64 dataURL
+  // 2. 读 → 改 → 写，带乐观锁（canvases.revision）。
+  //
+  // 这段以前是"读一次、改一次、整行写回"：agent 插图与用户自动保存撞在一起时，
+  // 后写者把前写者的整份内容覆盖掉，丢的是一整批元素（库里最大一行 8.3MB）。
+  // 现在每次写入带 where revision = 读到的值，0 行更新即"别人先改了"，重读重试。
   const fileId = generateId();
-  const element = buildImageElement(fileId, placement, opts);
+  const MAX_ATTEMPTS = 4;
+  let lastError: { message: string } | null = null;
+  let lastElementId: string | null = null;
 
-  const updatedFiles = {
-    ...files,
-    [fileId]: {
-      id: fileId,
-      // 小图内嵌（渲染永远可用），大图用链接（避免整行过大）。见上面的说明。
-      ...(embedDataURL ? { dataURL: fileRef } : { storageUrl: fileRef }),
-      mimeType: opts.mimeType,
-      created: Date.now(),
-    },
-  };
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const { data, error } = await client
+      .from("canvases")
+      .select("content, revision")
+      .eq("id", opts.canvasId)
+      .single();
 
-  // 5. Write
-  const updatedContent = {
-    ...content,
-    elements: [...elements, element],
-    files: updatedFiles,
-  };
+    if (error || !data) {
+      throw new Error(`Canvas not found: ${opts.canvasId}`);
+    }
 
-  // 画布整行读改写，客户端每几秒也会自动保存一次，锁等待很容易撞上 statement
-  // timeout；撞上时任务其实成功了，只是元素没落地。超时类错误重试几次即可。
-  let writeError: { message: string } | null = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { error } = await client
+    const content = (data.content as CanvasContent) ?? { elements: [], appState: {} };
+    const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
+    const files = ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
+
+    // 同一张图可能被插两次：agent 侧插入和 worker 兜底各来一遍，两边读到的都是旧快照。
+    // 查重优先看显式记录的 objectPath —— 私有桶的图内嵌成 dataURL 后，base64 里
+    // 没有任何路径或文件名，靠 includes 永远匹配不到（之前"已修复"的重复插入其实还在）。
+    const baseName = opts.objectPath.split("/").pop() ?? opts.objectPath;
+    const existingFile = Object.entries(files).find(([, file]) => {
+      const entry = file as {
+        objectPath?: string;
+        storageUrl?: string;
+        dataURL?: string;
+      };
+      if (entry?.objectPath) return entry.objectPath === opts.objectPath;
+      const ref = String(entry?.storageUrl ?? entry?.dataURL ?? "");
+      return ref.includes(opts.objectPath) || (baseName.length > 8 && ref.includes(baseName));
+    });
+    if (existingFile) {
+      const [existingFileId] = existingFile;
+      const existingElement = elements.find(
+        (element) =>
+          !element.isDeleted &&
+          String((element as { fileId?: string }).fileId) === existingFileId,
+      );
+      if (existingElement) {
+        console.log(
+          `[canvas-element-writer] 已存在，跳过插入 canvasId=${opts.canvasId} elementId=${existingElement.id}`,
+        );
+        return { elementId: String(existingElement.id) };
+      }
+    }
+
+    // 3. Placement — honor explicit width/height when given, auto-locate the rest.
+    const auto = calculateAutoPlacement(
+      elements,
+      explicitPlacement?.width ?? opts.width,
+      explicitPlacement?.height ?? opts.height,
+      IMAGE_MAX_SIZE,
+      opts.provenance?.parentElementIds,
+    );
+    const hasCanvasParent = Boolean(
+      opts.provenance?.parentElementIds?.some((id) =>
+        elements.some((element) => !element.isDeleted && String(element.id) === id),
+      ),
+    );
+    const placement: Placement = {
+      x: hasCanvasParent ? auto.x : explicitPlacement?.x ?? auto.x,
+      y: hasCanvasParent ? auto.y : explicitPlacement?.y ?? auto.y,
+      width: explicitPlacement?.width ?? auto.width,
+      height: explicitPlacement?.height ?? auto.height,
+    };
+
+    // 4. 元素只在第一轮生成，重试时复用，避免同一个文件出现两个 id
+    const element = buildImageElement(fileId, placement, opts);
+    lastElementId = String(element.id);
+
+    const updatedFiles = {
+      ...files,
+      [fileId]: {
+        id: fileId,
+        // 小图内嵌（渲染永远可用），大图用链接（避免整行过大）。见上面的说明。
+        ...(embedDataURL ? { dataURL: fileRef } : { storageUrl: fileRef }),
+        // 显式记录来源对象路径，供查重使用
+        objectPath: opts.objectPath,
+        mimeType: opts.mimeType,
+        created: Date.now(),
+      },
+    };
+
+    const updatedContent = {
+      ...content,
+      elements: [...elements, element],
+      files: updatedFiles,
+    };
+
+    // 5. CAS 写入
+    const { data: written, error: writeError } = await client
       .from("canvases")
       .update({ content: updatedContent as unknown as Json })
-      .eq("id", opts.canvasId);
-    writeError = error;
-    if (!error) break;
-    if (!/timeout|canceling statement|lock/i.test(error.message)) break;
-    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+      .eq("id", opts.canvasId)
+      .eq("revision", data.revision ?? 0)
+      .select("id");
+
+    if (!writeError && written && written.length > 0) {
+      lastError = null;
+      break;
+    }
+
+    const conflict: { message: string } =
+      writeError ?? { message: "revision conflict (another writer updated the canvas)" };
+    lastError = conflict;
+    const retriable = /timeout|canceling statement|lock|revision conflict/i.test(conflict.message);
+    if (!retriable) break;
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
   }
 
-  if (writeError) {
-    throw new Error(`Failed to write canvas: ${writeError.message}`);
+  if (lastError) {
+    throw new Error(`Failed to write canvas: ${lastError.message}`);
   }
 
-  console.log(`[canvas-element-writer] image inserted canvasId=${opts.canvasId} elementId=${element.id}`);
-  return { elementId: element.id as string };
+  console.log(
+    `[canvas-element-writer] image inserted canvasId=${opts.canvasId} elementId=${lastElementId}`,
+  );
+  return { elementId: lastElementId as string };
 }
 
 /**

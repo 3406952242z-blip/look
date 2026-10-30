@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Crown, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -30,7 +32,9 @@ export function PricingCard({
   const [loading, setLoading] = useState(false);
 
   async function handleCheckout() {
-    if (!onCheckout || tier.id === "free" || tier.id === "business") return;
+    // 免费档不走结算，直接去注册（以前这里也 return，但按钮没接任何跳转，
+    // 于是"免费开始"是个样式正常、点了完全没反应的死按钮）。
+    if (!onCheckout || tier.id === "free") return;
     setLoading(true);
     try {
       await onCheckout(tier.id, billingPeriod);
@@ -78,17 +82,28 @@ export function PricingCard({
       );
     }
 
+    // 免费档是注册入口，付费档走结算。两边都必须有真实落点。
+    if (tier.id === "free") {
+      return (
+        <Link href="/register" className="block w-full">
+          <Button
+            className="w-full cursor-pointer"
+            size="lg"
+            variant={tier.ctaVariant === "outline" ? "outline" : "default"}
+          >
+            {buttonContent}
+          </Button>
+        </Link>
+      );
+    }
+
     return (
       <Button
         className="w-full cursor-pointer"
         size="lg"
         variant={tier.ctaVariant === "outline" ? "outline" : "default"}
-        disabled={loading || (tier.id === "free" && !onCheckout)}
-        onClick={
-          tier.id === "free" || tier.id === "business"
-            ? undefined
-            : handleCheckout
-        }
+        disabled={loading}
+        onClick={handleCheckout}
       >
         {buttonContent}
       </Button>

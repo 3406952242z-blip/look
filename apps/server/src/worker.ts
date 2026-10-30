@@ -344,11 +344,19 @@ async function refundDeadLetteredJob(
     const admin = ctx.getAdminClient();
     const { data: jobRow } = await admin
       .from("background_jobs")
-      .select("credits_cost, workspace_id, created_by")
+      .select("credits_cost, workspace_id, created_by, status")
       .eq("id", jobId)
       .single();
 
     if (!jobRow) return;
+    // 只有真的进了死信才退款：一次 deleteMsg 超时曾经把"已成功"的任务也走到这里，
+    // 结果是用户既拿到图又拿回钱。
+    if (jobRow.status !== "dead_letter") {
+      console.warn(
+        `${tag} Skip refund for job ${jobId}: status is ${jobRow.status}, not dead_letter`,
+      );
+      return;
+    }
 
     const creditsCost = jobRow.credits_cost ?? 0;
     const workspaceId = jobRow.workspace_id;
@@ -365,6 +373,12 @@ async function refundDeadLetteredJob(
     );
     console.log(`${tag} Refunded ${creditsCost} credits for job ${jobId} (tx: ${txId})`);
   } catch (refundErr) {
+    // credit_transactions 上 (job_id, transaction_type) 已唯一化：
+    // 重复投递会撞 23505，说明这笔已经退过，属于正常情况而不是故障。
+    if ((refundErr as { code?: string })?.code === "23505") {
+      console.log(`${tag} Job ${jobId} already refunded — skipping`);
+      return;
+    }
     // Log but don't crash the worker — the job is already dead-lettered
     console.error(`${tag} Failed to refund credits for job ${jobId}:`, refundErr);
   }

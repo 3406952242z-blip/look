@@ -82,17 +82,45 @@ export function createCanvasService(options: {
 
       // 0 行更新不算 error：画布被删、id 打错、或用别人的画布（RLS 过滤掉）时
       // 以前一律回 200 {ok:true}，前端据此清掉 dirty 标记 → 编辑静默丢失。
-      const { data: savedRows, error } = await client
+      //
+      // 同时用 revision 做乐观锁：冲突说明 agent 刚往这张画布写过东西，
+      // 直接覆盖会把它的元素冲掉；重读一次 revision 再写，让双方都落到画布上。
+      const { data: current, error: readError } = await client
         .from("canvases")
-        .update({ content: leanContent as unknown as Json })
+        .select("revision")
         .eq("id", canvasId)
-        .select("id");
+        .maybeSingle();
+      if (readError) {
+        throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
+      }
+      if (!current) {
+        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+      }
+
+      let savedRows: { id: string }[] | null = null;
+      let error: { message: string } | null = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const result = await client
+          .from("canvases")
+          .update({ content: leanContent as unknown as Json })
+          .eq("id", canvasId)
+          .eq("revision", (current.revision as number) + attempt)
+          .select("id");
+        savedRows = result.data as { id: string }[] | null;
+        error = result.error as { message: string } | null;
+        if (!error && savedRows && savedRows.length > 0) break;
+        if (error) break;
+        // 0 行 = 版本已被别人推进，交给下一轮（revision + 1）再试
+        console.warn(
+          `[canvas] save conflict on revision ${(current.revision as number) + attempt}, retrying`,
+        );
+      }
 
       if (error) {
         throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas.", 500);
       }
       if (!savedRows || savedRows.length === 0) {
-        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+        throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas (conflict).", 409);
       }
     },
     /** 只读版本号，供客户端低成本判断画布是否被改过（不读内容、不下载图片） */

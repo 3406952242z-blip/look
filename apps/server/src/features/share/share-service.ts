@@ -101,6 +101,8 @@ export function createShareService(options: {
         .select("token, canvas_id, allow_comments")
         .eq("canvas_id", canvasId)
         .eq("revoked", false)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
       if (existing) {
         return {
@@ -121,7 +123,24 @@ export function createShareService(options: {
         })
         .select("token, canvas_id, allow_comments")
         .single();
-      if (error || !data) throw new ShareError("share_create_failed", "创建分享链接失败。", 500);
+      // 并发双击/双标签页时 insert 会撞唯一索引（每画布只允许一条未撤回），
+      // 撞了就回读已存在的那条 —— 以前这里只能报 500，分享按钮直接坏掉。
+      if (error || !data) {
+        const { data: raced } = await client
+          .from("canvas_shares")
+          .select("token, canvas_id, allow_comments")
+          .eq("canvas_id", canvasId)
+          .eq("revoked", false)
+          .maybeSingle();
+        if (raced) {
+          return {
+            token: raced.token as string,
+            canvasId: raced.canvas_id as string,
+            allowComments: raced.allow_comments as boolean,
+          };
+        }
+        throw new ShareError("share_create_failed", "创建分享链接失败。", 500);
+      }
       return {
         token: data.token as string,
         canvasId: data.canvas_id as string,
