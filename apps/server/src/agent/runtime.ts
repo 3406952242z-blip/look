@@ -25,6 +25,7 @@ import type { ServerEnv } from "../config/env.js";
 import type { AgentRunMetadataService } from "../features/agent-runs/agent-run-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import {
+  bucketFromSignedUrl,
   insertImageElement,
   insertVideoElement,
 } from "../features/canvas/canvas-element-writer.js";
@@ -676,15 +677,27 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
 
             const current = await jobSvc.getJobAdmin(job.id);
 
-            if (current.status === "succeeded" && current.result) {
-              const result = current.result as {
-                signed_url?: string;
-                object_path?: string;
-                width?: number;
-                height?: number;
-                mime_type?: string;
-              };
-              jobLap("job_poll_done", { pollCount, status: "succeeded" });
+                        // 队列没有消费者时不要等满 4 分钟。
+                        //
+                        // worker 进程挂掉时任务会一直停在 queued，轮询 81 次后以 "Job timed out after
+                        // 240s" 结束——用户看到的是"已完成"，画布却什么都没有，因为真实原因（没人取
+                        // 任务）被超时掩盖了。排队 30 秒还没被领取就当作服务故障早失败，把原因说清楚。
+                        if (current.status === "queued" && Date.now() - start > 30_000) {
+                          jobLap("job_poll_done", { pollCount, status: "queue_stalled" });
+                          throw new Error(
+                            "图片生成任务排队超过 30 秒没有被领取：生成服务（worker）没有运行。这不是模型的问题，启动 worker 后重试即可。",
+                          );
+                        }
+
+                        if (current.status === "succeeded" && current.result) {
+                          const result = current.result as {
+                            signed_url?: string;
+                            object_path?: string;
+                            width?: number;
+                            height?: number;
+                            mime_type?: string;
+                          };
+                          jobLap("job_poll_done", { pollCount, status: "succeeded" });
 
               // Write element directly to canvas (backend-driven insertion)
               let elementId: string | undefined;
@@ -714,6 +727,12 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                     writerClient,
                     {
                       canvasId,
+                      // 桶必须跟着任务结果走：老任务在 project-assets，新的在
+                      // workspace-assets。写死任何一个，另一批都会以 "Object not found"
+                      // 失败——任务成功、画布空白就是这么来的。
+                      bucket:
+                        bucketFromSignedUrl(result.signed_url) ??
+                        WORKSPACE_ASSETS_BUCKET,
                       objectPath: result.object_path,
                       width: result.width ?? 1024,
                       height: result.height ?? 1024,

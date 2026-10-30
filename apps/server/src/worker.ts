@@ -18,6 +18,11 @@ import { createCreditService, type CreditService } from "./features/credits/cred
 import { createUnlimitedCreditService } from "./features/credits/self-use.js";
 import { getExecutor, type ExecutorContext } from "./features/jobs/job-executor.js";
 import { runDueCommissions } from "./features/commissions/commission-scheduler.js";
+import {
+  bucketFromSignedUrl,
+  insertImageElement,
+} from "./features/canvas/canvas-element-writer.js";
+import { WORKSPACE_ASSETS_BUCKET } from "./features/storage/workspace-assets.js";
 import { createAdminSupabaseClient } from "./supabase/admin.js";
 import { createUserSupabaseClientFactory } from "./supabase/user.js";
 
@@ -200,6 +205,14 @@ async function processMessage(
   try {
     const result = await executor(jobId, msg.message as Record<string, unknown>, ctx);
     await ctx.jobService.markSucceeded(jobId, result);
+    // 任务成功不等于用户能看到图。
+    //
+    // agent 侧是同步轮询的：worker 晚了一分钟，agent 就超时报错结束，之后再没人把结果
+    // 写进画布——用户看到"已完成"和一张空画布。这里由 worker 兜底落图，让产物与谁在等
+    // 无关；按 object_path 去重，agent 已经写过的不会重复插入。
+    if (jobType === "image_generation") {
+      await settleImageOnCanvas(jobId, result, ctx, tag);
+    }
     await ctx.pgmq.deleteMsg(queue, msg.msg_id);
     console.log(`${tag} Job ${jobId} succeeded +${Date.now() - startTime}ms`);
   } catch (err) {
@@ -234,9 +247,65 @@ async function processMessage(
 }
 
 /**
- * Refund credits for a dead-lettered job if credits were deducted.
- * Only dead-lettered (permanently failed) jobs get refunds — not cancelled jobs.
+ * 把已完成图片任务落进画布（幂等）。
+ *
+ * 谁在等都不重要：agent 侧同步轮询超时后不会再来取结果，产物就永远停在 Storage 里。
+ * 这里按 object_path 去重，agent 已经插入过的不会重复；没插入过的补上。
  */
+async function settleImageOnCanvas(
+  jobId: string,
+  result: unknown,
+  ctx: ExecutorContext,
+  tag: string,
+): Promise<void> {
+  try {
+    const payload = (result ?? {}) as Record<string, unknown>;
+    const objectPath = typeof payload.object_path === "string" ? payload.object_path : null;
+    if (!objectPath) return;
+
+    const job = (await ctx.jobService.getJobAdmin(jobId)) as
+      | { canvas_id?: string | null }
+      | null;
+    const canvasId = job?.canvas_id ?? null;
+    if (!canvasId) return;
+
+    const admin = ctx.getAdminClient();
+    const { data } = await admin
+      .from("canvases")
+      .select("content")
+      .eq("id", canvasId)
+      .single();
+    const content = data?.content as { elements?: unknown[] } | null;
+    const elements = (content?.elements ?? []) as unknown[];
+    if (JSON.stringify(elements).includes(objectPath)) return;
+
+    await insertImageElement(
+      admin as unknown as Parameters<typeof insertImageElement>[0],
+      {
+        canvasId,
+        bucket:
+          bucketFromSignedUrl(
+            typeof payload.signed_url === "string" ? payload.signed_url : undefined,
+          ) ?? WORKSPACE_ASSETS_BUCKET,
+        objectPath,
+        width: Number(payload.width ?? 1024),
+        height: Number(payload.height ?? 1024),
+        mimeType:
+          typeof payload.mime_type === "string" ? payload.mime_type : "image/png",
+        ...(typeof payload.prompt === "string"
+          ? { title: payload.prompt.slice(0, 80) }
+          : {}),
+      },
+    );
+    console.log(`${tag} Job ${jobId} 结果已落到画布 ${canvasId}`);
+  } catch (err) {
+    console.warn(
+      `${tag} Job ${jobId} 落图失败:`,
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
 async function refundDeadLetteredJob(
   jobId: string,
   ctx: ExecutorContext,

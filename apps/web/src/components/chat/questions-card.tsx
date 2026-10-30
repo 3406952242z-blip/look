@@ -44,12 +44,24 @@ export function QuestionsCard({
     if (openCustomQi !== null) customInputRef.current?.focus();
   }, [openCustomQi]);
 
+  /**
+   * 一题都不能少。
+   *
+   * 之前在每一题点选时就 onSend 一条消息，于是两题的需求确认会触发两轮对话：第一题
+   * 一答完 agent 就开始"思考并回复"，第二题的按钮已经因为 isStreaming 变灰点不动。
+   * 现在只在全部答完之后发一条合并消息，一轮完成确认。
+   */
   const submit = (qi: number, option: string) => {
     const q = questions[qi];
     if (!q || picked[qi] || disabled) return;
-    setPicked((p) => ({ ...p, [qi]: option }));
-    onSend(`${q.question}：${option}`);
+    const next = { ...picked, [qi]: option };
+    setPicked(next);
+    const complete = questions.every((_, i) => Boolean(next[i]));
+    if (!complete) return;
+    onSend(questions.map((qq, i) => `${qq.question}：${next[i]}`).join("\n"));
   };
+
+  const answered = questions.filter((_, qi) => picked[qi]).length;
 
   const submitCustom = (qi: number) => {
     const text = (customText[qi] ?? "").trim();
@@ -66,7 +78,7 @@ export function QuestionsCard({
         生成前先确认几个问题
         {context ? ` · ${context}` : ""}
         <span className="ml-auto text-[11px] font-normal text-muted-foreground/80">
-          也可自己写
+          {answered}/{questions.length} · 答完自动发送
         </span>
       </div>
       <div className="space-y-3">

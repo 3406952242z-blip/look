@@ -231,6 +231,18 @@ const VIDEO_MAX_SIZE = 800;
  * We download it and embed as base64 dataURL in the canvas files map so
  * Excalidraw can render it natively (consistent with frontend-inserted images).
  */
+/**
+ * 从任务结果的 signed_url 反推出对象所在的桶。
+ *
+ * 图片任务并不总落在同一个桶里：老任务在 project-assets，新的走 workspace-assets。
+ * 插入时写死任何一个都会在另一批任务上抛 "Object not found"，所以桶跟着结果走。
+ */
+export function bucketFromSignedUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  const match = url.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\//);
+  return match?.[1];
+}
+
 export async function insertImageElement(
   client: { from: (table: string) => any; storage: { from: (bucket: string) => any } },
   opts: ImageInsertOpts,
@@ -250,6 +262,20 @@ export async function insertImageElement(
   const buffer = Buffer.from(await blob.arrayBuffer());
   const base64 = buffer.toString("base64");
   const dataURL = `data:${opts.mimeType};base64,${base64}`;
+  const bucket = opts.bucket ?? CANVAS_FILES_BUCKET;
+
+  /**
+   * 落库时优先放链接，不放 base64。
+   *
+   * 一张 50KB 的 jpeg 变成 70KB base64 塞进 canvases.content，整行读写都会变慢；实测这种
+   * 更新会撞上 statement timeout（"canceling statement due to statement timeout"），
+   * 任务成功而元素写不进去。客户端 handleCanvasSync 已经把 storageUrl 映射回 dataURL，
+   * 所以这里存引用即可。
+   */
+  const publicUrl = (client.storage.from(bucket) as {
+    getPublicUrl?: (path: string) => { data?: { publicUrl?: string } };
+  }).getPublicUrl?.(opts.objectPath)?.data?.publicUrl;
+  const fileRef = publicUrl ?? dataURL;
 
   // 2. Read canvas
   const { data, error } = await client
@@ -295,7 +321,8 @@ export async function insertImageElement(
     ...files,
     [fileId]: {
       id: fileId,
-      dataURL,
+      // 链接优先（见上）；Excalidraw 只在渲染时读 dataURL，客户端加载时会补回来。
+      storageUrl: fileRef,
       mimeType: opts.mimeType,
       created: Date.now(),
     },
@@ -308,10 +335,19 @@ export async function insertImageElement(
     files: updatedFiles,
   };
 
-  const { error: writeError } = await client
-    .from("canvases")
-    .update({ content: updatedContent as unknown as Json })
-    .eq("id", opts.canvasId);
+  // 画布整行读改写，客户端每几秒也会自动保存一次，锁等待很容易撞上 statement
+  // timeout；撞上时任务其实成功了，只是元素没落地。超时类错误重试几次即可。
+  let writeError: { message: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error } = await client
+      .from("canvases")
+      .update({ content: updatedContent as unknown as Json })
+      .eq("id", opts.canvasId);
+    writeError = error;
+    if (!error) break;
+    if (!/timeout|canceling statement|lock/i.test(error.message)) break;
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+  }
 
   if (writeError) {
     throw new Error(`Failed to write canvas: ${writeError.message}`);

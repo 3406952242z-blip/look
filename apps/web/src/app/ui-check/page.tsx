@@ -20,8 +20,8 @@ export default function UiCheckPage() {
       "根字号 (html font-size)": getComputedStyle(document.documentElement).fontSize,
       "正文 0.875rem =": `${parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.875}px`,
       "页面语言": document.documentElement.lang,
-      "实际中文字体": getComputedStyle(document.body).fontFamily.split(",")[0],
-      "构建号": process.env.NEXT_PUBLIC_BUILD_ID ?? "dev",
+      "实际中文字体": getComputedStyle(document.body).fontFamily.split(",")[0] ?? "未知",
+      "构建号": process.env.NEXT_PUBLIC_BUILD_ID ?? "未注入",
     });
   }, []);
 
