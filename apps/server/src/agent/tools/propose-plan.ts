@@ -1,3 +1,4 @@
+import { getImageCreditCost, type ImageQualityLevel } from "@loomic/shared";
 import type { StructuredTool } from "@langchain/core/tools";
 import { tool } from "langchain";
 import { z } from "zod";
@@ -35,9 +36,26 @@ const planSchema = z.object({
     .describe("画面里会出现的主要元素，按重要性排序"),
   size: z.string().min(1).describe("画幅，如 1:1 / 4:5 / 16:9"),
   model: z.string().optional().describe("打算用的生图模型（可省略）"),
+  count: z
+    .union([z.number(), z.string()])
+    .optional()
+    .describe("这次要出几张（默认 1，最多 8）"),
+  quality: z.string().optional().describe("质量档（low/medium/hd/high，可省略）"),
 });
 
 /** 把模型可能给出的任意嵌套形态摊平成去重后的字符串列表（最多 8 条）。 */
+/** 模型偶尔把 count 写成 "3 张" 或 "3"，统一取第一个整数并夹到 1–8 */
+export function parseCount(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(8, Math.max(1, Math.round(value)));
+  }
+  if (typeof value === "string") {
+    const match = value.match(/\d+/);
+    if (match) return Math.min(8, Math.max(1, Number(match[0])));
+  }
+  return 1;
+}
+
 function flattenElements(input: unknown): string[] {
   const out: string[] = [];
   const walk = (value: unknown) => {
@@ -60,11 +78,33 @@ export function createProposePlanTool(): StructuredTool {
   return tool(
     async (input: z.infer<typeof planSchema>) => {
       const elements = flattenElements(input.elements);
+      const count = parseCount((input as { count?: unknown }).count);
+      const quality = typeof input.quality === "string" && input.quality.length > 0
+        ? (input.quality as ImageQualityLevel)
+        : undefined;
+
+      // 生成前报账。两家竞品都这么做：确认卡上直接显示这次要花多少，
+      // 用户才敢把"自动生成"打开。我们原来只说方案、不说钱，等于让用户盲签。
+      let estimateText = "";
+      try {
+        // 与 image-generate 的默认模型保持一致：先看环境变量，再退回内置默认
+        const modelForCost =
+          input.model ?? process.env.IMAGE_DEFAULT_MODEL ?? "black-forest-labs/flux-kontext-pro";
+        const perImage = getImageCreditCost(modelForCost, quality ?? "hd");
+        const total = perImage * count;
+        estimateText = `预计 ${total} 积分（${perImage} × ${count} 张）`;
+      } catch {
+        // 模型名认不出来就不报价，不要让确认卡因为报价失败而报错
+        estimateText = `预计 ${count} 张（模型未知，未报价）`;
+      }
+
       const lines = [
         `意图：${input.intent}`,
         `元素：${elements.length > 0 ? elements.join(" / ") : "（未提供）"}`,
         `画幅：${input.size}`,
         ...(input.model ? [`模型：${input.model}`] : []),
+        `数量：${count} 张`,
+        estimateText,
       ];
       return {
         summary:
@@ -76,7 +116,7 @@ export function createProposePlanTool(): StructuredTool {
           },
         ],
         context: "生成前确认",
-        plan: { ...input, elements },
+        plan: { ...input, elements, count, estimatedCredits: estimateText },
       };
     },
     {

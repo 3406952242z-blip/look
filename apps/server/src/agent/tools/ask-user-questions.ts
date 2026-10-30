@@ -21,7 +21,7 @@ const questionListSchema = z
     }),
   )
   .min(1)
-  .max(3)
+  .max(4)
   .describe("1-3 个关键问题，问完再开始生成");
 
 /**

@@ -149,7 +149,7 @@ function buildImageElement(
     strokeStyle: "solid",
     roughness: 0,
     opacity: 100,
-    groupIds: [],
+    groupIds: groupIdForRun(opts.provenance?.runId),
     roundness: null,
     boundElements: null,
     frameId: null,
@@ -243,6 +243,19 @@ export function bucketFromSignedUrl(url: string | undefined): string | undefined
   if (!url) return undefined;
   const match = url.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\//);
   return match?.[1];
+}
+
+/**
+ * 同一次 run 产出的图自动成组。
+ *
+ * 对标 TapNow 的「一组结果」：一次任务出的 N 张在画布上是一个整体，可以整组移动、整组导出。
+ * 触发条件用 runId 而不是"同一批数量"，是因为重生成必然是新 run ——
+ * 于是「重生成不覆盖原来的结果」这件事天然成立，不需要额外判断。
+ */
+export function groupIdForRun(runId: string | undefined): string[] {
+  if (typeof runId !== "string" || runId.length === 0) return [];
+  // Excalidraw 的 groupIds 只是字符串标识，不做格式校验；加前缀便于在画布数据里辨认来源
+  return [`run-${runId}`];
 }
 
 export async function insertImageElement(
