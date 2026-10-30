@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { Providers } from "../components/providers";
 import { BuildWatcher } from "../components/build-watcher";
+import { ChunkLoadRecovery } from "../components/chunk-load-recovery";
 import { GlobalLocaleToggle } from "../components/global-locale-toggle";
 
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="zh-CN" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
+        <ChunkLoadRecovery />
         <LocaleProvider>
           <Providers>{children}</Providers>
           <GlobalLocaleToggle />
