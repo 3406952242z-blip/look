@@ -1,638 +1,664 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-
-import type { ImageArtifact, VideoArtifact } from "@loomic/shared";
-import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
-import type { CanvasSelectedElement } from "../../components/canvas-editor";
-import { CanvasEditor } from "../../components/canvas-editor";
-import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
-
-import type { CanvasImageItem } from "../../components/canvas-image-picker";
-
-
-import type { ReviewFix } from "../../lib/canvas-review";
-import { CanvasReviewPanel } from "../../components/canvas-review-panel";
-import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
-import { ResearchReportsPanel } from "../../components/research-reports-panel";
-import { CanvasLineagePanel } from "../../components/canvas-lineage-panel";
-
-import { CreditHeaderButton } from "../../components/credits/credit-header-button";
-import { EditableProjectName } from "../../components/editable-project-name";
-import { LoadingScreen } from "../../components/loading-screen";
-
-import { ThemeToggle } from "../../components/theme-toggle";
-import { useCanvasVersionPoll } from "../../hooks/use-canvas-version-poll";
-import { useJobFallbackPolling } from "../../hooks/use-job-fallback-polling";
-import { useWebSocket } from "../../hooks/use-websocket";
-import { useAuth } from "../../lib/auth-context";
-import {
-  insertImageOnCanvas,
-  insertVideoOnCanvas,
-} from "../../lib/canvas-elements";
-import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
-import { useLocale } from "@/lib/i18n";
-
-// The canvas route used to ship everything above the fold: chat sidebar, files and
-// layers panels, the logo menu, the style picker. None of them are needed to put a
-// drawing surface on screen, so they load after the canvas does.
-const ChatSidebar = dynamic(
-  () => import("../../components/chat-sidebar").then((m) => ({ default: m.ChatSidebar })),
-  { ssr: false },
-);
-const CanvasFilesPanel = dynamic(
-  () => import("../../components/canvas-files-panel").then((m) => ({ default: m.CanvasFilesPanel })),
-  { ssr: false },
-);
-const CanvasLayersPanel = dynamic(
-  () =>
-    import("../../components/canvas-layers-panel").then((m) => ({ default: m.CanvasLayersPanel })),
-  { ssr: false },
-);
-const CanvasLogoMenu = dynamic(
-  () => import("../../components/canvas-logo-menu").then((m) => ({ default: m.CanvasLogoMenu })),
-  { ssr: false },
-);
-const BrandKitSelector = dynamic(
-  () => import("../../components/brand-kit-selector").then((m) => ({ default: m.BrandKitSelector })),
-  { ssr: false },
-);
-const ProjectStyleButton = dynamic(
-  () =>
-    import("../../components/project-style-button").then((m) => ({ default: m.ProjectStyleButton })),
-  { ssr: false },
-);
-
-function CanvasPageContent() {
-  const { t } = useLocale();
-  const searchParams = useSearchParams();
-  const canvasId = searchParams.get("id");
-  const initialSessionId = searchParams.get("session") ?? undefined;
-  // Capture prompt once — router.replace will strip it from URL, but the
-  // value must survive for the auto-send effect in ChatSidebar.
-  const [initialPrompt] = useState(
-    () => searchParams.get("prompt") ?? undefined,
-  );
-  const { user, session, loading: authLoading, signOut } = useAuth();
-  const router = useRouter();
-
-  const [canvasData, setCanvasData] = useState<{
-    id: string;
-    name: string;
-    projectId: string;
-    content: {
-      elements: Record<string, unknown>[];
-      appState: Record<string, unknown>;
-      files: Record<string, Record<string, unknown>>;
-    };
-  } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pageLoading, setPageLoading] = useState(true);
-  // The loading screen used to be the only possible outcome of a stall:
-  // no timeout on auth, no message, no way out. After this many seconds
-  // show what is actually missing instead of spinning forever.
-  const [stalled, setStalled] = useState(false);
-  const stalledRef = useRef(false);
-  // Default chat open on desktop, closed on mobile/tablet to avoid blocking canvas
-  const [chatOpen, setChatOpen] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return window.innerWidth >= 1024;
-  });
-  const [layersOpen, setLayersOpen] = useState(false);
-  const [filesOpen, setFilesOpen] = useState(false);
-  const [brandKitId, setBrandKitId] = useState<string | null>(null);
-  const [projectName, setProjectName] = useState("Untitled");
-  const [selectedCanvasElements, setSelectedCanvasElements] = useState<
-    CanvasSelectedElement[]
-  >([]);
-
-  const excalidrawApiRef = useRef<any>(null);
-  const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [lineageOpen, setLineageOpen] = useState(false);
-  const [brief, setBrief] = useState<CanvasBrief>({});
-
-  const signOutRef = useRef(signOut);
-  signOutRef.current = signOut;
-  const routerRef = useRef(router);
-  routerRef.current = router;
-
-  // Stable callbacks for panel toggles to prevent re-renders of child components
-  const handleOpenChat = useCallback(() => setChatOpen(true), []);
-  const handleToggleChat = useCallback(() => setChatOpen((v) => !v), []);
-  const handleToggleLayers = useCallback(() => {
-    setLayersOpen((v) => !v);
-    setFilesOpen(false);
-  }, []);
-  const handleToggleFiles = useCallback(() => {
-    setFilesOpen((v) => !v);
-    setLayersOpen(false);
-  }, []);
-  const handleCloseLayers = useCallback(() => setLayersOpen(false), []);
-  const handleCloseFiles = useCallback(() => setFilesOpen(false), []);
-
-  const accessToken = session?.access_token;
-  const accessTokenRef = useRef(accessToken);
-  accessTokenRef.current = accessToken;
-
-  const getToken = useCallback(() => accessTokenRef.current ?? null, []);
-  // The auth context can flip loading=false a tick before the session token is
-  // readable. Without this in the deps the load effect ran once, hit
-  // `if (!token) return`, and never ran again — an endless loading screen.
-  const hasToken = Boolean(accessToken);
-  const ws = useWebSocket(getToken);
-
-  const handleApiReady = useCallback((api: any) => {
-    excalidrawApiRef.current = api;
-    setExcalidrawApi(api);
-  }, []);
-
-  // Stable by design: the review panel calls these inside an effect, so new
-  // identities on every render would re-run the scan forever. They read the
-  // Excalidraw API through a ref instead of through state.
-  const getReviewElements = useCallback(() => {
-    const api = excalidrawApiRef.current;
-    return api?.getSceneElements?.() ?? [];
-  }, []);
-
-  const getReviewBackground = useCallback(() => {
-    const api = excalidrawApiRef.current;
-    return api?.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
-  }, []);
-
-  const focusReviewElements = useCallback((ids: string[]) => {
-    const api = excalidrawApiRef.current;
-    if (!api || ids.length === 0) return;
-    try {
-      const selectedElementIds = Object.fromEntries(ids.map((id) => [id, true]));
-      api.updateScene?.({ appState: { selectedElementIds } });
-      const elements = api.getSceneElements?.() ?? [];
-      const chosen = elements.filter((element: { id: string }) => ids.includes(element.id));
-      if (chosen.length > 0) {
-        api.scrollToContent?.(chosen, { fitToViewport: true, animate: true });
-      }
-    } catch {
-      // Excalidraw's API is not defensive; a failed scroll must not break the panel.
-    }
-  }, []);
-
-  // Reviewer fixes are deterministic: apply straight to the scene, no model, and
-  // Excalidraw's own undo history covers them.
-  const applyReviewFix = useCallback((fix: ReviewFix) => {
-    const api = excalidrawApiRef.current;
-    if (!api) return;
-    const targets = new Set(fix.elementIds);
-    const current = api.getSceneElements?.() ?? [];
-    const next = current
-      .filter((element: { id: string }) => !(fix.kind === "delete" && targets.has(element.id)))
-      .map((element: { id: string; x: number; y: number; width?: number; height?: number }) => {
-        if (!targets.has(element.id)) return element;
-        if (fix.kind === "fontSize") return { ...element, fontSize: fix.value };
-        if (fix.kind === "textColor") return { ...element, strokeColor: fix.color };
-        if (fix.kind === "alignLeft") return { ...element, x: fix.value };
-        if (fix.kind === "nudgeInside") {
-          const width = element.width ?? 0;
-          const height = element.height ?? 0;
-          const minX = fix.board.left + fix.margin;
-          const maxX = Math.max(minX, fix.board.right - fix.margin - width);
-          const minY = fix.board.top + fix.margin;
-          const maxY = Math.max(minY, fix.board.bottom - fix.margin - height);
-          return {
-            ...element,
-            x: Math.min(Math.max(element.x, minX), maxX),
-            y: Math.min(Math.max(element.y, minY), maxY),
-          };
-        }
-        return element;
-      });
-    api.updateScene?.({ elements: next });
-  }, []);
-
-  const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
-    const api = excalidrawApiRef.current;
-    if (!api) return;
-    // Provenance: whatever is selected on the canvas is treated as the
-    // source of this generated image (TapNow-style lineage links).
-    let sourceIds: string[] = [];
-    try {
-      sourceIds = (api.getSelection?.() ?? []).map(
-        (el: any) => el.id as string,
-      );
-    } catch {
-      /* selection may be unavailable mid-teardown */
-    }
-    insertImageOnCanvas(api, artifact, sourceIds).catch((err) => {
-      console.warn("Failed to insert image on canvas:", err);
-    });
-  }, []);
-
-  const handleVideoGenerated = useCallback((artifact: VideoArtifact) => {
-    const api = excalidrawApiRef.current;
-    if (!api) return;
-    insertVideoOnCanvas(api, artifact).catch((err) => {
-      console.warn("Failed to insert video on canvas:", err);
-    });
-  }, []);
-
-  // Must be defined BEFORE useJobFallbackPolling which references it
-  const handleCanvasSync = useCallback(async () => {
-    const api = excalidrawApiRef.current;
-    const token = accessTokenRef.current;
-    if (!api || !token || !canvasData) return;
-    try {
-      const { canvas } = await fetchCanvas(token, canvasData.id);
-      const elements = canvas.content.elements ?? [];
-      const files = (canvas.content as Record<string, unknown>).files as
-        | Record<
-            string,
-            { id: string; dataURL: string; mimeType: string; created: number }
-          >
-        | undefined;
-
-      // Sync files into Excalidraw. Files that were extracted to Storage come
-      // back as `storageUrl` with no dataURL (that is the whole point — a canvas
-      // with one photo used to arrive as 5MB of base64); Excalidraw only reads
-      // `dataURL`, and it is just an image src, so the public URL goes there.
-      if (files && Object.keys(files).length > 0) {
-        const usable = Object.values(files)
-          .map((f) => {
-            const file = f as {
-              storageUrl?: string;
-              dataURL?: string;
-            } & Record<string, unknown>;
-            const src = file.dataURL ?? file.storageUrl;
-            return src ? { ...file, dataURL: src } : null;
-          })
-          .filter((f): f is NonNullable<typeof f> => f !== null);
-        if (usable.length > 0) api.addFiles(usable as never);
-      }
-
-      api.updateScene({ elements, captureUpdate: "IMMEDIATELY" });
-    } catch (err) {
-      console.warn("Failed to sync canvas:", err);
-    }
-  }, [canvasData]);
-
-  // Fallback polling for timed-out generation jobs.
-  // When the agent's tool times out but the worker eventually succeeds,
-  // the backend will have already inserted the element into the canvas.
-  // This hook detects completion and triggers a canvas re-fetch.
-  const { checkForTimedOutJobs } = useJobFallbackPolling({
-    accessTokenRef,
-    onJobSucceeded: useCallback(
-      (_jobId: string, _jobType: string) => {
-        // Element was inserted by backend — just refresh the canvas
-        handleCanvasSync();
-      },
-      [handleCanvasSync],
-    ),
-  });
-
-  // 兜底监听：agent / worker 直接写库后，前端靠版本号发现变化。
-  // canvas.sync 只在 run 流式期间到达，流结束后落库的图不会通知到任何标签页。
-  useCanvasVersionPoll({
-    canvasId: canvasData?.id,
-    accessToken,
-    onChanged: handleCanvasSync,
-  });
-
-  const handleSessionChange = useCallback(
-    (sessionId: string) => {
-      if (!canvasId) return;
-      // Update URL: set session param, remove prompt param to prevent re-send on refresh
-      routerRef.current.replace(`/canvas?id=${canvasId}&session=${sessionId}`);
-    },
-    [canvasId],
-  );
-
-  const handleRequestCanvasImages = useCallback((): CanvasImageItem[] => {
-    const api = excalidrawApiRef.current;
-    if (!api) return [];
-    const elements: any[] = api.getSceneElements() ?? [];
-    const files: Record<string, any> = api.getFiles() ?? {};
-    let idx = 0;
-    return elements
-      .filter((el: any) => el.type === "image" && !el.isDeleted && el.fileId)
-      .map((el: any) => {
-        idx++;
-        const file = files[el.fileId];
-        const dataURL = file?.dataURL ?? "";
-        const title =
-          el.customData?.title || el.customData?.label || `Image ${idx}`;
-        return {
-          kind: "canvas-image",
-          id: el.id,
-          name: title,
-          thumbnailUrl: dataURL,
-          assetId: el.id,
-          url: dataURL,
-          mimeType: file?.mimeType ?? "image/png",
-        };
-      });
-  }, []);
-
-  // Only re-fetch when canvasId changes or on initial auth resolution.
-  // Token refreshes (e.g. tab switch back) should NOT trigger a reload —
-  // we depend on user.id (stable string) instead of the user object ref.
-  const userId = user?.id;
-
-  useEffect(() => {
-    if (!authLoading && !pageLoading) return;
-    const timer = setTimeout(() => {
-      stalledRef.current = true;
-      setStalled(true);
-    }, 12_000);
-    return () => clearTimeout(timer);
-  }, [authLoading, pageLoading]);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!userId) {
-      // A session that never resolved (hung refresh) also lands here. Let the
-      // watchdog surface it rather than silently bouncing to /login.
-      if (!stalledRef.current) routerRef.current.replace("/login");
-      return;
-    }
-    const token = accessTokenRef.current;
-    if (!canvasId || !token) return;
-
-    setPageLoading(true);
-    // A request that never settles used to leave the spinner up forever;
-    // 20s is past any honest cold start, so fail loudly instead.
-    const withTimeout = Promise.race([
-      fetchCanvas(token, canvasId),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("canvas_load_timeout")), 20_000),
-      ),
-    ]);
-    withTimeout
-      .then((data) => {
-        const c = data.canvas;
-        setCanvasData({
-          id: c.id,
-          name: c.name,
-          projectId: c.projectId,
-          content: {
-            elements: c.content.elements ?? [],
-            appState: c.content.appState ?? {},
-            files: (c.content as any).files ?? {},
-          },
-        });
-        setPageLoading(false);
-        // Fetch project to get brand_kit_id and name
-        fetchProject(token, c.projectId)
-          .then((projectData) => {
-            setBrandKitId(projectData.project.brand_kit_id);
-            setProjectName(projectData.project.name ?? "Untitled");
-          })
-          .catch((err) =>
-            console.warn("Failed to fetch project for brand kit:", err),
-          );
-      })
-      .catch((err) => {
-        if (err instanceof ApiAuthError) {
-          signOutRef.current().then(() => routerRef.current.replace("/login"));
-          return;
-        }
-        const detail = err instanceof Error ? err.message : String(err);
-        setError(
-          detail === "canvas_load_timeout"
-            ? "读取画布超时（服务端 20 秒未返回）。"
-            : `读取画布失败：${detail}`,
-        );
-        setPageLoading(false);
-      });
-    // Intentionally omitting accessTokenRef (stable ref) and signOutRef/routerRef
-    // (ref wrappers) from deps — only re-run when auth resolves, user changes, or
-    // canvasId changes. Token refresh (e.g. tab switch) must NOT trigger a reload.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, userId, canvasId, hasToken]);
-
-  if (!canvasId) {
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+
+import type { ImageArtifact, VideoArtifact } from "@loomic/shared";
+import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
+import type { CanvasSelectedElement } from "../../components/canvas-editor";
+import { CanvasEditor } from "../../components/canvas-editor";
+import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
+
+import type { CanvasImageItem } from "../../components/canvas-image-picker";
+
+
+import type { ReviewFix } from "../../lib/canvas-review";
+import { CanvasReviewPanel } from "../../components/canvas-review-panel";
+import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
+import { ResearchReportsPanel } from "../../components/research-reports-panel";
+import { CanvasLineagePanel } from "../../components/canvas-lineage-panel";
+
+import { CreditHeaderButton } from "../../components/credits/credit-header-button";
+import { EditableProjectName } from "../../components/editable-project-name";
+import { LoadingScreen } from "../../components/loading-screen";
+
+import { ThemeToggle } from "../../components/theme-toggle";
+import { useCanvasVersionPoll } from "../../hooks/use-canvas-version-poll";
+import { useJobFallbackPolling } from "../../hooks/use-job-fallback-polling";
+import { useWebSocket } from "../../hooks/use-websocket";
+import { useAuth } from "../../lib/auth-context";
+import {
+  insertImageOnCanvas,
+  insertVideoOnCanvas,
+} from "../../lib/canvas-elements";
+import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
+import { useLocale } from "@/lib/i18n";
+
+// The canvas route used to ship everything above the fold: chat sidebar, files and
+// layers panels, the logo menu, the style picker. None of them are needed to put a
+// drawing surface on screen, so they load after the canvas does.
+const ChatSidebar = dynamic(
+  () => import("../../components/chat-sidebar").then((m) => ({ default: m.ChatSidebar })),
+  { ssr: false },
+);
+const CanvasFilesPanel = dynamic(
+  () => import("../../components/canvas-files-panel").then((m) => ({ default: m.CanvasFilesPanel })),
+  { ssr: false },
+);
+const CanvasLayersPanel = dynamic(
+  () =>
+    import("../../components/canvas-layers-panel").then((m) => ({ default: m.CanvasLayersPanel })),
+  { ssr: false },
+);
+const CanvasLogoMenu = dynamic(
+  () => import("../../components/canvas-logo-menu").then((m) => ({ default: m.CanvasLogoMenu })),
+  { ssr: false },
+);
+const BrandKitSelector = dynamic(
+  () => import("../../components/brand-kit-selector").then((m) => ({ default: m.BrandKitSelector })),
+  { ssr: false },
+);
+const ProjectStyleButton = dynamic(
+  () =>
+    import("../../components/project-style-button").then((m) => ({ default: m.ProjectStyleButton })),
+  { ssr: false },
+);
+
+function CanvasPageContent() {
+  const { t } = useLocale();
+  const searchParams = useSearchParams();
+  const canvasId = searchParams.get("id");
+  const initialSessionId = searchParams.get("session") ?? undefined;
+  // Capture prompt once — router.replace will strip it from URL, but the
+  // value must survive for the auto-send effect in ChatSidebar.
+  const [initialPrompt] = useState(
+    () => searchParams.get("prompt") ?? undefined,
+  );
+  const { user, session, loading: authLoading, signOut } = useAuth();
+  const router = useRouter();
+
+  const [canvasData, setCanvasData] = useState<{
+    id: string;
+    name: string;
+    projectId: string;
+    content: {
+      elements: Record<string, unknown>[];
+      appState: Record<string, unknown>;
+      files: Record<string, Record<string, unknown>>;
+    };
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pageLoading, setPageLoading] = useState(true);
+  // The loading screen used to be the only possible outcome of a stall:
+  // no timeout on auth, no message, no way out. After this many seconds
+  // show what is actually missing instead of spinning forever.
+  const [stalled, setStalled] = useState(false);
+  const stalledRef = useRef(false);
+  // Default chat open on desktop, closed on mobile/tablet to avoid blocking canvas
+  const [chatOpen, setChatOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.innerWidth >= 1024;
+  });
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [brandKitId, setBrandKitId] = useState<string | null>(null);
+  const [projectName, setProjectName] = useState("Untitled");
+  const [selectedCanvasElements, setSelectedCanvasElements] = useState<
+    CanvasSelectedElement[]
+  >([]);
+
+  const excalidrawApiRef = useRef<any>(null);
+  const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [lineageOpen, setLineageOpen] = useState(false);
+  const [brief, setBrief] = useState<CanvasBrief>({});
+
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+  const routerRef = useRef(router);
+  routerRef.current = router;
+
+  // Stable callbacks for panel toggles to prevent re-renders of child components
+  const handleOpenChat = useCallback(() => setChatOpen(true), []);
+  const handleToggleChat = useCallback(() => setChatOpen((v) => !v), []);
+  const handleToggleLayers = useCallback(() => {
+    setLayersOpen((v) => !v);
+    setFilesOpen(false);
+  }, []);
+  const handleToggleFiles = useCallback(() => {
+    setFilesOpen((v) => !v);
+    setLayersOpen(false);
+  }, []);
+  const handleCloseLayers = useCallback(() => setLayersOpen(false), []);
+  const handleCloseFiles = useCallback(() => setFilesOpen(false), []);
+
+  const accessToken = session?.access_token;
+  const accessTokenRef = useRef(accessToken);
+  accessTokenRef.current = accessToken;
+
+  const getToken = useCallback(() => accessTokenRef.current ?? null, []);
+  // The auth context can flip loading=false a tick before the session token is
+  // readable. Without this in the deps the load effect ran once, hit
+  // `if (!token) return`, and never ran again — an endless loading screen.
+  const hasToken = Boolean(accessToken);
+  const ws = useWebSocket(getToken);
+
+  const handleApiReady = useCallback((api: any) => {
+    excalidrawApiRef.current = api;
+    setExcalidrawApi(api);
+  }, []);
+
+  // Stable by design: the review panel calls these inside an effect, so new
+  // identities on every render would re-run the scan forever. They read the
+  // Excalidraw API through a ref instead of through state.
+  const getReviewElements = useCallback(() => {
+    const api = excalidrawApiRef.current;
+    return api?.getSceneElements?.() ?? [];
+  }, []);
+
+  const getReviewBackground = useCallback(() => {
+    const api = excalidrawApiRef.current;
+    return api?.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
+  }, []);
+
+  const focusReviewElements = useCallback((ids: string[]) => {
+    const api = excalidrawApiRef.current;
+    if (!api || ids.length === 0) return;
+    try {
+      const selectedElementIds = Object.fromEntries(ids.map((id) => [id, true]));
+      api.updateScene?.({ appState: { selectedElementIds } });
+      const elements = api.getSceneElements?.() ?? [];
+      const chosen = elements.filter((element: { id: string }) => ids.includes(element.id));
+      if (chosen.length > 0) {
+        api.scrollToContent?.(chosen, { fitToViewport: true, animate: true });
+      }
+    } catch {
+      // Excalidraw's API is not defensive; a failed scroll must not break the panel.
+    }
+  }, []);
+
+  // Reviewer fixes are deterministic: apply straight to the scene, no model, and
+  // Excalidraw's own undo history covers them.
+  const applyReviewFix = useCallback((fix: ReviewFix) => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    const targets = new Set(fix.elementIds);
+    const current = api.getSceneElements?.() ?? [];
+    const next = current
+      .filter((element: { id: string }) => !(fix.kind === "delete" && targets.has(element.id)))
+      .map((element: { id: string; x: number; y: number; width?: number; height?: number }) => {
+        if (!targets.has(element.id)) return element;
+        if (fix.kind === "fontSize") return { ...element, fontSize: fix.value };
+        if (fix.kind === "textColor") return { ...element, strokeColor: fix.color };
+        if (fix.kind === "alignLeft") return { ...element, x: fix.value };
+        if (fix.kind === "nudgeInside") {
+          const width = element.width ?? 0;
+          const height = element.height ?? 0;
+          const minX = fix.board.left + fix.margin;
+          const maxX = Math.max(minX, fix.board.right - fix.margin - width);
+          const minY = fix.board.top + fix.margin;
+          const maxY = Math.max(minY, fix.board.bottom - fix.margin - height);
+          return {
+            ...element,
+            x: Math.min(Math.max(element.x, minX), maxX),
+            y: Math.min(Math.max(element.y, minY), maxY),
+          };
+        }
+        return element;
+      });
+    api.updateScene?.({ elements: next });
+  }, []);
+
+  const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    // Provenance: whatever is selected on the canvas is treated as the
+    // source of this generated image (TapNow-style lineage links).
+    let sourceIds: string[] = [];
+    try {
+      sourceIds = (api.getSelection?.() ?? []).map(
+        (el: any) => el.id as string,
+      );
+    } catch {
+      /* selection may be unavailable mid-teardown */
+    }
+    insertImageOnCanvas(api, artifact, sourceIds).catch((err) => {
+      console.warn("Failed to insert image on canvas:", err);
+    });
+  }, []);
+
+  const handleVideoGenerated = useCallback((artifact: VideoArtifact) => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    insertVideoOnCanvas(api, artifact).catch((err) => {
+      console.warn("Failed to insert video on canvas:", err);
+    });
+  }, []);
+
+  // 本地编辑时间戳：用来避免版本轮询把正在进行的编辑覆盖掉
+  const lastLocalEditAt = useRef(0);
+
+  // Must be defined BEFORE useJobFallbackPolling which references it
+  const handleCanvasSync = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    const token = accessTokenRef.current;
+    if (!api || !token || !canvasData) return;
+    // 自己的自动保存也会让 updated_at 变化，轮询分不清"别人写的"和"我刚保存的"，
+    // 于是每 5 秒就可能把 1.5 秒前的快照整场景写回来，冲掉正在拖拽/打字的内容。
+    // 本地刚编辑过就先不回灌，等用户停手。
+    if (Date.now() - lastLocalEditAt.current < 6000) return;
+    try {
+      const { canvas } = await fetchCanvas(token, canvasData.id);
+      const elements = canvas.content.elements ?? [];
+      const files = (canvas.content as Record<string, unknown>).files as
+        | Record<
+            string,
+            { id: string; dataURL: string; mimeType: string; created: number }
+          >
+        | undefined;
+
+      // Sync files into Excalidraw. Files that were extracted to Storage come
+      // back as `storageUrl` with no dataURL (that is the whole point — a canvas
+      // with one photo used to arrive as 5MB of base64); Excalidraw only reads
+      // `dataURL`, and it is just an image src, so the public URL goes there.
+      if (files && Object.keys(files).length > 0) {
+        const usable = Object.values(files)
+          .map((f) => {
+            const file = f as {
+              storageUrl?: string;
+              dataURL?: string;
+            } & Record<string, unknown>;
+            const src = file.dataURL ?? file.storageUrl;
+            return src ? { ...file, dataURL: src } : null;
+          })
+          .filter((f): f is NonNullable<typeof f> => f !== null);
+        if (usable.length > 0) api.addFiles(usable as never);
+      }
+
+      api.updateScene({ elements, captureUpdate: "IMMEDIATELY" });
+    } catch (err) {
+      console.warn("Failed to sync canvas:", err);
+    }
+  }, [canvasData]);
+
+  // Fallback polling for timed-out generation jobs.
+  // When the agent's tool times out but the worker eventually succeeds,
+  // the backend will have already inserted the element into the canvas.
+  // This hook detects completion and triggers a canvas re-fetch.
+  const { checkForTimedOutJobs } = useJobFallbackPolling({
+    accessTokenRef,
+    onJobSucceeded: useCallback(
+      (_jobId: string, _jobType: string) => {
+        // Element was inserted by backend — just refresh the canvas
+        handleCanvasSync();
+      },
+      [handleCanvasSync],
+    ),
+  });
+
+  // 兜底监听：agent / worker 直接写库后，前端靠版本号发现变化。
+  // canvas.sync 只在 run 流式期间到达，流结束后落库的图不会通知到任何标签页。
+  useCanvasVersionPoll({
+    canvasId: canvasData?.id,
+    accessToken,
+    onChanged: handleCanvasSync,
+  });
+
+  const handleSessionChange = useCallback(
+    (sessionId: string) => {
+      if (!canvasId) return;
+      // Update URL: set session param, remove prompt param to prevent re-send on refresh
+      routerRef.current.replace(`/canvas?id=${canvasId}&session=${sessionId}`);
+    },
+    [canvasId],
+  );
+
+  const handleRequestCanvasImages = useCallback((): CanvasImageItem[] => {
+    const api = excalidrawApiRef.current;
+    if (!api) return [];
+    const elements: any[] = api.getSceneElements() ?? [];
+    const files: Record<string, any> = api.getFiles() ?? {};
+    let idx = 0;
+    return elements
+      .filter((el: any) => el.type === "image" && !el.isDeleted && el.fileId)
+      .map((el: any) => {
+        idx++;
+        const file = files[el.fileId];
+        const dataURL = file?.dataURL ?? "";
+        const title =
+          el.customData?.title || el.customData?.label || `Image ${idx}`;
+        return {
+          kind: "canvas-image",
+          id: el.id,
+          name: title,
+          thumbnailUrl: dataURL,
+          assetId: el.id,
+          url: dataURL,
+          mimeType: file?.mimeType ?? "image/png",
+        };
+      });
+  }, []);
+
+  // Only re-fetch when canvasId changes or on initial auth resolution.
+  // Token refreshes (e.g. tab switch back) should NOT trigger a reload —
+  // we depend on user.id (stable string) instead of the user object ref.
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!authLoading && !pageLoading) return;
+    const timer = setTimeout(() => {
+      stalledRef.current = true;
+      setStalled(true);
+    }, 12_000);
+    return () => clearTimeout(timer);
+  }, [authLoading, pageLoading]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!userId) {
+      // A session that never resolved (hung refresh) also lands here. Let the
+      // watchdog surface it rather than silently bouncing to /login.
+      if (!stalledRef.current) routerRef.current.replace("/login");
+      return;
+    }
+    const token = accessTokenRef.current;
+    if (!canvasId || !token) return;
+
+    setPageLoading(true);
+    // A request that never settles used to leave the spinner up forever;
+    // 20s is past any honest cold start, so fail loudly instead.
+    const withTimeout = Promise.race([
+      fetchCanvas(token, canvasId),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("canvas_load_timeout")), 20_000),
+      ),
+    ]);
+    withTimeout
+      .then((data) => {
+        const c = data.canvas;
+        setCanvasData({
+          id: c.id,
+          name: c.name,
+          projectId: c.projectId,
+          content: {
+            elements: c.content.elements ?? [],
+            appState: c.content.appState ?? {},
+            files: (c.content as any).files ?? {},
+          },
+        });
+        setPageLoading(false);
+        // Fetch project to get brand_kit_id and name
+        fetchProject(token, c.projectId)
+          .then((projectData) => {
+            setBrandKitId(projectData.project.brand_kit_id);
+            setProjectName(projectData.project.name ?? "Untitled");
+          })
+          .catch((err) =>
+            console.warn("Failed to fetch project for brand kit:", err),
+          );
+      })
+      .catch((err) => {
+        if (err instanceof ApiAuthError) {
+          signOutRef.current().then(() => routerRef.current.replace("/login"));
+          return;
+        }
+        const detail = err instanceof Error ? err.message : String(err);
+        setError(
+          detail === "canvas_load_timeout"
+            ? "读取画布超时（服务端 20 秒未返回）。"
+            : `读取画布失败：${detail}`,
+        );
+        setPageLoading(false);
+      });
+    // Intentionally omitting accessTokenRef (stable ref) and signOutRef/routerRef
+    // (ref wrappers) from deps — only re-run when auth resolves, user changes, or
+    // canvasId changes. Token refresh (e.g. tab switch) must NOT trigger a reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, userId, canvasId, hasToken]);
+
+  if (!canvasId) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-muted-foreground">No canvas ID specified.</p>
+      </div>
+    );
+  }
+
+  if ((authLoading || pageLoading) && stalled) {
+    const stage = authLoading
+      ? "登录状态（/api/viewer 未返回）"
+      : "画布数据（/api/canvases 未返回）";
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-base font-medium">加载停在了：{stage}</p>
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>画布 ID：{canvasId ?? "（缺失）"}</p>
+          <p>登录 token：{hasToken ? "已就绪" : "未就绪"}</p>
+          <p>{t("已等待超过 12 秒")}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            {t("重新加载")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStalled(false);
+              setPageLoading(false);
+            }}
+            className="rounded-lg border px-4 py-2 text-sm font-medium"
+          >
+            {t("先以空白画布进入")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLoading || pageLoading) {
+    return <LoadingScreen />;
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-sm text-destructive">{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-lg border px-4 py-2 text-sm font-medium"
+        >
+          {t("重新加载")}
+        </button>
+      </div>
+    );
+  }
+
+  // 不要用 return null 兜底：token 失效时用户看到的是一片空白，控制台也没有任何报错。
+  if (!accessToken) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-muted-foreground">No canvas ID specified.</p>
-      </div>
-    );
-  }
-
-  if ((authLoading || pageLoading) && stalled) {
-    const stage = authLoading
-      ? "登录状态（/api/viewer 未返回）"
-      : "画布数据（/api/canvases 未返回）";
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-base font-medium">加载停在了：{stage}</p>
-        <div className="space-y-1 text-sm text-muted-foreground">
-          <p>画布 ID：{canvasId ?? "（缺失）"}</p>
-          <p>登录 token：{hasToken ? "已就绪" : "未就绪"}</p>
-          <p>{t("已等待超过 12 秒")}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            {t("重新加载")}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setStalled(false);
-              setPageLoading(false);
-            }}
-            className="rounded-lg border px-4 py-2 text-sm font-medium"
-          >
-            {t("先以空白画布进入")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (authLoading || pageLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (error) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-sm text-destructive">{error}</p>
+      <div className="flex h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-sm text-muted-foreground">
+          {t("登录已过期，请重新登录后继续。")}
+        </p>
         <button
           type="button"
-          onClick={() => window.location.reload()}
-          className="rounded-lg border px-4 py-2 text-sm font-medium"
+          className="rounded-md border border-border px-4 py-2 text-sm hover:bg-accent"
+          onClick={() => router.replace("/login")}
         >
-          {t("重新加载")}
+          {t("重新登录")}
         </button>
       </div>
     );
   }
-
-  if (!canvasData || !accessToken) return null;
-
-  return (
-    <div className="flex h-screen w-screen overflow-hidden">
-      {/* Top-left navigation bar */}
-      <div className="absolute top-3 left-3 z-20 flex max-w-[calc(100%-7.5rem)] items-center gap-1.5">
-        <CanvasLogoMenu
-          accessToken={accessToken}
-          projectId={canvasData.projectId}
-          canvasId={canvasData.id}
-          excalidrawApi={excalidrawApi}
-        />
-        <EditableProjectName
-          accessToken={accessToken}
-          projectId={canvasData.projectId}
-          initialName={projectName}
-        />
-        {/* On phones these two drop to their own row: side by side with the
-            logo menu they ran under the theme/credits cluster, and taps at the
-            "风格" button landed on a control from the other group. */}
-        <div className="absolute left-0 top-[calc(100%+0.5rem)] flex items-center gap-1.5 sm:static sm:top-auto sm:left-auto">
-          <BrandKitSelector
-            accessToken={accessToken}
-            projectId={canvasData.projectId}
-            currentBrandKitId={brandKitId}
-            onBrandKitChange={(kitId) => setBrandKitId(kitId)}
-          />
-          <ProjectStyleButton
-            accessToken={accessToken}
-            projectId={canvasData.projectId}
-          />
-          <button
-            type="button"
-            onClick={() => setReviewOpen((v) => !v)}
-            aria-pressed={reviewOpen}
-            title={t("检查字号、对比度、出血与遮挡")}
-            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-              reviewOpen
-                ? "border-foreground/30 bg-muted text-foreground"
-                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-            }`}
-          >
-            {t("巡检")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShareOpen((v) => !v)}
-            aria-pressed={shareOpen}
-            title={t("生成甲方可见链接、收评论、写项目要求")}
-            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-              shareOpen
-                ? "border-foreground/30 bg-muted text-foreground"
-                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-            }`}
-          >
-            {t("分享")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setLineageOpen((v) => !v)}
-            aria-pressed={lineageOpen}
-            title={t("查看生成来源、版本与父子关系")}
-            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-              lineageOpen
-                ? "border-foreground/30 bg-muted text-foreground"
-                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-            }`}
-          >
-            {t("来源")}
-          </button>
-        </div>
-      </div>
-      {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
-      <div className="flex-1 relative min-w-0 overflow-hidden">
-        {/* Credits button — canvas area top-right, NOT chatbar */}
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-          <ThemeToggle />
-          <CreditHeaderButton />
-        </div>
-        {shareOpen && (
-          <CanvasSharePanel
-            canvasId={canvasData.id}
-            accessToken={accessToken ?? ""}
-            onClose={() => setShareOpen(false)}
-            onBriefSaved={setBrief}
-          />
-        )}
-        <ResearchReportsPanel accessToken={accessToken} projectId={canvasData.projectId} />
-        <CanvasLineagePanel
-          api={excalidrawApi}
-          open={lineageOpen}
-          onClose={() => setLineageOpen(false)}
-        />
-        <CanvasReviewPanel
-          brief={brief}
-          open={reviewOpen}
-          onClose={() => setReviewOpen(false)}
-          getElements={getReviewElements}
-          getBackground={getReviewBackground}
-          onFocusElements={focusReviewElements}
-          onApplyFix={applyReviewFix}
-        />
-        <CanvasEditor
-          canvasId={canvasData.id}
-          projectId={canvasData.projectId}
-          accessToken={accessToken}
-          initialContent={canvasData.content}
-          onApiReady={handleApiReady}
-          ws={ws}
-          leftPanelOpen={layersOpen || filesOpen}
-          onSelectionChange={setSelectedCanvasElements}
-        />
-        <CanvasEmptyHint
-          excalidrawApi={excalidrawApi}
-          onOpenChat={handleOpenChat}
-        />
-        <CanvasBottomBar
-          excalidrawApi={excalidrawApi}
-          layersOpen={layersOpen}
-          onToggleLayers={handleToggleLayers}
-          filesOpen={filesOpen}
-          onToggleFiles={handleToggleFiles}
-          leftPanelOpen={layersOpen || filesOpen}
-        />
-        <CanvasLayersPanel
-          excalidrawApi={excalidrawApi}
-          open={layersOpen}
-          onClose={handleCloseLayers}
-        />
-        <CanvasFilesPanel
-          excalidrawApi={excalidrawApi}
-          open={filesOpen}
-          onClose={handleCloseFiles}
-        />
-      </div>
-      <ChatSidebar
-        accessToken={accessToken}
-        canvasId={canvasData.id}
-        open={chatOpen}
-        onToggle={handleToggleChat}
-        onImageGenerated={handleImageGenerated}
-        onVideoGenerated={handleVideoGenerated}
-        onCanvasSync={handleCanvasSync}
-        onStreamEvent={checkForTimedOutJobs}
-        initialPrompt={initialPrompt}
-        initialSessionId={initialSessionId}
-        onSessionChange={handleSessionChange}
-        onRequestCanvasImages={handleRequestCanvasImages}
-        currentBrandKitId={brandKitId}
-        ws={ws}
-        selectedCanvasElements={selectedCanvasElements}
-      />
-    </div>
-  );
-}
-
-export default function CanvasPage() {
-  return (
-    <Suspense fallback={<LoadingScreen />}>
-      <CanvasPageContent />
-    </Suspense>
-  );
-}
+  if (!canvasData) return null;
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden">
+      {/* Top-left navigation bar */}
+      <div className="absolute top-3 left-3 z-20 flex max-w-[calc(100%-7.5rem)] items-center gap-1.5">
+        <CanvasLogoMenu
+          accessToken={accessToken}
+          projectId={canvasData.projectId}
+          canvasId={canvasData.id}
+          excalidrawApi={excalidrawApi}
+        />
+        <EditableProjectName
+          accessToken={accessToken}
+          projectId={canvasData.projectId}
+          initialName={projectName}
+        />
+        {/* On phones these two drop to their own row: side by side with the
+            logo menu they ran under the theme/credits cluster, and taps at the
+            "风格" button landed on a control from the other group. */}
+        <div className="absolute left-0 top-[calc(100%+0.5rem)] flex items-center gap-1.5 sm:static sm:top-auto sm:left-auto">
+          <BrandKitSelector
+            accessToken={accessToken}
+            projectId={canvasData.projectId}
+            currentBrandKitId={brandKitId}
+            onBrandKitChange={(kitId) => setBrandKitId(kitId)}
+          />
+          <ProjectStyleButton
+            accessToken={accessToken}
+            projectId={canvasData.projectId}
+          />
+          <button
+            type="button"
+            onClick={() => setReviewOpen((v) => !v)}
+            aria-pressed={reviewOpen}
+            title={t("检查字号、对比度、出血与遮挡")}
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              reviewOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            {t("巡检")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShareOpen((v) => !v)}
+            aria-pressed={shareOpen}
+            title={t("生成甲方可见链接、收评论、写项目要求")}
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              shareOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            {t("分享")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLineageOpen((v) => !v)}
+            aria-pressed={lineageOpen}
+            title={t("查看生成来源、版本与父子关系")}
+            className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              lineageOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            {t("来源")}
+          </button>
+        </div>
+      </div>
+      {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
+      <div className="flex-1 relative min-w-0 overflow-hidden">
+        {/* Credits button — canvas area top-right, NOT chatbar */}
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+          <ThemeToggle />
+          <CreditHeaderButton />
+        </div>
+        {shareOpen && (
+          <CanvasSharePanel
+            canvasId={canvasData.id}
+            accessToken={accessToken ?? ""}
+            onClose={() => setShareOpen(false)}
+            onBriefSaved={setBrief}
+          />
+        )}
+        <ResearchReportsPanel accessToken={accessToken} projectId={canvasData.projectId} />
+        <CanvasLineagePanel
+          api={excalidrawApi}
+          open={lineageOpen}
+          onClose={() => setLineageOpen(false)}
+        />
+        <CanvasReviewPanel
+          brief={brief}
+          open={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          getElements={getReviewElements}
+          getBackground={getReviewBackground}
+          onFocusElements={focusReviewElements}
+          onApplyFix={applyReviewFix}
+        />
+        <CanvasEditor
+          key={canvasData.id}
+onLocalEdit={() => { lastLocalEditAt.current = Date.now(); }}
+                    canvasId={canvasData.id}
+          projectId={canvasData.projectId}
+          accessToken={accessToken}
+          initialContent={canvasData.content}
+          onApiReady={handleApiReady}
+          ws={ws}
+          leftPanelOpen={layersOpen || filesOpen}
+          onSelectionChange={setSelectedCanvasElements}
+        />
+        <CanvasEmptyHint
+          excalidrawApi={excalidrawApi}
+          onOpenChat={handleOpenChat}
+        />
+        <CanvasBottomBar
+          excalidrawApi={excalidrawApi}
+          layersOpen={layersOpen}
+          onToggleLayers={handleToggleLayers}
+          filesOpen={filesOpen}
+          onToggleFiles={handleToggleFiles}
+          leftPanelOpen={layersOpen || filesOpen}
+        />
+        <CanvasLayersPanel
+          excalidrawApi={excalidrawApi}
+          open={layersOpen}
+          onClose={handleCloseLayers}
+        />
+        <CanvasFilesPanel
+          excalidrawApi={excalidrawApi}
+          open={filesOpen}
+          onClose={handleCloseFiles}
+        />
+      </div>
+      <ChatSidebar
+        accessToken={accessToken}
+        canvasId={canvasData.id}
+        open={chatOpen}
+        onToggle={handleToggleChat}
+        onImageGenerated={handleImageGenerated}
+        onVideoGenerated={handleVideoGenerated}
+        onCanvasSync={handleCanvasSync}
+        onStreamEvent={checkForTimedOutJobs}
+        initialPrompt={initialPrompt}
+        initialSessionId={initialSessionId}
+        onSessionChange={handleSessionChange}
+        onRequestCanvasImages={handleRequestCanvasImages}
+        currentBrandKitId={brandKitId}
+        ws={ws}
+        selectedCanvasElements={selectedCanvasElements}
+      />
+    </div>
+  );
+}
+
+export default function CanvasPage() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <CanvasPageContent />
+    </Suspense>
+  );
+}

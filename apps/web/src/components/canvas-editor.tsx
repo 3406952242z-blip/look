@@ -67,6 +67,8 @@ type CanvasEditorProps = {
   ws?: WebSocketHandle;
   leftPanelOpen?: boolean;
   onSelectionChange?: (elements: CanvasSelectedElement[]) => void;
+  /** 本地发生编辑（用于抑制"版本变化→整场景覆盖"把用户正在改的内容冲掉） */
+  onLocalEdit?: () => void;
 };
 
 const SAVE_DEBOUNCE_MS = 1500;
@@ -82,14 +84,17 @@ export function CanvasEditor({
   ws,
   leftPanelOpen,
   onSelectionChange,
+  onLocalEdit,
 }: CanvasEditorProps) {
   const { resolvedTheme } = useTheme();
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thumbnailTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const accessTokenRef = useRef(accessToken);
   accessTokenRef.current = accessToken;
+  // 不要在渲染期更新这个 ref：路由从 /canvas?id=A 切到 ?id=B 时组件不会重挂载，
+  // 先把 ref 改成 B，紧接着卸载 cleanup 会把 A 的场景保存到 B —— 用户看到 B 被 A 覆盖。
+  // 这里冻结成"本实例所属画布"，随实例生命周期不变（页面已加 key={canvasId} 双保险）。
   const canvasIdRef = useRef(canvasId);
-  canvasIdRef.current = canvasId;
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
   // TapNow-style double-click "quick add" menu (viewport coords)
   const [quickAddViewport, setQuickAddViewport] = useState<{
@@ -219,11 +224,20 @@ export function CanvasEditor({
   // Uses DOM text measurement to fix server-side approximation errors.
   useEffect(() => {
     if (!excalidrawApi || normalizedRef.current) return;
-    normalizedRef.current = true;
+
+    // 兜底：idle 回调可能被 cleanup 取消（StrictMode 的 mount→cleanup→mount 就会），
+    // 那样 hydratedRef 永远不会置位，防抖保存/缩略图/卸载兜底全部静默失效 ——
+    // 用户在画布上的所有操作刷新后消失，而且没有任何日志。
+    // 所以给一个与 idle 并行的定时器：无论 normalize 是否跑成功，1.2s 后允许保存。
+    const hydrateFallback = window.setTimeout(() => {
+      hydratedRef.current = true;
+    }, 1200);
 
     // Run normalization after Excalidraw has loaded fonts.
     // Store the handle so we can cancel on unmount to prevent memory leaks.
     const idleHandle = ric(() => {
+      // 只有真正跑到了才标记"已规范化"，否则重跑（StrictMode 会）应当重新调度
+      normalizedRef.current = true;
       try {
         const sceneElements = excalidrawApi.getSceneElements();
         // Create mutable copies for normalization
@@ -259,7 +273,10 @@ export function CanvasEditor({
       // FULL REPLACE with empty content and silently wipe existing data.
       hydratedRef.current = true;
     });
-    return () => cic(idleHandle);
+    return () => {
+      cic(idleHandle);
+      window.clearTimeout(hydrateFallback);
+    };
   }, [excalidrawApi]);
 
   const handleChange = useCallback(
@@ -268,6 +285,7 @@ export function CanvasEditor({
       // During initialization, onChange may fire with empty/partial elements
       // which would wipe the persisted canvas via FULL REPLACE.
       if (!hydratedRef.current) return;
+      onLocalEdit?.();
       setSceneVersion((v) => v + 1);
       // Track the last non-empty selection (never overwrite with empty),
       // so lineage survives the deselect that precedes a canvas double-click.

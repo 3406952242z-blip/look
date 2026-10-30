@@ -40,20 +40,27 @@ function AuthCallbackPageContent() {
     }
 
     const supabase = getSupabaseBrowserClient();
-    let cancelled = false;
+
+    // 之前用的是 `cancelled` 标志 + 在 cleanup 里把它置 true：
+    // StrictMode 下 effect 会 mount→cleanup→mount，第一次发起的 exchange 被 cleanup
+    // 判成"已取消"，而第二次又被 started 挡住直接 return —— 页面永远停在 LoadingScreen，
+    // 登录这一整条路就废了。现在改成"谁先导航谁生效"，不再随卸载放弃登录。
+    let navigated = false;
+    const go = (url: string) => {
+      if (navigated) return;
+      navigated = true;
+      router.replace(url);
+    };
     const timeoutId = window.setTimeout(() => {
-      cancelled = true;
-      router.replace(loginErrorUrl("auth_callback_timeout"));
+      go(loginErrorUrl("auth_callback_timeout"));
     }, CALLBACK_TIMEOUT_MS);
 
     void (async () => {
       try {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
-        if (cancelled) return;
-
         if (error || !data.session?.access_token) {
-          router.replace(loginErrorUrl("auth_exchange_failed"));
+          go(loginErrorUrl("auth_exchange_failed"));
           return;
         }
 
@@ -65,28 +72,25 @@ function AuthCallbackPageContent() {
             viewerError instanceof ApiApplicationError ||
             viewerError instanceof Error
           ) {
-            router.replace(loginErrorUrl("viewer_bootstrap_failed"));
+            go(loginErrorUrl("viewer_bootstrap_failed"));
             return;
           }
 
-          router.replace(loginErrorUrl("viewer_bootstrap_failed"));
+          go(loginErrorUrl("viewer_bootstrap_failed"));
           return;
         }
 
-        if (!cancelled) {
-          router.replace("/home");
-        }
+        go("/home");
       } catch {
-        if (!cancelled) {
-          router.replace(loginErrorUrl("auth_exchange_failed"));
-        }
+        go(loginErrorUrl("auth_exchange_failed"));
       } finally {
         clearTimeout(timeoutId);
       }
     })();
 
+    // 卸载只清定时器：正在进行的 exchange 要让它跑完并完成跳转，
+    // 否则（StrictMode / 参数变化重跑）会留下一个永远不结束的加载页。
     return () => {
-      cancelled = true;
       clearTimeout(timeoutId);
     };
   }, [router, searchParams]);

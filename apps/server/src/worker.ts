@@ -166,8 +166,14 @@ async function main() {
                 catch (e) { console.warn(`[renewVt] failed for msg ${msg.msg_id}:`, e); }
               },
             };
+            // 必须挂 catch：Node 22 默认 --unhandled-rejections=throw，
+            // 任何一次 REST/RPC 抖动穿透 processMessage 都会让整个 worker 进程退出，
+            // 同一进程里其它在跑的任务（已扣费、provider 已发起）全部中断并被重投。
             const task = processMessage(queue, msg, ctx, creditService, tag)
-            .finally(() => inFlight.delete(task));
+              .catch((error) => {
+                console.error(`${tag} Job ${msg.msg_id} crashed outside its own try:`, error);
+              })
+              .finally(() => inFlight.delete(task));
           inFlight.add(task);
         }
       } catch (err) {
@@ -225,8 +231,18 @@ async function processMessage(
     if (jobType === "image_generation") {
       await settleImageOnCanvas(jobId, result, ctx, tag);
     }
-    await ctx.pgmq.deleteMsg(queue, msg.msg_id);
     console.log(`${tag} Job ${jobId} succeeded +${Date.now() - startTime}ms`);
+    // 删消息放在执行成功之后单独处理：以前它和 executor 在同一个 try 里，
+    // 一次 deleteMsg 连接超时会被当成「任务失败」，把已成功并已落图的 job 改写成
+    // dead_letter 再退款——用户既拿到图又拿回钱，账和监控全被污染。
+    try {
+      await ctx.pgmq.deleteMsg(queue, msg.msg_id);
+    } catch (deleteError) {
+      console.warn(
+        `${tag} Job ${jobId} succeeded but message delete failed (VT will re-deliver):`,
+        deleteError,
+      );
+    }
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     const errorCode = (err as { code?: string })?.code ?? "executor_error";

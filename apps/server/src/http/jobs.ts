@@ -1,5 +1,7 @@
 // @credits-system — Job creation routes with credit balance checks and tier enforcement
 import type { FastifyInstance, FastifyReply } from "fastify";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@loomic/shared";
 
 import type { BackgroundJobStatus, BackgroundJobType, ImageQualityLevel } from "@loomic/shared";
 import {
@@ -31,12 +33,43 @@ export async function registerJobRoutes(
   app: FastifyInstance,
   options: {
     auth: RequestAuthenticator;
+    /** 用户态客户端：用来在 RLS 下确认 canvas/project 真的属于这个工作区 */
+    createUserClient?: (accessToken: string) => SupabaseClient<Database>;
     creditService?: CreditService;
     jobService: JobService;
     tierGuard?: TierGuard;
     viewerService: ViewerService;
   },
 ) {
+  /**
+   * 任务行只校验 created_by，worker 又用 service_role 按 job.canvas_id 把产物写进画布。
+   * 所以只要不校验归属，用户 A 就能把图写进用户 B 的画布。这里用用户态客户端查询：
+   * RLS 会把别人的行过滤掉，查不到就按不存在处理。
+   */
+  const assertTargetAccess = async (
+    accessToken: string | undefined,
+    target: { canvasId?: string | null | undefined; projectId?: string | null | undefined },
+  ): Promise<boolean> => {
+    if (!options.createUserClient || !accessToken) return true; // 未配置时保持旧行为
+    const client = options.createUserClient(accessToken);
+    if (target.canvasId) {
+      const { data, error } = await client
+        .from("canvases")
+        .select("id")
+        .eq("id", target.canvasId)
+        .maybeSingle();
+      if (error || !data) return false;
+    }
+    if (target.projectId) {
+      const { data, error } = await client
+        .from("projects")
+        .select("id")
+        .eq("id", target.projectId)
+        .maybeSingle();
+      if (error || !data) return false;
+    }
+    return true;
+  };
   // POST /api/jobs/image-generation — create image generation job
   app.post("/api/jobs/image-generation", async (request, reply) => {
     try {
@@ -44,6 +77,17 @@ export async function registerJobRoutes(
       if (!user) return sendUnauthenticated(reply);
 
       const payload = createImageJobRequestSchema.parse(request.body);
+      const allowedTarget = await assertTargetAccess(user.accessToken, {
+        canvasId: payload.canvas_id,
+        projectId: payload.project_id,
+      });
+      if (!allowedTarget) {
+        return reply.code(404).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: "not_found", message: "Canvas or project not found." },
+          }),
+        );
+      }
       const viewer = await options.viewerService.ensureViewer(user);
 
       // Credit checks (skip if credit system not configured)
@@ -122,6 +166,17 @@ export async function registerJobRoutes(
       if (!user) return sendUnauthenticated(reply);
 
       const payload = createVideoJobRequestSchema.parse(request.body);
+      const allowedVideoTarget = await assertTargetAccess(user.accessToken, {
+        canvasId: payload.canvas_id,
+        projectId: payload.project_id,
+      });
+      if (!allowedVideoTarget) {
+        return reply.code(404).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: "not_found", message: "Canvas or project not found." },
+          }),
+        );
+      }
       const viewer = await options.viewerService.ensureViewer(user);
 
       // Credit checks (skip if credit system not configured)

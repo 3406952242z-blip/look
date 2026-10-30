@@ -42,12 +42,25 @@ export function registerImageProxyRoute(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid URL" });
     }
 
-    if (!allowed.some((domain) => parsedUrl.hostname.endsWith(domain))) {
+    // 后缀匹配必须带点边界：`endsWith("supabase.co")` 会放过 evilsupabase.co，
+    // 攻击者注册这种域名即可把本接口当成任意 URL 的取回通道。
+    const hostname = parsedUrl.hostname.toLowerCase();
+    const allowedHost = allowed.some(
+      (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+    );
+    if (!allowedHost) {
       return reply.status(403).send({ error: "Domain not allowed" });
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      return reply.status(400).send({ error: "Unsupported protocol" });
     }
 
     try {
-      const response = await fetch(url);
+      // redirect: "manual" —— 不允许被允许的域名 302 到内网/元数据地址（SSRF 的经典绕法）
+      const response = await fetch(parsedUrl, { redirect: "manual" });
+      if (response.status >= 300 && response.status < 400) {
+        return reply.status(400).send({ error: "Redirects are not followed" });
+      }
       if (!response.ok) {
         return reply
           .status(response.status)
@@ -56,7 +69,19 @@ export function registerImageProxyRoute(app: FastifyInstance) {
 
       const contentType =
         response.headers.get("content-type") ?? "application/octet-stream";
+      // 只回图片，且限制体积：否则这里就是一个任意大文件的中转下载器
+      if (!contentType.startsWith("image/")) {
+        return reply.status(415).send({ error: "Not an image" });
+      }
+      const MAX_BYTES = 15 * 1024 * 1024;
+      const declared = Number(response.headers.get("content-length") ?? 0);
+      if (declared > MAX_BYTES) {
+        return reply.status(413).send({ error: "Image too large" });
+      }
       const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.byteLength > MAX_BYTES) {
+        return reply.status(413).send({ error: "Image too large" });
+      }
 
       return reply
         .header("content-type", contentType)

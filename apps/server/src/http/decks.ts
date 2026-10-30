@@ -71,22 +71,30 @@ export async function registerDeckRoutes(
     },
   );
 
-  // Self-use capability-URL viewer: Supabase storage serves text/html
-  // objects as text/plain on public/signed URLs (XSS mitigation), so the
-  // deck HTML is streamed through our own server with the right header.
-  // Knowing the uuid is the capability; no user data is exposed beyond it.
+  // Supabase storage serves text/html objects as text/plain on public/signed URLs
+  // (XSS mitigation), so the deck HTML is streamed through our own server with the
+  // right header. "Knowing the uuid is the capability" was the old assumption; it
+  // does not hold — asset ids show up in canvas content, downloads and logs. Now the
+  // caller must be signed in and the asset must belong to their workspace.
   app.get("/api/decks/view/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
       return reply.code(400).send({ error: "invalid id" });
     }
     try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return reply.code(401).send({ error: "unauthorized" });
+      const viewer = await options.viewerService.ensureViewer(user);
+
       const admin = createAdminSupabaseClient(loadServerEnv());
       const { data: row, error } = await admin
         .from("asset_objects")
-        .select("object_path, bucket")
+        .select("object_path, bucket, workspace_id")
         .eq("id", id)
-        .single();
+        .maybeSingle();
+      if (!error && row && row.workspace_id && row.workspace_id !== viewer.workspace.id) {
+        return reply.code(404).send({ error: "deck not found" });
+      }
       if (error || !row) return reply.code(404).send({ error: "deck not found" });
       const { data: blob, error: dlError } = await admin.storage
         .from(row.bucket)
@@ -94,7 +102,9 @@ export async function registerDeckRoutes(
       if (dlError || !blob) return reply.code(404).send({ error: "deck blob not found" });
       return reply
         .header("Content-Type", "text/html; charset=utf-8")
-        .header("Cache-Control", "public, max-age=31536000, immutable")
+        .header("Content-Security-Policy", "sandbox allow-scripts")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "private, max-age=300")
         .send(Buffer.from(await blob.arrayBuffer()));
     } catch {
       return reply.code(500).send({ error: "deck view failed" });

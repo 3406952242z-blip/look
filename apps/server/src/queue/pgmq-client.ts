@@ -27,11 +27,16 @@ export type PgmqClient = {
 };
 
 export function createPgmqClient(databaseUrl: string): PgmqClient {
+  // 连接数必须大于「并发任务数 + 长轮询占用的连接 + 簿记查询」，否则每次取连接
+  // 都要新建 TCP+TLS；nano pooler 上建连可能超过 10s，于是报出
+  // "Connection terminated due to connection timeout"（线上出现过 11 次），
+  // 而这条错误语义是被误读成「空闲连接被掐」。
+  // worker 并发 3 图 + 2 视频 + 2 条长轮询 + 若干簿记 → 12 条；建连上限放宽到 30s。
   const pool = new pg.Pool({
     connectionString: databaseUrl,
-    max: 5,
+    max: 12,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 30_000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10_000,
   });

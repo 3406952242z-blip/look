@@ -110,11 +110,24 @@ export async function registerCreditRoutes(
     }
   });
 
-  // POST /api/credits/admin/set-plan — dev-only plan change
+  // POST /api/credits/admin/set-plan — 改套餐会直接发月度积分，属于管理员操作。
+  // 之前只校验「已登录」，任何新注册用户带 {"plan":"business"} 就能自升套餐并白拿积分。
+  // 现在要求：显式配置 ADMIN_USER_IDS 且调用者在名单内，否则 404（不暴露路由存在）。
   app.post("/api/credits/admin/set-plan", async (request, reply) => {
     try {
+      const adminIds = (process.env.ADMIN_USER_IDS ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
+      if (adminIds.length === 0) {
+        return reply.code(404).send({ message: "Not found" });
+      }
+
       const user = await options.auth.authenticate(request);
       if (!user) return sendUnauthenticated(reply);
+      if (!adminIds.includes(user.id)) {
+        return reply.code(403).send({ message: "Admin only." });
+      }
 
       const body = setPlanRequestSchema.parse(request.body);
       const viewer = await options.viewerService.ensureViewer(user);

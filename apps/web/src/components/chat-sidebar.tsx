@@ -496,6 +496,9 @@ export function ChatSidebar({
       setStreaming(true);
       abortRef.current = false;
 
+      let streamSettled = false;
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
+
       try {
         const perf = {
           t0Send: performance.now(),
@@ -508,10 +511,42 @@ export function ChatSidebar({
         const streamDone = new Promise<void>((r) => {
           resolveStream = r;
         });
+
+        // 终态事件是唯一出口，而它依赖一条可能已经断掉的 WebSocket：
+        // 断线后 run.completed 永远不来 → streaming 永远 true → 输入框永久禁用、
+        // onEvent 监听器也不清理。这里放一个看门狗：只要连续 90 秒没有任何事件，
+        // 就按「连接失联」收尾，让用户至少能重新发送。
+        const armWatchdog = () => {
+          if (watchdog) clearTimeout(watchdog);
+          watchdog = setTimeout(() => {
+            if (streamSettled) return;
+            console.warn("[stream] no event for 90s — closing this run locally");
+            updateSessionMessages(currentSessionId, (prev) =>
+              prev.map((m) =>
+                m.id === assistantId && !m.contentBlocks.some((b) => b.type === "text")
+                  ? {
+                      ...m,
+                      contentBlocks: [
+                        ...m.contentBlocks,
+                        {
+                          type: "text" as const,
+                          text: "连接中断，这次回复没有完成。内容可能已保存，可以刷新页面确认后重新发送。",
+                        },
+                      ],
+                    }
+                  : m,
+              ),
+            );
+            resolveStream();
+          }, 90_000);
+        };
+        armWatchdog();
+
         const runIdRef = { current: "" };
 
         const cleanup = ws.onEvent((event) => {
           if (!runIdRef.current || event.runId !== runIdRef.current) return;
+          armWatchdog();
           if (abortRef.current) {
             resolveStream();
             return;
@@ -610,6 +645,8 @@ export function ChatSidebar({
                 ),
               })),
             );
+            streamSettled = true;
+            if (watchdog) clearTimeout(watchdog);
             resolveStream();
           }
         });
@@ -690,6 +727,13 @@ export function ChatSidebar({
         clearAttachments();
         setMessageMentions([]);
         setStreaming(false);
+        // 无论正常结束、失败还是看门狗收尾，都要把定时器清掉，避免它在下一轮
+        // 发送时把上一轮的 run 当成"失联"再收尾一次。
+        if (watchdog) {
+          clearTimeout(watchdog);
+          watchdog = undefined;
+        }
+        streamSettled = true;
       }
     },
     [

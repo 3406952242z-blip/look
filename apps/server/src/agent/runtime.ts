@@ -400,9 +400,15 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
   }
 
   return {
-    cancelRun(runId: string): RunCancelResponse | null {
+    cancelRun(runId: string, requestingUserId?: string): RunCancelResponse | null {
       const run = runs.get(runId);
       if (!run) {
+        return null;
+      }
+
+      // 有主之分的 run 只能被主人取消；匿名 run（历史路径，无 userId）仍然允许取消，
+      // 但如果调用方给了 userId 而 run 属于别人，按不存在处理。
+      if (requestingUserId && run.userId && run.userId !== requestingUserId) {
         return null;
       }
 
@@ -570,9 +576,10 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           // ── Tier guard + credit checks (same as HTTP route) ──
           const workspaceId = ws.id;
           let creditsCost = 0;
-          // BYO (user brought their own agent key): no platform resources
-          // are consumed, so skip the whole credit gate.
-          if (options.creditService && options.tierGuard && !agentByo) {
+          // BYO 指的是「用自己的 LLM key 当 agent 大脑」，图片/视频仍然由平台密钥生成，
+          // 成本照收。所以这里不再因为 BYO 跳过积分与等级校验——那等于给 BYO 用户
+          // 无限免费出图 + 绕过付费档模型/分辨率/并发限制。
+          if (options.creditService && options.tierGuard) {
             const sub =
               await options.creditService.getSubscription(workspaceId);
             const quality = (input.quality as ImageQualityLevel) ?? "hd";
@@ -841,7 +848,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           // ── Tier guard + credit checks (same as HTTP route) ──
           const workspaceId = ws.id;
           let creditsCost = 0;
-          if (options.creditService && options.tierGuard && !agentByo) {
+          if (options.creditService && options.tierGuard) {
             const sub =
               await options.creditService.getSubscription(workspaceId);
             try {

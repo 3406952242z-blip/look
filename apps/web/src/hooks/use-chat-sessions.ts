@@ -220,11 +220,17 @@ export function useChatSessions({
           const msgRes = await fetchMessages(accessTokenRef.current, sessionId);
           const mapped = mapServerMessages(msgRes.messages);
           msgCacheRef.current.set(sessionId, mapped);
-          setMessages(mapped);
+          // 请求返回时用户可能已经切到别的会话（快速连点 A→B），
+          // A 的响应晚到就会把 A 的对话铺到 B 的界面上，并让后续消息以错误上下文续写。
+          if (activeSessionIdRef.current === sessionId) {
+            setMessages(mapped);
+          }
         } catch (err) {
           console.error("[chat] Failed to load session messages:", err);
         } finally {
-          setMessagesLoading(false);
+          if (activeSessionIdRef.current === sessionId) {
+            setMessagesLoading(false);
+          }
         }
       }
     },

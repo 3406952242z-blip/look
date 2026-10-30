@@ -80,13 +80,19 @@ export function createCanvasService(options: {
       // Extract base64 files to Storage, replacing dataURLs with oss:// markers
       const leanContent = await extractFilesToStorage(client, canvasId, workspaceId, content);
 
-      const { error } = await client
+      // 0 行更新不算 error：画布被删、id 打错、或用别人的画布（RLS 过滤掉）时
+      // 以前一律回 200 {ok:true}，前端据此清掉 dirty 标记 → 编辑静默丢失。
+      const { data: savedRows, error } = await client
         .from("canvases")
         .update({ content: leanContent as unknown as Json })
-        .eq("id", canvasId);
+        .eq("id", canvasId)
+        .select("id");
 
       if (error) {
         throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas.", 500);
+      }
+      if (!savedRows || savedRows.length === 0) {
+        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
       }
     },
     /** 只读版本号，供客户端低成本判断画布是否被改过（不读内容、不下载图片） */

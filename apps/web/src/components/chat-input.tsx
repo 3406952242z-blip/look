@@ -110,7 +110,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
-  }, [value, disabled, isUploading, onSend, attachments]);
+    // 依赖必须包含 isResponding / onStop：漏了它们，这个回调会被永久缓存成
+    // isResponding=false 的版本，"停止生成"按钮点下去仍然走 onSend，被上层丢掉，
+    // 于是用户在整段流式期间都无法打断生成。
+  }, [value, disabled, isUploading, isResponding, onSend, onStop, attachments]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {

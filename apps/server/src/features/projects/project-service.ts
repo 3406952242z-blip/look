@@ -350,10 +350,15 @@ export function createProjectService(options: {
         return;
       }
 
-      const { error: updateError, count } = await client
+      // 之前用 count 判断「有没有改到行」，但 supabase-js 只有在传 { count } 时
+      // 才会请求计数，不传就恒为 null → count === 0 永不成立 → 改别人的/不存在的
+      // 项目也回 204。改成 select 回读判定。
+      const { data: updatedRows, error: updateError } = await client
         .from("projects")
         .update(payload)
-        .eq("id", projectId);
+        .eq("id", projectId)
+        .select("id");
+      const count = updatedRows?.length ?? 0;
 
       if (updateError) {
         throw new ProjectServiceError(

@@ -115,7 +115,9 @@ export async function registerViewerRoutes(
         .from("profiles")
         .update({ display_name: payload.displayName })
         .eq("id", user.id)
-        .select("id, email, display_name, avatar_url")
+        // 不 select email：profiles.email 已对 authenticated 收回列权限（邮箱属于 PII），
+        // 这里改用当前登录用户记录里的 email，和数据库保持一致。
+        .select("id, display_name, avatar_url")
         .single();
 
       if (error || !data) {
@@ -133,7 +135,7 @@ export async function registerViewerRoutes(
         profileUpdateResponseSchema.parse({
           profile: {
             id: data.id,
-            email: data.email ?? "",
+            email: user.email ?? "",
             displayName: data.display_name ?? "",
             avatarUrl: data.avatar_url ?? null,
           },

@@ -120,9 +120,21 @@ export async function registerRunRoutes(
     }
   });
 
+  // 取消会中断别人的算力，必须登录并且只能取消自己的 run。
+  // 返回 404 而不是 403：不给「这个 runId 存在」的信息，避免被用来枚举。
   app.post("/api/agent/runs/:runId/cancel", async (request, reply) => {
     const { runId } = request.params as { runId: string };
-    const canceledRun = agentRuns.cancelRun(runId);
+    // options.auth 在这个注册函数里是可选的；没有鉴权器就无法确认归属，
+    // 这种情况下宁可拒绝，也不要让任何人都能中止别人的 run。
+    if (!options.auth) {
+      return reply.code(401).send({ message: "Missing or invalid bearer token." });
+    }
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({ message: "Missing or invalid bearer token." });
+    }
+
+    const canceledRun = agentRuns.cancelRun(runId, user.id);
 
     if (!canceledRun) {
       return reply.code(404).send({

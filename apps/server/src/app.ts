@@ -383,6 +383,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   if (jobService) {
     void registerJobRoutes(app, {
       auth,
+      createUserClient,
       creditService,
       jobService,
       tierGuard,
