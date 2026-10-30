@@ -42,12 +42,17 @@ const projects = await fetch(`${WEB}/api/projects`, { headers: H }).then((r) => 
 const project = projects.projects?.[0] ?? {};
 const canvasId: string = project?.primaryCanvas?.id ?? project?.canvases?.[0]?.id;
 const projectId: string = project?.id;
-const { data: shareRow } = await admin
-  .from("canvas_shares")
-  .select("token,canvas_id")
-  .order("created_at", { ascending: false })
-  .limit(1);
-const shareToken = (shareRow ?? [])[0]?.token;
+// 分享链接会过期/被吊销，测试时现建一个，跑完再吊销。
+let shareToken: string | undefined;
+if (canvasId) {
+  const fresh = await fetch(`${WEB}/api/canvases/${canvasId}/share`, {
+    method: "POST",
+    headers: { ...H, "content-type": "application/json" },
+    body: JSON.stringify({ title: "QA 冒烟分享" }),
+  });
+  const body = await fresh.json().catch(() => ({}));
+  shareToken = body.share?.token ?? body.token;
+}
 const { data: profileRow } = await admin.from("profiles").select("slug").limit(1);
 const slug = (profileRow ?? [])[0]?.slug;
 
@@ -133,10 +138,12 @@ const writes: Array<[string, () => Promise<string>]> = [
     const put = await fetch(`${WEB}/api/canvases/${canvasId}/brief`, {
       method: "PUT",
       headers: JH,
-      body: JSON.stringify({ brief: { audience: "QA 冒烟", tone: "克制" } }),
+      body: JSON.stringify({ requiredText: ["QA 冒烟"], targetSize: "1080x1080" }),
     });
     const back = await fetch(`${WEB}/api/canvases/${canvasId}`, { headers: H }).then((r) => r.json());
-    return put.ok && JSON.stringify(back).includes("QA 冒烟") ? "写入+读回 OK" : `写入=${put.status}`;
+    const { data: briefRow } = await admin.from("canvases").select("brief").eq("id", canvasId).single();
+    const persisted = JSON.stringify(briefRow?.brief ?? "").includes("QA 冒烟");
+    return put.ok && persisted ? "写入+读回 OK" : `写入=${put.status} 落库=${persisted}`;
   }],
   ["会话 新建→读消息", async () => {
     if (!canvasId) return "跳过（没有画布）";
@@ -164,5 +171,8 @@ for (const [name, fn] of writes) {
   }
 }
 
+if (canvasId && shareToken) {
+  await fetch(`${WEB}/api/canvases/${canvasId}/share`, { method: "DELETE", headers: H });
+}
 console.log(`\n汇总：页面失败 ${pageFail}，接口失败 ${apiFail}`);
 console.log(`canvas=${canvasId ?? "-"} project=${projectId ?? "-"} share=${shareToken ?? "-"}`);

@@ -53,11 +53,13 @@ const deck = await fetch(`${WEB}/api/decks`, {
   body: JSON.stringify({ name: "QA Deck", html }),
 });
 const deckBody = await deck.json().catch(() => ({}));
-const deckId = deckBody.deck?.id ?? deckBody.id;
-check("deck 创建", deck.ok && Boolean(deckId), `status=${deck.status} id=${String(deckId ?? "-").slice(0, 8)}`);
-if (deckId) {
-  const view = await fetch(`${WEB}/api/decks/view/${deckId}`, { headers: H });
-  check("deck 打开", view.ok, `status=${view.status}`);
+// 创建返回 {url, assetId, path}；打开用 assetId
+const deckAssetId = deckBody.assetId ?? deckBody.deck?.assetId;
+check("deck 创建", deck.ok && Boolean(deckAssetId), `status=${deck.status} asset=${String(deckAssetId ?? "-").slice(0, 8)}`);
+if (deckAssetId) {
+  const view = await fetch(`${WEB}/api/decks/view/${deckAssetId}`, { headers: H });
+  const viewText = await view.text();
+  check("deck 打开", view.ok && viewText.includes("QA Deck"), `status=${view.status} 含标题=${viewText.includes("QA Deck")}`);
 }
 
 // 委托：name + prompt + cadence
@@ -75,9 +77,11 @@ const cBody = await commission.json().catch(() => ({}));
 const cId = cBody.commission?.id ?? cBody.id;
 check("委托创建", commission.ok && Boolean(cId), `status=${commission.status} ${commission.ok ? "" : JSON.stringify(cBody).slice(0, 100)}`);
 if (cId) {
-  const detail = await fetch(`${WEB}/api/commissions/${cId}`, { headers: H });
+  // 单条 GET 没有这个路由，前端用的是列表 + /runs，所以这里只验历史
   const runs = await fetch(`${WEB}/api/commissions/${cId}/runs`, { headers: H });
-  check("委托读取+历史", detail.ok && runs.ok, `detail=${detail.status} runs=${runs.status}`);
+  const list = await fetch(`${WEB}/api/commissions`, { headers: H }).then((r) => r.json());
+  const inList = JSON.stringify(list).includes(cId);
+  check("委托列表+历史", runs.ok && inList, `runs=${runs.status} 出现在列表=${inList}`);
   const del = await fetch(`${WEB}/api/commissions/${cId}`, { method: "DELETE", headers: H });
   check("委托删除", del.ok || del.status === 204, `status=${del.status}`);
 }
