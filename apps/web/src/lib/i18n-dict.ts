@@ -441,6 +441,11 @@ export const EN_DICT: Record<string, string> = {
   "派生尺寸": "Derive sizes",
   "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）": "Derive 1:1 / 4:5 / 3:4 / 16:9 / 9:16 copies of the selected image (no credits)",
   "先在画布上选中一张图片，再点尺寸派生": "Select an image on the canvas first, then derive sizes",
+  "批量导出": "Export all",
+  "打包中…": "Zipping…",
+  "把画布上的图片打包成 zip 下载（跳过空白与生成中）": "Zip every image on the canvas (skips empty and in-progress)",
+  "画布上还没有可导出的图片": "No image on the canvas to export yet",
+  "导出失败，请重试": "Export failed, please retry",
 };
 
 export const ZH_DICT: Record<string, string> = {

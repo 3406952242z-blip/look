@@ -70,6 +70,7 @@ import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
 
 import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../../lib/derive-sizes";
 import { randomId } from "../../lib/random-id";
+import { exportCanvasImagesAsZip } from "../../lib/batch-export";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -484,6 +485,31 @@ function CanvasPageContent() {
     api.updateScene({ elements: [...scene, ...created] as never, captureUpdate: "IMMEDIATELY" });
     showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
   }, [showDeriveHint]);
+  /**
+   * 批量导出：选中的图打包成 zip；没有选中就导出画布上全部图片。
+   * 跳过空占位/生成中/已删除，同一文件只打一次 —— 客户要的是「把这批图发我」。
+   */
+  const [exporting, setExporting] = useState(false);
+  const handleBatchExport = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    if (!api || exporting) return;
+    setExporting(true);
+    try {
+      const result = await exportCanvasImagesAsZip(api, {
+        fileNamePrefix: projectName || "look-canvas",
+      });
+      if (result.count === 0) {
+        showDeriveHint("画布上还没有可导出的图片");
+      } else {
+        showDeriveHint(`已打包 ${result.count} 张（${Math.round(result.bytes / 1024)} KB）`);
+      }
+    } catch (err) {
+      console.warn("[canvas] batch export failed:", err);
+      showDeriveHint("导出失败，请重试");
+    } finally {
+      setExporting(false);
+    }
+  }, [exporting, projectName, showDeriveHint]);
 
 
 
@@ -1207,6 +1233,15 @@ function CanvasPageContent() {
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
           >
             {t("派生尺寸")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleBatchExport()}
+            disabled={exporting}
+            title={t("把画布上的图片打包成 zip 下载（跳过空白与生成中）")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            {exporting ? t("打包中…") : t("批量导出")}
           </button>
           {deriveHint && (
             <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>
