@@ -92,3 +92,9 @@
   解析 `ppt/slides/slide1.xml` + `_rels` + `media/`，把 sp/pic 变成图层，再走已有的 PSD 写入器。
 - 已知边界：组合（`grpSp`）内部的形状先不递归（组内是相对坐标，搞错整体错位）；
   渐变/阴影/混合模式 PPTX 表达不了，会丢；一张图铺满的设计没有层可拆，那种只能走 Seedream。
+
+### 反向：分层 PSD → 可画（已实现）
+
+`POST /api/integrations/canva/push`：画布 → 分层 PSD（服务端 buildPsd）→ `POST api.canva.com/rest/v1/imports`
+（octet-stream + `Import-Metadata`，`mime_type: image/vnd.adobe.photoshop`，标题 base64）→ 轮询 import job → 返回 designId/url。
+先查连接再拼 PSD：不然用户要等整套导出才看到"令牌过期"。

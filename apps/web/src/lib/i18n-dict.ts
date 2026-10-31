@@ -500,6 +500,11 @@ export const EN_DICT: Record<string, string> = {
   "没有设计（或在可画里还没建过）": "No designs (or none created in Canva yet)",
   "分层": "Layers",
   "分层中…": "Layering…",
+  "把这张画布推到可画": "Push this canvas to Canva",
+  "导成分层 PSD 后导入，可画里变成可编辑设计（客户不装 PS 也能改）": "Exported as a layered PSD and imported, so it becomes an editable Canva design (clients can edit without Photoshop)",
+  "推送到可画": "Push to Canva",
+  "推送中…": "Pushing…",
+  "打开可画设计 →": "Open in Canva →",
 };
 
 export const ZH_DICT: Record<string, string> = {

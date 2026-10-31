@@ -146,3 +146,51 @@ export async function refreshToken(
     expiresAt: new Date(Date.now() + (data.expires_in ?? 3600) * 1000).toISOString(),
   };
 }
+
+/**
+ * 把我们的分层 PSD 推进可画（Canva 官方支持的导入格式之一）。
+ *
+ * 请求格式比较挑：body 是裸字节（application/octet-stream），元数据塞在 Import-Metadata 头里，
+ * 标题必须 base64（否则中文/emoji 在 header 里会炸）。所以这段单独测过。
+ */
+export async function importDesign(
+  token: string,
+  input: { bytes: Buffer; mimeType: string; title: string },
+  options: { timeoutMs?: number } = {},
+  fetcher: Fetcher = fetch,
+): Promise<{ designId: string | null; url: string | null }> {
+  const metadata = JSON.stringify({
+    // header 只允许 ASCII，中文标题必须转码
+    title_base64: Buffer.from(input.title.slice(0, 50), "utf8").toString("base64"),
+    mime_type: input.mimeType,
+  });
+  const created = (await canvaFetch(fetcher, token, "/imports", {
+    method: "POST",
+    headers: { "content-type": "application/octet-stream", "import-metadata": metadata },
+    body: input.bytes as unknown as BodyInit,
+  })) as { job?: { id?: string } };
+  const jobId = created.job?.id;
+  if (!jobId) throw new CanvaError("canva import job not created", "api_error");
+
+  const deadline = Date.now() + (options.timeoutMs ?? 180_000);
+  while (Date.now() < deadline) {
+    const status = (await canvaFetch(fetcher, token, `/imports/${jobId}`)) as {
+      job?: {
+        status?: string;
+        result?: { design?: { id?: string; url?: string } };
+        design?: { id?: string; url?: string };
+        error?: { message?: string };
+      };
+    };
+    const state = status.job?.status;
+    if (state === "success" || state === "completed") {
+      const design = status.job?.result?.design ?? status.job?.design;
+      return { designId: design?.id ?? null, url: design?.url ?? null };
+    }
+    if (state === "failed") {
+      throw new CanvaError(status.job?.error?.message ?? "canva import failed", "api_error");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  throw new CanvaError("canva import timed out", "api_error");
+}

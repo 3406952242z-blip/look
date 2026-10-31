@@ -8,6 +8,7 @@ import {
   canvaDesigns,
   canvaDisconnect,
   canvaLayerDesign,
+  canvaPush,
   canvaStatus,
   type CanvaDesignSummary,
 } from "@/lib/server-api";
@@ -23,11 +24,16 @@ export function CanvaImportPanel({
   open,
   onClose,
   accessToken,
+  canvasId,
+  canvasTitle,
   onDone,
 }: {
   open: boolean;
   onClose: () => void;
   accessToken: () => string | undefined;
+  /** 当前画布：连上之后可以把它的分层 PSD 推进可画 */
+  canvasId?: string | null;
+  canvasTitle?: string | null;
   onDone?: (message: string) => void;
 }) {
   const { t } = useLocale();
@@ -37,6 +43,7 @@ export function CanvaImportPanel({
   const [designs, setDesigns] = useState<CanvaDesignSummary[]>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [pushedUrl, setPushedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refreshStatus = useCallback(async () => {
@@ -136,6 +143,29 @@ export function CanvaImportPanel({
     }
   }
 
+  async function handlePush() {
+    const token = accessToken();
+    if (!token || !canvasId) return;
+    setBusy("push");
+    setError(null);
+    try {
+      const result = await canvaPush(token, {
+        canvasId,
+        ...(canvasTitle ? { title: canvasTitle } : {}),
+      });
+      setPushedUrl(result.url ?? (result.designId ? `https://www.canva.com/design/${result.designId}/edit` : null));
+      onDone?.(
+        result.designId
+          ? `已推到可画（${result.layers} 层），在可画里可直接改字改图`
+          : "可画已接收，但没返回设计链接 —— 去可画首页看看最近的设计",
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
@@ -221,6 +251,36 @@ export function CanvaImportPanel({
                   {t("断开")}
                 </button>
               </div>
+              {canvasId && (
+                <div className="rounded-lg border border-border bg-background/60 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-foreground">{t("把这张画布推到可画")}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {t("导成分层 PSD 后导入，可画里变成可编辑设计（客户不装 PS 也能改）")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handlePush()}
+                      disabled={busy !== null}
+                      className="shrink-0 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background disabled:opacity-50"
+                    >
+                      {busy === "push" ? t("推送中…") : t("推送到可画")}
+                    </button>
+                  </div>
+                  {pushedUrl && (
+                    <a
+                      href={pushedUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 block truncate text-[11px] text-muted-foreground underline"
+                    >
+                      {t("打开可画设计 →")} {pushedUrl}
+                    </a>
+                  )}
+                </div>
+              )}
               {expiresAt && (
                 <p className="text-[11px] text-muted-foreground">
                   {t("令牌到期")}：{new Date(expiresAt).toLocaleString()}

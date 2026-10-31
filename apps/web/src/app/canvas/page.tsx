@@ -1667,6 +1667,8 @@ onLocalEdit={() => { lastLocalEditAt.current = Date.now(); }}
         open={canvaOpen}
         onClose={() => setCanvaOpen(false)}
         accessToken={() => accessTokenRef.current}
+        canvasId={canvasId}
+        canvasTitle={projectName}
         onDone={(message) => showDeriveHint(message)}
       />
     </div>

@@ -332,7 +332,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     viewerService,
   });
   const canvaService = createCanvaService({ getAdminClient: getAdminClient });
-  void registerCanvaRoutes(app, { auth, canva: canvaService });
+  void registerCanvaRoutes(app, { auth, canva: canvaService, canvasService });
   void registerCanvasRoutes(app, {
     auth,
     canvasService,

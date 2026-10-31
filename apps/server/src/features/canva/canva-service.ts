@@ -4,6 +4,7 @@ import { canvaPptxToPsd } from "./pptx-psd.js";
 import {
   CanvaError,
   exportDesign,
+  importDesign,
   listDesigns,
   refreshToken,
   type CanvaDesign,
@@ -106,6 +107,16 @@ export function createCanvaService(options: {
       const { bytes } = await exportDesign(token, designId, { format: "pptx" }, fetcher);
       const psd = await canvaPptxToPsd(bytes, { compress: true });
       return psd;
+    },
+    /** 分层 PSD → 可画可编辑设计（客户不装 PS 也能改） */
+    pushPsd: async (userId: string, input: { bytes: Buffer; title: string }) => {
+      const token = await usableToken(userId);
+      return importDesign(
+        token,
+        { bytes: input.bytes, mimeType: "image/vnd.adobe.photoshop", title: input.title },
+        {},
+        fetcher,
+      );
     },
   };
 }

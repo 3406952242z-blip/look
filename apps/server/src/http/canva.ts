@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 
+import { buildPsd, type CanvasFileRecord, type PsdElement } from "../features/export/psd-export.js";
 import type { CanvaService } from "../features/canva/canva-service.js";
+import type { CanvasService } from "../features/canvas/canvas-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
 /**
@@ -11,17 +13,17 @@ import type { RequestAuthenticator } from "../supabase/user.js";
  */
 export function registerCanvaRoutes(
   app: FastifyInstance,
-  options: { auth: RequestAuthenticator; canva: CanvaService },
+  options: { auth: RequestAuthenticator; canva: CanvaService; canvasService: CanvasService },
 ) {
   app.get("/api/integrations/canva/status", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
     return options.canva.status(user.id);
   });
 
   app.post("/api/integrations/canva/connect", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
     const body = (request.body ?? {}) as {
       accessToken?: string;
       refreshToken?: string;
@@ -29,7 +31,7 @@ export function registerCanvaRoutes(
       scope?: string;
     };
     if (!body.accessToken || body.accessToken.length < 20) {
-      return reply.code(400).send({ error: "access_token_required" });
+      return reply.code(400).send({ error: { code: "access_token_required", message: "access_token_required" } });
     }
     await options.canva.connect(
       user.id,
@@ -45,13 +47,13 @@ export function registerCanvaRoutes(
 
   app.post("/api/integrations/canva/disconnect", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
     return options.canva.disconnect(user.id);
   });
 
   app.get("/api/integrations/canva/designs", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
     const { query } = request.query as { query?: string };
     try {
       const designs = await options.canva.designs(user.id, query);
@@ -59,16 +61,16 @@ export function registerCanvaRoutes(
     } catch (error) {
       const code = (error as { code?: string }).code ?? "api_error";
       reply.code(code === "not_connected" ? 409 : 502);
-      return { error: code, message: (error as Error).message.slice(0, 200) };
+      return { error: { code, message: (error as Error).message.slice(0, 200) } };
     }
   });
 
   /** 分层：可画设计 → PSD 字节直接下载（文字是可编辑文字层） */
   app.post("/api/integrations/canva/layer", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
     const body = (request.body ?? {}) as { designId?: string };
-    if (!body.designId) return reply.code(400).send({ error: "design_id_required" });
+    if (!body.designId) return reply.code(400).send({ error: { code: "design_id_required", message: "design_id_required" } });
     try {
       const psd = await options.canva.layerDesign(user.id, body.designId);
       reply
@@ -82,7 +84,48 @@ export function registerCanvaRoutes(
     } catch (error) {
       const code = (error as { code?: string }).code ?? "api_error";
       reply.code(code === "not_connected" ? 409 : 502);
-      return { error: code, message: (error as Error).message.slice(0, 200) };
+      return { error: { code, message: (error as Error).message.slice(0, 200) } };
     }
   });
+  /**
+   * 反向：把画布导出成分层 PSD，直接推进可画，变成可编辑设计。
+   * 客户没有 Photoshop 也能改字改图 —— 这才是"交付"在很多团队里的真实形态。
+   */
+  app.post("/api/integrations/canva/push", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "unauthorized" } });
+    const body = (request.body ?? {}) as { canvasId?: string; title?: string };
+    if (!body.canvasId) return reply.code(400).send({ error: { code: "canvas_id_required", message: "canvas_id_required" } });
+    try {
+      // 先确认连接可用，再花时间拼 PSD：不然用户要等一整套导出才看到"令牌过期"
+      const connection = await options.canva.status(user.id);
+      if (!connection.connected) {
+        return reply.code(409).send({ error: { code: "not_connected", message: "canva not connected" } });
+      }
+      const canvas = await options.canvasService.getCanvas(user, body.canvasId);
+      const content = (canvas?.content ?? {}) as {
+        elements?: PsdElement[];
+        files?: CanvasFileRecord;
+        appState?: { viewBackgroundColor?: string };
+      };
+      const psd = await buildPsd({
+        elements: content.elements ?? [],
+        files: content.files ?? {},
+        background: content.appState?.viewBackgroundColor ?? "#ffffff",
+        compress: true,
+      });
+      if (psd.buffer.length === 0) {
+        return reply.code(400).send({ error: { code: "nothing_to_push", message: "nothing_to_push" } });
+      }
+      const title = (body.title ?? "Look 分层稿").trim().slice(0, 50) || "Look 分层稿";
+      const result = await options.canva.pushPsd(user.id, { bytes: psd.buffer, title });
+      reply.header("x-psd-bytes", String(psd.buffer.length));
+      return { designId: result.designId, url: result.url, layers: psd.textLayers + psd.imageLayers + psd.shapeLayers };
+    } catch (error) {
+      const code = (error as { code?: string }).code ?? "api_error";
+      reply.code(code === "not_connected" ? 409 : 502);
+      return { error: { code, message: (error as Error).message.slice(0, 200) } };
+    }
+  });
+
 }

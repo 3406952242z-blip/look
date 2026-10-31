@@ -1169,3 +1169,17 @@ export async function canvaLayerDesign(
     shapeLayers: read("x-shape-layers"),
   };
 }
+
+/** 把画布导出的分层 PSD 推进可画，变成可编辑设计 */
+export async function canvaPush(
+  accessToken: string,
+  payload: { canvasId: string; title?: string },
+): Promise<{ designId: string | null; url: string | null; layers: number }> {
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/push`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  return res.json();
+}
