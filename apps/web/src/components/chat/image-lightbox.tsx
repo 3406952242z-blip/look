@@ -166,30 +166,30 @@ export function ImageLightbox({
   }, []);
 
   return createPortal(
-    /* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */
     <motion.div
       ref={overlayRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-[2000] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Image viewer"
     >
-      {/* Image */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
-      <div
-        className="flex flex-1 w-full items-center justify-center overflow-hidden"
+      {/* 点空白处关闭：交给一个真正的按钮，而不是给容器挂 onClick */}
+      <button
+        type="button"
+        aria-label="关闭"
         onClick={onClose}
-      >
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
+        className="absolute inset-0 z-0 cursor-zoom-out bg-transparent"
+      />
+      {/* Image */}
+      <div className="pointer-events-none relative z-10 flex w-full flex-1 items-center justify-center overflow-hidden">
         <img
           draggable
           src={src}
           alt={alt}
-          className="max-h-[85vh] max-w-[90vw] object-contain select-none"
+          className="pointer-events-auto max-h-[85vh] max-w-[90vw] select-none object-contain"
           style={{
             transform: `translate3d(${translate.x}px, ${translate.y}px, 0) scale3d(${scale * flipX}, ${scale * flipY}, 1) rotate(${rotate}deg)`,
             transition: dragRef.current.dragging
@@ -226,7 +226,6 @@ export function ImageLightbox({
       </button>
 
       {/* Toolbar */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
       <div
         className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1.5 backdrop-blur-md"
         onClick={(e) => e.stopPropagation()}
@@ -318,7 +317,6 @@ export const ChatImage = React.memo(function ChatImage({
 
   return (
     <>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
       <img
         src={src}
         alt={alt}
@@ -368,7 +366,6 @@ export const ImagePill = React.memo(function ImagePill({
 
   return (
     <>
-      {/* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */}
       <span
         ref={pillRef}
         onClick={() => setLightbox(true)}

@@ -521,20 +521,23 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
   );
 
   return (
-    <div
-      className="group cursor-pointer rounded-xl border-[0.5px] border-border overflow-hidden transition-shadow hover:shadow-md"
-      onClick={onOpenPanel}
-    >
+    <div className="group rounded-xl border-[0.5px] border-border overflow-hidden transition-shadow hover:shadow-md">
       {/* Image preview */}
       <div className="relative aspect-square max-h-[280px] w-full overflow-hidden bg-muted">
-        <img
-          src={artifact.url}
-          alt={artifact.title ?? "Generated image"}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          loading="lazy"
-        />
+        <button
+          type="button"
+          onClick={onOpenPanel}
+          aria-label={artifact.title ?? "打开图片"}
+          className="block h-full w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <img
+            src={artifact.url}
+            alt={artifact.title ?? "Generated image"}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+        </button>
         {/* Gradient overlay with download button */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
         <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/40 to-transparent opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
           <button
             type="button"
@@ -554,7 +557,11 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
         </div>
       </div>
       {/* Title + model info */}
-      <div className="px-3 py-2.5">
+      <button
+        type="button"
+        onClick={onOpenPanel}
+        className="block w-full cursor-pointer px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <div className="text-sm font-semibold text-foreground line-clamp-1">
           {artifact.title ?? cardTitle}
         </div>
@@ -573,7 +580,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
             </>
           )}
         </div>
-      </div>
+      </button>
     </div>
   );
 });

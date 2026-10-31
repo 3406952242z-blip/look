@@ -285,48 +285,46 @@ export function SkillDetailDialog({
         {/* Footer actions */}
         <DialogFooter>
           {/* Delete (user skills only) */}
-          {isUserSkill && onDelete && (
-            <>
-              {confirmDelete ? (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="mr-auto flex items-center gap-2"
+          {isUserSkill &&
+            onDelete &&
+            (confirmDelete ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="mr-auto flex items-center gap-2"
+              >
+                <span className="text-xs text-destructive">
+                  {t("确认删除?")}
+                </span>
+                <Button
+                  variant="destructive"
+                  size="xs"
+                  disabled={actionLoading === "delete"}
+                  onClick={() =>
+                    handleAction(() => onDelete(skill.id), "delete")
+                  }
                 >
-                  <span className="text-xs text-destructive">
-                    {t("确认删除?")}
-                  </span>
-                  <Button
-                    variant="destructive"
-                    size="xs"
-                    disabled={actionLoading === "delete"}
-                    onClick={() =>
-                      handleAction(() => onDelete(skill.id), "delete")
-                    }
-                  >
-                    {actionLoading === "delete" ? "删除中..." : "确认"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setConfirmDelete(false)}
-                  >
-                    {t("取消")}
-                  </Button>
-                </motion.div>
-              ) : (
+                  {actionLoading === "delete" ? "删除中..." : "确认"}
+                </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="mr-auto text-destructive hover:text-destructive"
-                  onClick={() => setConfirmDelete(true)}
+                  size="xs"
+                  onClick={() => setConfirmDelete(false)}
                 >
-                  <Trash2 className="size-3.5" />
-                  {t("删除")}
+                  {t("取消")}
                 </Button>
-              )}
-            </>
-          )}
+              </motion.div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mr-auto text-destructive hover:text-destructive"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="size-3.5" />
+                {t("删除")}
+              </Button>
+            ))}
 
           {/* Edit (user skills only — placeholder) */}
           {isUserSkill && (

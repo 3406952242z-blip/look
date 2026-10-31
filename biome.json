@@ -46,20 +46,13 @@
     {
       "include": [
         "apps/web/src/components/chat/image-lightbox.tsx",
-        "apps/web/src/components/chat/tool-block-view.tsx",
-        "apps/web/src/components/chat-sidebar.tsx",
-        "apps/web/src/components/session-selector.tsx",
-        "apps/web/src/components/toast.tsx",
-        "apps/web/src/components/skills/skill-detail-dialog.tsx"
+        "apps/web/src/components/chat-sidebar.tsx"
       ],
       "linter": {
         "rules": {
           "a11y": {
             "useKeyWithClickEvents": "warn",
             "useSemanticElements": "warn"
-          },
-          "complexity": {
-            "noUselessFragments": "warn"
           }
         }
       }

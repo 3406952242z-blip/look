@@ -183,34 +183,28 @@ export function SessionSelector({
                 </p>
               )}
               {filtered.map((s) => (
-                /* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */
+                /* 一行里有两个动作：选中对话、删除对话。所以这里是容器，
+                   选中是一个按钮、删除是另一个按钮，彼此并列。 */
                 <div
                   key={s.id}
-                  role="button"
-                  tabIndex={0}
-                  className={`group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-xs cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
+                  className={`group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-xs transition-colors ${
                     s.id === activeSessionId
                       ? "bg-muted text-foreground font-medium"
                       : "text-muted-foreground hover:bg-muted"
                   }`}
-                  onClick={() => {
-                    if (confirmingId !== s.id) handleSelect(s.id);
-                  }}
-                  onKeyDown={(e) => {
-                    if (
-                      (e.key === "Enter" || e.key === " ") &&
-                      confirmingId !== s.id
-                    ) {
-                      e.preventDefault();
-                      handleSelect(s.id);
-                    }
-                  }}
                 >
+                  <button
+                    type="button"
+                    disabled={confirmingId === s.id}
+                    onClick={() => handleSelect(s.id)}
+                    className="min-w-0 flex-1 truncate text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-default"
+                  >
+                    {s.title}
+                  </button>
                   {confirmingId === s.id ? (
                     /* Inline confirm */
                     <>
-                      <span className="truncate flex-1">{s.title}</span>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
                           className="px-2 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
@@ -235,20 +229,17 @@ export function SessionSelector({
                     </>
                   ) : (
                     /* Normal state */
-                    <>
-                      <span className="truncate flex-1">{s.title}</span>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${s.title}`}
-                        className="flex [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-destructive transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setConfirmingId(s.id);
-                        }}
-                      >
-                        <TrashIcon className="h-3 w-3" />
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${s.title}`}
+                      className="flex [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-destructive transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirmingId(s.id);
+                      }}
+                    >
+                      <TrashIcon className="h-3 w-3" />
+                    </button>
                   )}
                 </div>
               ))}
