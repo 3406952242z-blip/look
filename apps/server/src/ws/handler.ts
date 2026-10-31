@@ -22,6 +22,7 @@ import type { ChatService } from "../features/chat/chat-service.js";
 import type { ContentBlock, ToolBlock } from "@loomic/shared";
 import { isKnownAgentModel } from "../http/models.js";
 import { createPipelineLogger } from "./logger.js";
+import { finalizeToolBlocks, type TerminalKind } from "../agent/finalize-tool-blocks.js";
 
 type RegisterWsOptions = {
   agentRuns: AgentRunService;
@@ -341,6 +342,8 @@ async function handleRunCommand(
   // Accumulate assistant content blocks for server-side persistence
   const assistantText: string[] = [];
   const assistantBlocks: ContentBlock[] = [];
+  // 这一轮的终态：没收到就保持 unknown，落库前据此收拾还挂着 running 的工具块
+  let terminalKind: TerminalKind = "unknown";
 
   try {
     let firstEvent = true;
@@ -349,6 +352,10 @@ async function handleRunCommand(
         log.lap("first_token", { runId });
         firstEvent = false;
       }
+
+      if (event.type === "run.completed") terminalKind = "completed";
+      else if (event.type === "run.failed") terminalKind = "failed";
+      else if (event.type === "run.canceled") terminalKind = "canceled";
 
       // Buffer for replay on reconnect
       services.eventBuffer?.push(canvasId, event);
@@ -393,13 +400,15 @@ async function handleRunCommand(
     // ── Server-side assistant message persistence ──
     if (services.chatService && (assistantText.length > 0 || assistantBlocks.length > 0)) {
       try {
+        // 存之前收尾：running 只是"当时没收到终态"，不能让它变成永久事实
+        const blocks = finalizeToolBlocks(assistantBlocks, terminalKind);
         await services.chatService.createMessage(
           authenticatedUser,
           payload.sessionId,
           {
             role: "assistant",
             content: assistantText.join(""),
-            contentBlocks: assistantBlocks,
+            contentBlocks: blocks,
           },
         );
         log.lap("assistant_message_persisted", { runId });

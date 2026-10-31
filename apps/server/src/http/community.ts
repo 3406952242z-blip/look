@@ -38,7 +38,7 @@ export async function registerCommunityRoutes(
   app.get("/api/community/profile", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
-    const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").select("id,email,display_name,avatar_url,bio,public_slug,is_public").eq("id", user.id).single();
+    const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").select("id,display_name,avatar_url,bio,public_slug,is_public").eq("id", user.id).single();
     if (error || !data) return reply.code(404).send({ error: { code: "profile_not_found", message: "Profile not found." } });
     return reply.send({ profile: mapProfile(data) });
   });
@@ -54,7 +54,7 @@ export async function registerCommunityRoutes(
       if (payload.avatarUrl !== undefined) updates.avatar_url = payload.avatarUrl;
       if (payload.publicSlug !== undefined) updates.public_slug = payload.publicSlug;
       if (payload.isPublic !== undefined) updates.is_public = payload.isPublic;
-      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").update(updates).eq("id", user.id).select("id,email,display_name,avatar_url,bio,public_slug,is_public").single();
+      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").update(updates).eq("id", user.id).select("id,display_name,avatar_url,bio,public_slug,is_public").single();
       if (error || !data) return reply.code(error?.code === "23505" ? 409 : 500).send({ error: { code: "profile_update_failed", message: error?.code === "23505" ? "That public slug is already in use." : "Unable to update profile." } });
       return reply.send({ profile: mapProfile(data) });
     } catch (error) { return invalid(reply, error); }
@@ -244,6 +244,7 @@ function isPrivateAddress(address: string) {
   return normalized === "::1" || normalized === "::" || normalized.startsWith("fc") || normalized.startsWith("fd") || /^fe[89ab]/.test(normalized) || normalized.startsWith("2001:db8:");
 }
 function stripTags(value: string) { return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(); }
+// email 不在 authenticated 的可读列里（迁移 20261030131000 有意收回），这里只映射能读的字段
 function mapProfile(row: any) { return { id: row.id, ...(row.email ? { email: row.email } : {}), displayName: row.display_name ?? "Creator", bio: row.bio ?? "", avatarUrl: row.avatar_url ?? null, publicSlug: row.public_slug ?? null, isPublic: Boolean(row.is_public) }; }
 function mapWork(row: any) { return { id: row.id, userId: row.user_id, title: row.title, imageUrl: row.image_url, description: row.description ?? "", projectId: row.project_id ?? null, isPublic: Boolean(row.is_public), createdAt: row.created_at, updatedAt: row.updated_at }; }
 function mapSkill(row: any) { return { id: row.id, name: row.name, slug: row.slug, description: row.description ?? "", category: row.category, author: row.author ?? "", metadata: row.metadata ?? {}, isFeatured: Boolean(row.is_featured) }; }

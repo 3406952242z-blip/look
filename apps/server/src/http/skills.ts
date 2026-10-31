@@ -106,6 +106,11 @@ export async function registerSkillRoutes(
       if (!user) return sendUnauthenticated(reply);
 
       const { id } = request.params as { id: string };
+      // /api/skills/marketplace 这类路径会被 :id 吃掉。id 是 uuid，先判形状：
+      // 否则 Postgres 会因为 uuid 转换失败报错，把一个"没这个技能"变成 500。
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        return sendSkillError(reply, "skill_not_found", "Skill not found.", 404);
+      }
       const client = options.createUserClient(user.accessToken);
       const { data, error } = await untypedFrom(client, "skills")
         .select("*")
