@@ -495,27 +495,6 @@ function CanvasPageContent() {
    * 导出 SVG。矢量元素是真矢量，图片以 base64 内嵌（Excalidraw 的导出语义）。
    * 会明确告诉用户这图里有几张位图 —— 否则他以为整张都能无损放大。
    */
-  const handleSvgExport = useCallback(async () => {
-    const api = excalidrawApiRef.current;
-    if (!api) return;
-    try {
-      const result = await exportCanvasAsSvg(api, { fileNamePrefix: projectName || "look-canvas" });
-      if (result.bytes === 0) {
-        showDeriveHint("画布是空的，没有可导出的内容");
-        return;
-      }
-      const parts = [`${result.vectorCount} 个矢量`];
-      if (result.imageCount > 0) parts.push(`${result.imageCount} 张位图（内嵌，不会变矢量）`);
-      if (result.textCount > 0) {
-        // 这条必须说：SVG 的 <text> 不嵌字体，客户机器上没这字体就会掉字/换字
-        parts.push(`⚠ ${result.textCount} 段文字仍是文字（依赖对方装同名字体；印刷/刀模交付请用 PSD）`);
-      }
-      showDeriveHint(`已导出 SVG：${parts.join(" · ")}`);
-    } catch (err) {
-      console.warn("[canvas] svg export failed:", err);
-      showDeriveHint("SVG 导出失败，请重试");
-    }
-  }, [projectName, showDeriveHint]);
 
 
   /**
@@ -527,6 +506,33 @@ function CanvasPageContent() {
   const [psdBatchExporting, setPsdBatchExporting] = useState(false);
   // 体积 vs 兼容：ZIP 压缩能小一半，但 ag-psd 文档说部分软件读不了 —— 让用户自己选
   const [psdCompress, setPsdCompress] = useState(false);
+  // 文字转曲：默认开。SVG 的 <text> 不嵌字体，客户机器上没这字体就换字，刀模机直接吞掉整段。
+  const [svgOutline, setSvgOutline] = useState(true);
+
+  const handleSvgExport = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    try {
+      const result = await exportCanvasAsSvg(api, { fileNamePrefix: projectName || "look-canvas" });
+      if (result.bytes === 0) {
+        showDeriveHint("画布是空的，没有可导出的内容");
+        return;
+      }
+      const parts = [`${result.vectorCount} 个矢量`];
+      if (result.imageCount > 0) parts.push(`${result.imageCount} 张位图（内嵌，不会变矢量）`);
+      if (result.outlinedText > 0) parts.push(`${result.outlinedText} 段文字已转曲`);
+      if (result.keptText > 0) {
+        // 转曲失败必须如实报：字体取不到 ≠ 没风险，这些文字在客户那儿仍会换字/丢字
+        parts.push(
+          `⚠ ${result.keptText} 段文字没转成功（字体 ${result.keptFonts.join("、")} 取不到），仍是文字`,
+        );
+      }
+      showDeriveHint(`已导出 SVG：${parts.join(" · ")}`);
+    } catch (err) {
+      console.warn("[canvas] svg export failed:", err);
+      showDeriveHint("SVG 导出失败，请重试");
+    }
+  }, [projectName, showDeriveHint, svgOutline]);
 
   /**
    * 分层 PSD 导出。文字是真文字层，图片是独立图层，同一次生成的在同一个组里。
@@ -1374,11 +1380,23 @@ function CanvasPageContent() {
           <button
             type="button"
             onClick={() => void handleSvgExport()}
-            title={t("导出 SVG：矢量元素无损，图片以 base64 内嵌")}
+            title={t("导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体")}
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
           >
             {t("导出 SVG")}
           </button>
+          <label
+            className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+            title={t("转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字")}
+          >
+            <input
+              type="checkbox"
+              checked={svgOutline}
+              onChange={(event) => setSvgOutline(event.target.checked)}
+              className="h-3 w-3"
+            />
+            {t("转曲")}
+          </label>
           <button
             type="button"
             onClick={() => void handlePsdExport()}

@@ -53,7 +53,7 @@ describe("planLayers", () => {
     expect(group && group.kind === "group" ? group.childIds.sort() : []).toEqual(["g1", "g2"]);
   });
 
-  it("只有开放路径时返回空计划（并如实计数）", () => {
+  it("只有开放路径时返回空计划（并如实计数）", async () => {
     const plan = planLayers([{ id: "a", type: "arrow", x: 0, y: 0, width: 10, height: 10 }]);
     expect(plan.layers).toHaveLength(0);
     expect(plan.skipped).toEqual({ arrow: 1 });
@@ -61,7 +61,7 @@ describe("planLayers", () => {
 });
 
 describe("psdFontName", () => {
-  it("中文走雅黑，英文按 Excalidraw 的字体枚举", () => {
+  it("中文走雅黑，英文按 Excalidraw 的字体枚举", async () => {
     expect(psdFontName(1, "中文标题")).toBe("MicrosoftYaHei");
     expect(psdFontName(2, "Heading")).toBe("Helvetica");
     expect(psdFontName(3, "code()")).toBe("CascadiaCode-Regular");
@@ -69,8 +69,8 @@ describe("psdFontName", () => {
 });
 
 describe("buildPsd", () => {
-  it("产出可被重新读回的 PSD：文字仍是文字，图片是独立图层", () => {
-    const result = buildPsd({
+  it("产出可被重新读回的 PSD：文字仍是文字，图片是独立图层", async () => {
+    const result = await buildPsd({
       elements: [
         { id: "t1", type: "text", text: "春季上新", fontSize: 48, strokeColor: "#112233", x: 60, y: 40, width: 260, height: 70 },
         { id: "i1", type: "image", fileId: "f1", x: 60, y: 160, width: 120, height: 120 },
@@ -98,8 +98,8 @@ describe("buildPsd", () => {
     expect(textLayer?.text?.style?.fontSize).toBeCloseTo(48, 0);
   });
 
-  it("图片取不到字节时跳过该层，其余照常导出", () => {
-    const result = buildPsd({
+  it("图片取不到字节时跳过该层，其余照常导出", async () => {
+    const result = await buildPsd({
       elements: [
         { id: "t1", type: "text", text: "只有文字", x: 10, y: 10, width: 100, height: 30 },
         { id: "i1", type: "image", fileId: "missing", x: 10, y: 60, width: 50, height: 50 },
@@ -124,7 +124,7 @@ describe("shapePath", () => {
     expect(p0[0]).not.toBeCloseTo(p0[2]!);
   });
 
-  it("路径坐标落在图层自身尺寸内", () => {
+  it("路径坐标落在图层自身尺寸内", async () => {
     const path = shapePath("rectangle", 120, 80);
     const xs = path.knots.map((knot) => knot.points[2]!);
     const ys = path.knots.map((knot) => knot.points[3]!);
@@ -136,20 +136,20 @@ describe("shapePath", () => {
 });
 
 describe("压缩", () => {
-  it("compress 打开后体积更小，且仍能读回", () => {
+  it("compress 打开后体积更小，且仍能读回", async () => {
     const elements = [
       { id: "i1", type: "image", fileId: "f1", x: 0, y: 0, width: 200, height: 200 },
     ];
-    const plain = buildPsd({ elements, files: files() });
-    const packed = buildPsd({ elements, files: files(), compress: true });
+    const plain = await buildPsd({ elements, files: files() });
+    const packed = await buildPsd({ elements, files: files(), compress: true });
     expect(packed.buffer.length).toBeLessThan(plain.buffer.length);
     expect(packed.buffer.subarray(0, 4).toString("ascii")).toBe("8BPS");
   });
 });
 
 describe("形状层", () => {
-  it("矩形以矢量蒙版写入，读回来路径还在", () => {
-    const result = buildPsd({
+  it("矩形以矢量蒙版写入，读回来路径还在", async () => {
+    const result = await buildPsd({
       elements: [
         { id: "r1", type: "rectangle", x: 20, y: 20, width: 120, height: 60, backgroundColor: "#3366cc" },
       ],

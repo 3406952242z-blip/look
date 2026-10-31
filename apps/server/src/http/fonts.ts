@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { ProxyAgent, fetch as undiciFetch } from "undici";
 import type { ServerEnv } from "../config/env.js";
+import { loadFontFile, sanitizeFamily } from "../features/fonts/font-file.js";
 
 type GoogleFontItem = {
   family: string;
@@ -79,5 +80,30 @@ export function registerFontsRoutes(
     }
 
     return reply.send({ fonts });
+  });
+
+  /**
+   * 给 SVG 转曲用的字体文件。
+   * 字体来自 Google Fonts（OFL/Apache 等开放授权），我们只做一次转取 + 缓存。
+   */
+  app.get("/api/fonts/file", async (request, reply) => {
+    const { family, weight } = request.query as { family?: string; weight?: string };
+    const safe = sanitizeFamily(family ?? "");
+    if (!safe) {
+      reply.code(400);
+      return { error: "family_required" };
+    }
+    const parsedWeight = Number(weight ?? 400) >= 600 ? 700 : 400;
+    const font = await loadFontFile(safe, parsedWeight);
+    if (!font) {
+      // 不 500：这只是"这个字体转不了曲"，调用方降级保留文字
+      reply.code(404);
+      return { error: "font_unavailable", family: safe };
+    }
+    reply
+      .header("content-type", "font/ttf")
+      .header("cache-control", "public, max-age=604800")
+      .header("x-font-key", font.key);
+    return reply.send(font.data);
   });
 }

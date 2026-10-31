@@ -69,8 +69,8 @@ export async function registerCanvasRoutes(
         const entries: { name: string; data: Buffer }[] = [];
         let skipped = 0;
 
-        images.forEach((element, index) => {
-          const single = buildPsd({
+        for (const [index, element] of images.entries()) {
+          const single = await buildPsd({
             elements: [{ ...element, x: 0, y: 0 }],
             files: content.files ?? {},
             compress,
@@ -84,7 +84,7 @@ export async function registerCanvasRoutes(
           }
           const seq = String(index + 1).padStart(2, "0");
           entries.push({ name: `${seq}-image.psd`, data: single.buffer });
-        });
+        }
 
         if (entries.length === 0) {
           return reply.code(422).send({
@@ -138,7 +138,7 @@ export async function registerCanvasRoutes(
               .map((element) => ({ ...element, x: 0, y: 0 }))
           : (content.elements ?? []);
 
-        const result = buildPsd({
+        const result = await buildPsd({
           elements,
           files: content.files ?? {},
           compress,
@@ -159,6 +159,7 @@ export async function registerCanvasRoutes(
           .header("x-layer-count", String(result.textLayers + result.imageLayers + result.shapeLayers))
           .header("x-shape-layers", String(result.shapeLayers))
           .header("x-text-layers", String(result.textLayers))
+        .header("x-text-rasters", String(result.textRasters))
           .header("x-image-layers", String(result.imageLayers))
           .header("x-skipped-elements", String(skippedTotal))
           .header("x-missing-images", String(result.missingImages));

@@ -1,5 +1,7 @@
 import { writePsdBuffer } from "ag-psd";
 
+import { rasterizeTextLayer, type TextRaster } from "./text-raster.js";
+
 import { PNG } from "pngjs";
 
 import {
@@ -292,13 +294,15 @@ export type PsdBuildResult = {
   groups: number;
   skipped: Record<string, number>;
   missingImages: number;
+  /** 成功贴上位图兜底的文字层数（其余只有文字对象，PS 打开会弹更新文字图层） */
+  textRasters: number;
 };
 
 /**
  * 生成 PSD。图片解不出来的层会被计数跳过（而不是让整次导出失败）：
  * 一张图挂了不该让你拿不到另外九层。
  */
-export function buildPsd(input: {
+export async function buildPsd(input: {
   elements: PsdElement[];
   files: CanvasFileRecord;
   background?: string;
@@ -307,7 +311,12 @@ export function buildPsd(input: {
    * 所以不默认开 —— 交付文件打不开是致命的，体积小是次要的。
    */
   compress?: boolean;
-}): PsdBuildResult {
+  /**
+   * 给文字层渲染位图兜底（默认开）。
+   * 关掉只在排查问题时用：PS 打开会弹"更新文字图层"，缺字体也会被替换。
+   */
+  rasterizeText?: boolean;
+}): Promise<PsdBuildResult> {
   const plan = planLayers(input.elements);
   if (plan.layers.length === 0) {
     return {
@@ -320,6 +329,7 @@ export function buildPsd(input: {
       groups: 0,
       skipped: plan.skipped,
       missingImages: 0,
+      textRasters: 0,
     };
   }
 
@@ -333,11 +343,35 @@ export function buildPsd(input: {
   let groups = 0;
   let missingImages = 0;
 
+  // 先把所有文字层的位图渲染好（要读字体文件，异步），再同步拼 children
+  const textRasters = new Map<string, TextRaster | null>();
+  let textRastersDone = 0;
+  if (input.rasterizeText !== false) {
+    for (const layer of plan.layers) {
+      if (layer.kind !== "text") continue;
+      const raster = await rasterizeTextLayer({
+        text: layer.text,
+        fontSize: layer.fontSize,
+        color: layer.color,
+        font: layer.font,
+        left: layer.left,
+        top: layer.top,
+        right: layer.right,
+        bottom: layer.bottom,
+      });
+      if (raster) {
+        textRasters.set(layer.id, raster);
+        textRastersDone += 1;
+      }
+    }
+  }
+
   const children: Record<string, unknown>[] = [];
   // PSD 的 children 顺序 = 从上层到下层；plan 里按画布顺序，反转过来视觉上才一致
   for (const planned of [...plan.layers].reverse()) {
     if (planned.kind === "text") {
       textLayers += 1;
+      const raster = textRasters.get(planned.id);
       children.push({
         name: planned.name,
         text: {
@@ -348,6 +382,7 @@ export function buildPsd(input: {
             font: { name: planned.font },
           },
         },
+        ...(raster ? { imageData: raster } : {}),
         left: planned.left,
         top: planned.top,
         right: Math.max(planned.left + 1, planned.right),
@@ -396,6 +431,7 @@ export function buildPsd(input: {
       .reverse()
       .map((layer) => {
         if (layer.kind === "text") {
+          const raster = textRasters.get(layer.id);
           return {
             name: layer.name,
             text: {
@@ -406,6 +442,7 @@ export function buildPsd(input: {
                 font: { name: layer.font },
               },
             },
+            ...(raster ? { imageData: raster } : {}),
             left: layer.left,
             top: layer.top,
             right: Math.max(layer.left + 1, layer.right),
@@ -464,6 +501,7 @@ export function buildPsd(input: {
     groups,
     skipped: plan.skipped,
     missingImages,
+    textRasters: textRastersDone,
   };
 }
 

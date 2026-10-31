@@ -55,8 +55,19 @@
 - SVG 导出会统计文字段数，导出的提示里明确写「⚠ N 段文字仍是文字（依赖对方装同名字体；印刷/刀模交付请用 PSD）」。
   把风险说给用户，而不是让它到客户那儿才爆。
 
+已完成（2026-10-31 第二轮）：
+- **SVG 文字转曲**：导出默认把 `<text>` 换成 `<path>`，工具栏有「转曲」勾选框可关。实测同一张画布：
+  `<text>` 0 个 / `<path>` 1 个，字形坐标是真路径；关掉则保留文字。
+- **字体从哪来**：浏览器拿到的是 woff2（opentype.js 解析不了），所以由服务端 `/api/fonts/file`
+  用老 UA 向 Google Fonts 取 TTF 并落盘缓存；画布自带的字族用随包字体
+  （`apps/server/assets/fonts/`，来自 Excalidraw 的 OFL 字体）。
+  `Helvetica → Liberation Sans`（度量兼容，不挪版）、`MicrosoftYaHei / Segoe UI → Noto Sans SC`
+  （字形不同、字宽相近，导出提示里如实说）。取不到就保留 `<text>` 并报「N 段没转成功」。
+- **PSD 文字层位图兜底**：文字层同时写文字对象与预渲染位图（Photoshop 自己也是这么存的），
+  消掉「要求更新文字图层」弹窗与缺字体替换。实测：`x-text-layers 1 · x-text-rasters 1`。
+
 待做，按性价比排序：
-1. **SVG 文字转曲（默认开）+ 保留文字选项** —— 消掉唯一会翻车的点。
+1. ~~SVG 文字转曲~~ 已完成。
    实现路线：opentype.js 解析字体 → 把 `<text>` 换成 `<path>`；字体要么随包放，
    要么按老 UA 找 Google Fonts 要 TTF（woff2 解析不了）。同时出 `-text` 与 `-outlined` 两份。
 2. **PSD 文字层写预渲染位图兜底** —— ag-psd 已知问题：新建文字层缺 image data 时，

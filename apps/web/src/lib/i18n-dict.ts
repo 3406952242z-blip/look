@@ -476,6 +476,9 @@ export const EN_DICT: Record<string, string> = {
   "压缩": "Compress",
   "压缩后体积约小一半，但部分旧软件可能打不开 PSD": "About half the size, but some older software may not open it",
   "整套 PSD 导出失败，请重试": "PSD set export failed, please retry",
+  "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体": "SVG: vectors lossless, images embedded; text outlined by default so no client fonts needed",
+  "转曲": "Outline",
+  "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字": "Outlined text needs no fonts on the client and works with cutting machines; uncheck to keep editable text",
 };
 
 export const ZH_DICT: Record<string, string> = {

@@ -1,3 +1,5 @@
+import { getServerBaseUrl } from "./env";
+import { outlineSvgText, type OutlineFontSource } from "./svg-outline";
 import { readSelectedIds } from "./excalidraw-selection";
 
 /**
@@ -24,6 +26,11 @@ export type SvgExportResult = {
    * 而"字掉了"这种事故是交付方背锅，不是软件背锅。
    */
   textCount: number;
+  /** 已成功转曲的文字段数 */
+  outlinedText: number;
+  /** 字体取不到、只能保留为 <text> 的段数 */
+  keptText: number;
+  keptFonts: string[];
 };
 
 const VECTOR_TYPES = new Set(["rectangle", "ellipse", "diamond", "line", "arrow", "text", "freedraw"]);
@@ -69,18 +76,19 @@ export async function exportCanvasAsSvg(
       selectedElementIds?: Record<string, boolean>;
     };
   },
-  options: { fileNamePrefix?: string } = {},
+  options: {
+    fileNamePrefix?: string;
+    /** 文字转曲：默认开。关掉会保留 <text>，可改字但依赖对方装同名字体。 */
+    outlineText?: boolean;
+    /** 取字体的地址，默认走本服务的 /api/fonts/file */
+    fontUrl?: OutlineFontSource;
+  } = {},
 ): Promise<SvgExportResult> {
   const scene = (api.getSceneElements?.() ?? []) as { id: string; type?: string; isDeleted?: boolean }[];
-  const fromAppState = Object.entries(api.getAppState?.()?.selectedElementIds ?? {})
-    .filter(([, selected]) => selected === true)
-    .map(([id]) => id);
-  const selectionIds = (api.getSelection?.() ?? fromAppState ? (api.getSelection?.() ?? []) as { id?: string }[] : [])
-    .map((el) => el.id)
-    .filter((id): id is string => typeof id === "string");
+  const selectionIds = readSelectedIds(api);
   const chosen = pickSvgElements(scene, selectionIds);
   if (chosen.length === 0) {
-    return { bytes: 0, fileName: "", vectorCount: 0, imageCount: 0, textCount: 0 };
+    return { bytes: 0, fileName: "", vectorCount: 0, imageCount: 0, textCount: 0, outlinedText: 0, keptText: 0, keptFonts: [] };
   }
 
   const { exportToSvg } = await import("@excalidraw/excalidraw");
@@ -94,8 +102,22 @@ export async function exportCanvasAsSvg(
     exportPadding: 8,
   });
 
-  const text = new XMLSerializer().serializeToString(svg);
-  const blob = new Blob([text], { type: "image/svg+xml;charset=utf-8" });
+  const { vectorCount, imageCount } = countByKind(chosen);
+  const textCount = countTextElements(chosen);
+  let markup = new XMLSerializer().serializeToString(svg);
+  let outlinedText = 0;
+  let keptText = 0;
+  let keptFonts: string[] = [];
+
+  if (options.outlineText !== false && textCount > 0) {
+    const result = await outlineSvgText(markup, options.fontUrl ?? defaultFontUrl);
+    markup = result.markup;
+    outlinedText = result.outlined;
+    keptText = result.kept;
+    keptFonts = result.keptFamilies;
+  }
+
+  const blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
   const stamp = new Date().toISOString().slice(0, 10);
   const fileName = `${(options.fileNamePrefix ?? "look-canvas").replace(/[\\/:*?"<>|]+/g, "-")}-${stamp}.svg`;
 
@@ -106,7 +128,9 @@ export async function exportCanvasAsSvg(
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
-  const { vectorCount, imageCount } = countByKind(chosen);
-  const textCount = countTextElements(chosen);
-  return { bytes: blob.size, fileName, vectorCount, imageCount, textCount };
+  return { bytes: blob.size, fileName, vectorCount, imageCount, textCount, outlinedText, keptText, keptFonts };
 }
+
+/** 默认字体来源：本服务代取 Google Fonts 的 TTF（浏览器拿到的是 woff2，解析不了） */
+export const defaultFontUrl: OutlineFontSource = (family, weight) =>
+  `${getServerBaseUrl()}/api/fonts/file?family=${encodeURIComponent(family)}&weight=${weight}`;

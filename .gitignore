@@ -66,3 +66,6 @@ scripts/content/state/
 # 提交信息临时文件（不能用 /tmp，原生 git 读不到）
 .m.txt
 .committmp.txt
+
+# 字体缓存（随包体积会失控，且是 Google 的字节）
+.font-cache/
