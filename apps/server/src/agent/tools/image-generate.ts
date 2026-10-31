@@ -110,10 +110,18 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
       .optional()
       .default(512)
       .describe("Display height on canvas"),
+    count: z
+      .union([z.number(), z.string()])
+      .optional()
+      .describe(
+        "这次要出几张图（1–4，默认 1）。方案确认卡上承诺了几张就填几张；会更慢，但一次交付一整套。",
+      ),
   });
 }
 
 type ImageGenerateInput = {
+  /** 这次要出几张（1–4）。缺省 1。 */
+  count?: unknown;
   title: string;
   prompt: string;
   model: string;
@@ -128,7 +136,23 @@ type ImageGenerateInput = {
   placementHeight?: number;
 };
 
-type ImageGenerateResult = {
+/**
+ * 张数归一化。上限 4 是刻意的：一次调用要顺序等 N 个任务，
+ * 超过 4 张很容易撞上工具超时，用户看到的是"失败了"而不是"出了 3 张"。
+ */
+export function normalizeImageCount(value: unknown): number {
+  const MAX = 4;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(MAX, Math.max(1, Math.round(value)));
+  }
+  if (typeof value === "string") {
+    const match = value.match(/\d+/);
+    if (match) return Math.min(MAX, Math.max(1, Number(match[0])));
+  }
+  return 1;
+}
+
+export type ImageGenerateResult = {
   summary: string;
   title?: string;
   model?: string;
@@ -146,6 +170,8 @@ type ImageGenerateResult = {
   createdAt?: string;
   /** Colour audit against the bound brand kit, when one is in play. */
   brandCheck?: unknown;
+  /** count > 1 时的全部结果（每项与单张结果同构） */
+  images?: ImageGenerateResult[];
 };
 
 /**
@@ -258,75 +284,125 @@ export async function runImageGenerate(
       : { ...input, inputImages: [] };
   }
 
-  // Job mode: submit to PGMQ and wait for worker to complete
+  // Job mode: submit to PGMQ and wait for worker to complete.
+  //
+  // count > 1 时顺序提交 N 个任务：一次一个任务仍然是"一张一任务"的世界观
+  // （可单独重试、单独退款、失败不牵连），只是把排队这件事交给工具做，
+  // 而不是指望模型记得连续调用 N 次。同一次 run 的产出在画布上自动成组。
   if (submitImageJob) {
-    try {
-      lap("job_submit", { model: input.model });
-      const jobResult = await submitImageJob({
-        prompt: input.prompt,
-        title: input.title,
-        model: input.model,
-        aspectRatio: input.aspectRatio ?? "1:1",
-        ...(input.quality ? { quality: input.quality } : {}),
-        ...(input.inputImages ? { inputImages: input.inputImages } : {}),
-        ...(input.parentElementIds ? { parentElementIds: input.parentElementIds } : {}),
-      });
+    const count = normalizeImageCount(input.count);
 
-      if (jobResult.error) {
-        lap("job_failed", { error: jobResult.error });
-        const isTimeout = jobResult.error.includes("timed out");
-        const isSafety = /safety system|rejected by the safety/i.test(jobResult.error);
-        if (isSafety) {
+    const submitOnce = async (): Promise<
+      | { ok: true; result: ImageGenerateResult }
+      | { ok: false; error: string; jobId?: string; safety?: boolean; timeout?: boolean }
+    > => {
+      try {
+        const jobResult = await submitImageJob({
+          prompt: input.prompt,
+          title: input.title,
+          model: input.model,
+          aspectRatio: input.aspectRatio ?? "1:1",
+          ...(input.quality ? { quality: input.quality } : {}),
+          ...(input.inputImages ? { inputImages: input.inputImages } : {}),
+          ...(input.parentElementIds ? { parentElementIds: input.parentElementIds } : {}),
+        });
+
+        if (jobResult.error) {
+          const isSafety = /safety system|rejected by the safety/i.test(jobResult.error);
+          return {
+            ok: false,
+            error: jobResult.error,
+            ...(jobResult.jobId ? { jobId: jobResult.jobId } : {}),
+            safety: isSafety,
+            timeout: jobResult.error.includes("timed out"),
+          };
+        }
+
+        const result: ImageGenerateResult = {
+          summary: `Generated image (${jobResult.width ?? 0}x${jobResult.height ?? 0}) via ${input.model}`,
+          title: input.title,
+          model: input.model,
+          prompt: input.prompt,
+          ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+          createdAt: new Date().toISOString(),
+          ...(jobResult.elementId != null ? { elementId: jobResult.elementId } : {}),
+          imageUrl: jobResult.imageUrl ?? "",
+          mimeType: jobResult.mimeType ?? "image/png",
+          ...(jobResult.width != null ? { width: jobResult.width } : {}),
+          ...(jobResult.height != null ? { height: jobResult.height } : {}),
+        };
+        if (input.placementX != null && input.placementY != null) {
+          result.placement = {
+            x: input.placementX,
+            y: input.placementY,
+            width: input.placementWidth ?? 512,
+            height: input.placementHeight ?? 512,
+          };
+        }
+        return { ok: true, result };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        return { ok: false, error: message };
+      }
+    };
+
+    const results: ImageGenerateResult[] = [];
+    let lastError: { error: string; jobId?: string; timeout?: boolean } | null = null;
+
+    for (let index = 0; index < count; index++) {
+      lap("job_submit", { model: input.model, index, count });
+      const outcome = await submitOnce();
+
+      if (!outcome.ok) {
+        // 安全拦截立刻停：同一个 prompt 再来一次还是被拦，浪费额度
+        if (outcome.safety) {
           return {
             summary:
               "内容被安全策略拦截：这幅画面描述触发了平台安全规则（常见于真实角色名、品牌冲突或暴力场面）。请换一种原创角色/更含蓄的描述再试一次。",
-            error: jobResult.error,
-            jobId: jobResult.jobId,
+            error: outcome.error,
+            ...(outcome.jobId ? { jobId: outcome.jobId } : {}),
             jobType: "image_generation" as const,
           };
         }
-        return {
-          summary: isTimeout
-            ? `Image is still being generated by the server. It will automatically appear on the canvas once ready — no action needed from the user.`
-            : `Image generation failed with model ${input.model}: ${jobResult.error}. Consider trying a different model or simplifying the prompt.`,
-          error: jobResult.error,
-          // Expose jobId so frontend can poll for late-arriving results
-          // (worker may still succeed after agent poll timeout)
-          jobId: jobResult.jobId,
-          jobType: "image_generation" as const,
+        lastError = {
+          error: outcome.error,
+          ...(outcome.jobId ? { jobId: outcome.jobId } : {}),
+          ...(outcome.timeout ? { timeout: true } : {}),
         };
+        // 超时说明图还在路上，继续排队只会堆积，停在这里
+        if (outcome.timeout) break;
+        continue;
       }
-      lap("job_complete", { jobId: jobResult.jobId });
 
-      const result: ImageGenerateResult = {
-        summary: `Generated image (${jobResult.width ?? 0}x${jobResult.height ?? 0}) via ${input.model}`,
-        title: input.title,
-        model: input.model,
-        prompt: input.prompt,
-        ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
-        createdAt: new Date().toISOString(),
-        ...(jobResult.elementId != null ? { elementId: jobResult.elementId } : {}),
-        imageUrl: jobResult.imageUrl ?? "",
-        mimeType: jobResult.mimeType ?? "image/png",
-        ...(jobResult.width != null ? { width: jobResult.width } : {}),
-        ...(jobResult.height != null ? { height: jobResult.height } : {}),
-      };
-      if (input.placementX != null && input.placementY != null) {
-        result.placement = {
-          x: input.placementX,
-          y: input.placementY,
-          width: input.placementWidth ?? 512,
-          height: input.placementHeight ?? 512,
-        };
-      }
-      return result;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      lap("job_complete", { jobId: outcome.result.jobId ?? "", index });
+      results.push(outcome.result);
+    }
+
+    if (results.length === 0) {
+      const message = lastError?.error ?? "Unknown error";
+      const isTimeout = lastError?.timeout === true;
       return {
-        summary: `Image generation failed with model ${input.model}: ${message}. Consider trying a different model or simplifying the prompt.`,
+        summary: isTimeout
+          ? `Image is still being generated by the server. It will automatically appear on the canvas once ready — no action needed from the user.`
+          : `Image generation failed with model ${input.model}: ${message}. Consider trying a different model or simplifying the prompt.`,
         error: message,
+        ...(lastError?.jobId ? { jobId: lastError.jobId } : {}),
+        jobType: "image_generation" as const,
       };
     }
+
+    const first = results[0]!;
+    if (results.length === 1) return first;
+
+    const requested = count;
+    const short = results.length < requested;
+    return {
+      ...first,
+      summary:
+        `Generated ${results.length} of ${requested} images via ${input.model}` +
+        (short ? `（有 ${requested - results.length} 张没出成，可用同样的描述补跑）` : "，已按同一次生成成组放在画布上。"),
+      images: results,
+    };
   }
 
   // Direct generation: resolve provider from model ID via registry

@@ -102,7 +102,11 @@ async function main() {
   // due goes out every two minutes; nothing due means one cheap read.
   const COMMISSION_TICK_MS = 2 * 60 * 1000;
   const commissionTimer = setInterval(() => {
-    runDueCommissions(getAdminClient, (message) => console.log(`${tag} ${message}`)).catch(
+    runDueCommissions(
+      getAdminClient,
+      (message) => console.log(`${tag} ${message}`),
+      creditService,
+    ).catch(
       (error) => console.log(`${tag} commission tick crashed: ${String(error)}`),
     );
   }, COMMISSION_TICK_MS);

@@ -449,6 +449,10 @@ export const EN_DICT: Record<string, string> = {
   "转成改稿": "Turn into revision",
   "把这条评论变成改稿要求，交给 agent 出方案": "Turn this comment into a revision request for the agent",
   "回复生成中，稍后再点一次": "A reply is streaming; try again in a moment",
+  "导出 SVG": "Export SVG",
+  "导出 SVG：矢量元素无损，图片以 base64 内嵌": "Export SVG: vectors stay sharp, images are embedded as base64",
+  "画布是空的，没有可导出的内容": "The canvas is empty",
+  "SVG 导出失败，请重试": "SVG export failed, please retry",
 };
 
 export const ZH_DICT: Record<string, string> = {

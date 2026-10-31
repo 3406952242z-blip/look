@@ -1,6 +1,7 @@
 import {
   executeCommission,
   mapRow,
+  type CommissionCredits,
   type CommissionRow,
 } from "./commission-service.js";
 import type { UserSupabaseClient } from "../../supabase/user.js";
@@ -15,6 +16,7 @@ import type { UserSupabaseClient } from "../../supabase/user.js";
 export async function runDueCommissions(
   getAdminClient: () => unknown,
   log: (message: string) => void,
+  credits?: CommissionCredits,
 ): Promise<number> {
   // The admin client satisfies the same surface the service uses (from/storage);
   // background work has no user token to borrow.
@@ -54,7 +56,9 @@ export async function runDueCommissions(
     }
     claimedCount += 1;
     try {
-      const result = await executeCommission(client, commission);
+      const result = await executeCommission(client, commission, {
+        ...(credits ? { credits } : {}),
+      });
       log(`commission ${commission.name} → ${result.imageUrl.slice(0, 80)}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";

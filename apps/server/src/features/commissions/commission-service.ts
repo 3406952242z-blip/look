@@ -1,3 +1,4 @@
+import { getImageCreditCost } from "@loomic/shared";
 import { randomUUID } from "node:crypto";
 
 import { insertImageElement } from "../canvas/canvas-element-writer.js";
@@ -213,6 +214,8 @@ async function recordRun(
     elementId?: string;
     error?: string;
     durationMs: number;
+    creditsSpent?: number;
+    model?: string;
   },
 ): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -226,6 +229,8 @@ async function recordRun(
       element_id: run.elementId ?? null,
       error: run.error ?? null,
       duration_ms: Math.round(run.durationMs),
+      credits_spent: run.creditsSpent ?? 0,
+      model: run.model ?? null,
     });
 }
 
@@ -239,7 +244,7 @@ async function recordRun(
 export async function executeCommission(
   client: UserSupabaseClient,
   commission: Commission,
-  options: { dryRun?: boolean } = {},
+  options: { dryRun?: boolean; credits?: CommissionCredits } = {},
 ): Promise<RunResult> {
   const dryRun = options.dryRun === true;
   const startedAt = Date.now();
@@ -248,6 +253,27 @@ export async function executeCommission(
 
   const palette = await brandKitPalette(client, commission.brandKitId);
   const prompt = `${commission.prompt}${palette}`;
+
+  // 先算钱、再看余额：余额不够就不打 provider —— 否则上游已经花了钱，
+  // 我们这边却扣不出来，等于自己垫款。
+  const creditCost = getImageCreditCost(modelId, "hd");
+  if (!dryRun && options.credits && creditCost > 0) {
+    const balance = await options.credits.getBalance(commission.workspaceId).catch(() => null);
+    if (balance && balance.balance < creditCost) {
+      const message = `积分不足：这次需要 ${creditCost}，当前 ${balance.balance}。已跳过本次运行。`;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (client as any)
+        .from("design_commissions")
+        .update({ last_error: message.slice(0, 500), last_run_at: new Date().toISOString() })
+        .eq("id", commission.id);
+      await recordRun(client, commission.id, {
+        status: "failed",
+        error: message,
+        durationMs: Date.now() - startedAt,
+      });
+      throw new CommissionError("insufficient_credits", message, 402);
+    }
+  }
 
   let imageUrl: string;
   try {
@@ -306,11 +332,31 @@ export async function executeCommission(
   const storedUrl = client.storage.from(BUCKET).getPublicUrl(objectPath).data.publicUrl;
 
   const filed = await fileIntoProject(client, commission, buffer);
+
+  // 出图成功才扣。失败路径在前面已经抛错，不会走到这里，所以不需要补偿退款。
+  let creditsSpent = 0;
+  if (options.credits && creditCost > 0) {
+    try {
+      await options.credits.deductCredits(
+        commission.workspaceId,
+        commission.createdBy,
+        creditCost,
+        commission.id,
+        `委托运行：${commission.name}`,
+      );
+      creditsSpent = creditCost;
+    } catch (err) {
+      // 扣费失败不影响已产出的图，但必须留痕：这是账目缺口，不是用户问题
+      console.warn(`[commissions] 扣费失败 commission=${commission.id}:`, err);
+    }
+  }
   const durationMs = Date.now() - startedAt;
 
   if (dryRun) {
     await recordRun(client, commission.id, {
       status: "test",
+      creditsSpent,
+      model: modelId,
       imageUrl: storedUrl,
       ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
       ...(filed.elementId ? { elementId: filed.elementId } : {}),
@@ -351,6 +397,8 @@ export async function executeCommission(
 
   await recordRun(client, commission.id, {
     status: "ok",
+    creditsSpent,
+    model: modelId,
     imageUrl: storedUrl,
     ...(filed.canvasId ? { canvasId: filed.canvasId } : {}),
     ...(filed.elementId ? { elementId: filed.elementId } : {}),
@@ -367,8 +415,25 @@ export async function executeCommission(
   };
 }
 
+export type CommissionCredits = {
+  getBalance(workspaceId: string): Promise<{ balance: number }>;
+  deductCredits(
+    workspaceId: string,
+    userId: string,
+    amount: number,
+    jobId?: string,
+    description?: string,
+  ): Promise<string>;
+};
+
 export function createCommissionService(options: {
   createUserClient: (accessToken: string) => UserSupabaseClient;
+  /**
+   * 积分服务。委托以前直接打 provider、不记账 —— 工作区的额度悄悄流失，
+   * 而且"这个委托一个月花了多少"没有答案。现在每次出图都走同一个扣费入口。
+   * 不给这个依赖（单测、dryRun）时就不扣，行为可预期。
+   */
+  credits?: CommissionCredits;
 }) {
   return {
     async list(user: AuthenticatedUser): Promise<Commission[]> {
@@ -468,7 +533,10 @@ export function createCommissionService(options: {
         .eq("id", id)
         .maybeSingle();
       if (error || !data) throw new CommissionError("commission_not_found", "委托不存在。", 404);
-      return executeCommission(client, mapRow(data as CommissionRow), { dryRun: true });
+      return executeCommission(client, mapRow(data as CommissionRow), {
+        dryRun: true,
+        ...(options.credits ? { credits: options.credits } : {}),
+      });
     },
 
     async runs(user: AuthenticatedUser, id: string): Promise<
@@ -519,7 +587,9 @@ export function createCommissionService(options: {
         .eq("id", id)
         .maybeSingle();
       if (error || !data) throw new CommissionError("commission_not_found", "委托不存在。", 404);
-      return executeCommission(client, mapRow(data as CommissionRow));
+      return executeCommission(client, mapRow(data as CommissionRow), {
+        ...(options.credits ? { credits: options.credits } : {}),
+      });
     },
   };
 }

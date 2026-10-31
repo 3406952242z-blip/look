@@ -411,7 +411,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
   void registerCommissionRoutes(app, {
     auth,
-    commissions: createCommissionService({ createUserClient }),
+    commissions: createCommissionService({ createUserClient, credits: creditService }),
     viewerService,
   });
   void registerMarketplaceRoutes(app, {

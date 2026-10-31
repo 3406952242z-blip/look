@@ -71,6 +71,7 @@ import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
 import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../../lib/derive-sizes";
 import { randomId } from "../../lib/random-id";
 import { exportCanvasImagesAsZip } from "../../lib/batch-export";
+import { exportCanvasAsSvg } from "../../lib/svg-export";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -485,6 +486,31 @@ function CanvasPageContent() {
     api.updateScene({ elements: [...scene, ...created] as never, captureUpdate: "IMMEDIATELY" });
     showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
   }, [showDeriveHint]);
+  /**
+   * 导出 SVG。矢量元素是真矢量，图片以 base64 内嵌（Excalidraw 的导出语义）。
+   * 会明确告诉用户这图里有几张位图 —— 否则他以为整张都能无损放大。
+   */
+  const handleSvgExport = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    try {
+      const result = await exportCanvasAsSvg(api, { fileNamePrefix: projectName || "look-canvas" });
+      if (result.bytes === 0) {
+        showDeriveHint("画布是空的，没有可导出的内容");
+        return;
+      }
+      showDeriveHint(
+        result.imageCount > 0
+          ? `已导出 SVG：${result.vectorCount} 个矢量 + ${result.imageCount} 张位图（位图内嵌，不会变矢量）`
+          : `已导出 SVG：${result.vectorCount} 个矢量元素`,
+      );
+    } catch (err) {
+      console.warn("[canvas] svg export failed:", err);
+      showDeriveHint("SVG 导出失败，请重试");
+    }
+  }, [projectName, showDeriveHint]);
+
+
   /**
    * 批量导出：选中的图打包成 zip；没有选中就导出画布上全部图片。
    * 跳过空占位/生成中/已删除，同一文件只打一次 —— 客户要的是「把这批图发我」。
@@ -1276,6 +1302,14 @@ function CanvasPageContent() {
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
           >
             {exporting ? t("打包中…") : t("批量导出")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSvgExport()}
+            title={t("导出 SVG：矢量元素无损，图片以 base64 内嵌")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+          >
+            {t("导出 SVG")}
           </button>
           {deriveHint && (
             <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>
