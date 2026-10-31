@@ -108,6 +108,15 @@ export class OpenAIImageProvider implements ImageProvider {
    * gemini-3.1-flash-image ships with its OWN relay key (single-model grant,
    * GEMINI_IMAGE_API_KEY). Fall back to the primary key when unset.
    */
+  private warned = new Set<string>();
+
+  /** 同一条降级提示只打一次，别把日志刷成噪音。 */
+  private warnOnce(message: string): void {
+    if (this.warned.has(message)) return;
+    this.warned.add(message);
+    console.warn(message);
+  }
+
   private clientFor(model: string): OpenAI {
     if (model !== "gemini-3.1-flash-image") return this.client;
     const geminiKey = process.env.GEMINI_IMAGE_API_KEY?.trim();
@@ -188,7 +197,25 @@ export class OpenAIImageProvider implements ImageProvider {
     // ("Images API is not supported for this platform") — it generates via
     // chat completions and returns the picture as a markdown data-URL.
     if (model === "gemini-3.1-flash-image") {
-      return await this.generateViaChat(clientForModel, params, model);
+      try {
+        return await this.generateViaChat(clientForModel, params, model);
+      } catch (err) {
+        // 中转站的 gemini 账号池会整池打空（403 All available accounts exhausted）。
+        // 这不是我们 key 的问题，但对用户来说就是"生不出图"。降级到同阵营的
+        // gpt-image-2.5-flare 出一张，比直接抛错好；只在池子类错误上降级，
+        // 参数错误（model_not_found 等）照旧原样抛出，别把配置问题藏起来。
+        const message = String((err as Error)?.message ?? err);
+        const poolExhausted =
+          /accounts exhausted|quota|rate limit|403|429/i.test(message);
+        if (!poolExhausted) throw err;
+        this.warnOnce(
+          `[openai-image] gemini-3.1-flash-image 池子不可用（${message.slice(0, 80)}），降级到 gpt-image-2.5-flare`,
+        );
+        return await this.generate({
+          ...params,
+          model: "openai-official/gpt-image-2.5-flare",
+        });
+      }
     }
 
     const size = imageSize(params);
