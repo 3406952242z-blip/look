@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countByKind, pickSvgElements } from "./svg-export";
+import { countByKind, countTextElements, pickSvgElements } from "./svg-export";
 
 describe("countByKind", () => {
   it("区分矢量与位图，跳过已删除", () => {
@@ -32,5 +32,18 @@ describe("pickSvgElements", () => {
 
   it("选中项全是已删除时退回全部（避免点了没反应）", () => {
     expect(pickSvgElements(scene, ["c"]).map((e) => e.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("countTextElements", () => {
+  it("只数有内容的文字元素，跳过已删除与空白", () => {
+    expect(
+      countTextElements([
+        { type: "text", text: "标题" },
+        { type: "text", text: "   " },
+        { type: "text", text: "删了", isDeleted: true },
+        { type: "rectangle" },
+      ]),
+    ).toBe(1);
   });
 });

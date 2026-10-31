@@ -10,7 +10,21 @@ import { readSelectedIds } from "./excalidraw-selection";
  * （vtracer 那类），字和细线会变形，属于另一条产品路线，不在这一版里假装能做。
  */
 
-export type SvgExportResult = { bytes: number; fileName: string; vectorCount: number; imageCount: number };
+export type SvgExportResult = {
+  bytes: number;
+  fileName: string;
+  vectorCount: number;
+  imageCount: number;
+  /**
+   * 文字元素的数量。
+   *
+   * SVG 里的 <text> 只存字符 + 字体名，字体本身在打开的人机器上解析。
+   * Figma 导出 SVG 默认把文字转曲（svgOutlineText = true）、Illustrator 至少给选项，
+   * 我们这里没有转曲能力，所以必须把这件事说出来 —— 客户拿去做印刷/刀模时字会掉，
+   * 而"字掉了"这种事故是交付方背锅，不是软件背锅。
+   */
+  textCount: number;
+};
 
 const VECTOR_TYPES = new Set(["rectangle", "ellipse", "diamond", "line", "arrow", "text", "freedraw"]);
 
@@ -25,6 +39,12 @@ export function countByKind(
     else if (VECTOR_TYPES.has(element.type ?? "")) vectorCount += 1;
   }
   return { vectorCount, imageCount };
+}
+
+export function countTextElements(elements: { type?: string; isDeleted?: boolean; text?: string }[]): number {
+  return elements.filter(
+    (element) => !element.isDeleted && element.type === "text" && (element.text ?? "").trim().length > 0,
+  ).length;
 }
 
 /** 选出要导出的元素：有选中用选中，否则整张画布（与批量导出 zip 保持同一套直觉） */
@@ -59,7 +79,9 @@ export async function exportCanvasAsSvg(
     .map((el) => el.id)
     .filter((id): id is string => typeof id === "string");
   const chosen = pickSvgElements(scene, selectionIds);
-  if (chosen.length === 0) return { bytes: 0, fileName: "", vectorCount: 0, imageCount: 0 };
+  if (chosen.length === 0) {
+    return { bytes: 0, fileName: "", vectorCount: 0, imageCount: 0, textCount: 0 };
+  }
 
   const { exportToSvg } = await import("@excalidraw/excalidraw");
   const svg = await exportToSvg({
@@ -85,5 +107,6 @@ export async function exportCanvasAsSvg(
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
   const { vectorCount, imageCount } = countByKind(chosen);
-  return { bytes: blob.size, fileName, vectorCount, imageCount };
+  const textCount = countTextElements(chosen);
+  return { bytes: blob.size, fileName, vectorCount, imageCount, textCount };
 }

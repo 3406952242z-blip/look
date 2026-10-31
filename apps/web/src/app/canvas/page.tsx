@@ -504,11 +504,13 @@ function CanvasPageContent() {
         showDeriveHint("画布是空的，没有可导出的内容");
         return;
       }
-      showDeriveHint(
-        result.imageCount > 0
-          ? `已导出 SVG：${result.vectorCount} 个矢量 + ${result.imageCount} 张位图（位图内嵌，不会变矢量）`
-          : `已导出 SVG：${result.vectorCount} 个矢量元素`,
-      );
+      const parts = [`${result.vectorCount} 个矢量`];
+      if (result.imageCount > 0) parts.push(`${result.imageCount} 张位图（内嵌，不会变矢量）`);
+      if (result.textCount > 0) {
+        // 这条必须说：SVG 的 <text> 不嵌字体，客户机器上没这字体就会掉字/换字
+        parts.push(`⚠ ${result.textCount} 段文字仍是文字（依赖对方装同名字体；印刷/刀模交付请用 PSD）`);
+      }
+      showDeriveHint(`已导出 SVG：${parts.join(" · ")}`);
     } catch (err) {
       console.warn("[canvas] svg export failed:", err);
       showDeriveHint("SVG 导出失败，请重试");
