@@ -1041,8 +1041,17 @@ export async function saveUserApiConfig(
 export async function exportCanvasPsd(
   accessToken: string,
   canvasId: string,
-): Promise<{ blob: Blob; textLayers: number; imageLayers: number; skipped: number; missingImages: number }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd`, {
+  options: { compress?: boolean } = {},
+): Promise<{
+  blob: Blob;
+  textLayers: number;
+  imageLayers: number;
+  shapeLayers: number;
+  skipped: number;
+  missingImages: number;
+}> {
+  const query = options.compress ? "?compress=1" : "";
+  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd${query}`, {
     method: "POST",
     headers: { authorization: `Bearer ${accessToken}` },
   });
@@ -1052,7 +1061,27 @@ export async function exportCanvasPsd(
     blob: await response.blob(),
     textLayers: numberHeader("x-text-layers"),
     imageLayers: numberHeader("x-image-layers"),
+    shapeLayers: numberHeader("x-shape-layers"),
     skipped: numberHeader("x-skipped-elements"),
     missingImages: numberHeader("x-missing-images"),
+  };
+}
+
+/** 整套 PSD：每张图一个独立 PSD，打包成 zip */
+export async function exportCanvasPsdBatch(
+  accessToken: string,
+  canvasId: string,
+  options: { compress?: boolean } = {},
+): Promise<{ blob: Blob; fileCount: number; skipped: number }> {
+  const query = options.compress ? "?compress=1" : "";
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd-batch${query}`,
+    { method: "POST", headers: { authorization: `Bearer ${accessToken}` } },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return {
+    blob: await response.blob(),
+    fileCount: Number(response.headers.get("x-file-count") ?? 0) || 0,
+    skipped: Number(response.headers.get("x-skipped-elements") ?? 0) || 0,
   };
 }

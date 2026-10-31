@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { buildPsd, type CanvasFileRecord, type PsdElement } from "../features/export/psd-export.js";
+import { createZip } from "../features/export/zip.js";
 
 import {
   applicationErrorResponseSchema,
@@ -42,6 +43,70 @@ export async function registerCanvasRoutes(
   );
 
   /**
+   * 整套 PSD：画布上每个图片元素导成一个独立 PSD（尺寸等于该图本身），打包 zip。
+   *
+   * 为什么按元素拆而不是一个大 PSD：交付场景里客户要的是"这套里第三张"，不是"一张 40000px 宽、
+   * 里面躺着十二个图层的巨图"。单张失败跳过，不拖垮整包。
+   */
+  app.post<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/export/psd-batch",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthorized(reply);
+        const canvas = await options.canvasService.getCanvas(user, request.params.canvasId);
+        const content = (canvas?.content ?? {}) as {
+          elements?: PsdElement[];
+          files?: CanvasFileRecord;
+          appState?: { viewBackgroundColor?: string };
+        };
+        const query = request.query as { compress?: string };
+        const compress = query.compress === "1" || query.compress === "true";
+
+        const images = (content.elements ?? []).filter(
+          (element) => !element.isDeleted && element.type === "image" && element.fileId,
+        );
+        const entries: { name: string; data: Buffer }[] = [];
+        let skipped = 0;
+
+        images.forEach((element, index) => {
+          const single = buildPsd({
+            elements: [{ ...element, x: 0, y: 0 }],
+            files: content.files ?? {},
+            compress,
+            ...(content.appState?.viewBackgroundColor
+              ? { background: content.appState.viewBackgroundColor }
+              : {}),
+          });
+          if (single.buffer.length === 0 || single.imageLayers === 0) {
+            skipped += 1;
+            return;
+          }
+          const seq = String(index + 1).padStart(2, "0");
+          entries.push({ name: `${seq}-image.psd`, data: single.buffer });
+        });
+
+        if (entries.length === 0) {
+          return reply.code(422).send({
+            error: "nothing_to_export",
+            message: "画布上没有可导出的图片（生成中的占位图会被跳过）。",
+          });
+        }
+
+        const zip = createZip(entries);
+        reply
+          .header("content-type", "application/zip")
+          .header("content-disposition", `attachment; filename="look-psd-${request.params.canvasId.slice(0, 8)}.zip"`)
+          .header("x-file-count", String(entries.length))
+          .header("x-skipped-elements", String(skipped));
+        return reply.send(zip);
+      } catch (error) {
+        return sendCanvasError(error, reply);
+      }
+    },
+  );
+
+  /**
    * 分层 PSD 导出。
    *
    * 为什么在服务端做：图层信息（哪些是文字、哪些同属一次生成）只有画布数据结构知道，
@@ -62,9 +127,21 @@ export async function registerCanvasRoutes(
           files?: CanvasFileRecord;
           appState?: { viewBackgroundColor?: string };
         };
+        const query = request.query as { compress?: string; element?: string };
+        const compress = query.compress === "1" || query.compress === "true";
+        const onlyElement = typeof query.element === "string" ? query.element : undefined;
+
+        // 单张导出：把该元素移到原点，PSD 尺寸就等于这张图本身 —— 交付时不必再裁切
+        const elements = onlyElement
+          ? (content.elements ?? [])
+              .filter((element) => element.id === onlyElement)
+              .map((element) => ({ ...element, x: 0, y: 0 }))
+          : (content.elements ?? []);
+
         const result = buildPsd({
-          elements: content.elements ?? [],
+          elements,
           files: content.files ?? {},
+          compress,
           ...(content.appState?.viewBackgroundColor
             ? { background: content.appState.viewBackgroundColor }
             : {}),
@@ -79,7 +156,8 @@ export async function registerCanvasRoutes(
         reply
           .header("content-type", "image/vnd.adobe.photoshop")
           .header("content-disposition", `attachment; filename="look-${request.params.canvasId.slice(0, 8)}.psd"`)
-          .header("x-layer-count", String(result.textLayers + result.imageLayers))
+          .header("x-layer-count", String(result.textLayers + result.imageLayers + result.shapeLayers))
+          .header("x-shape-layers", String(result.shapeLayers))
           .header("x-text-layers", String(result.textLayers))
           .header("x-image-layers", String(result.imageLayers))
           .header("x-skipped-elements", String(skippedTotal))

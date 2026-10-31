@@ -47,7 +47,10 @@ export type CanvasFileRecord = Record<
   { dataURL?: string; storageUrl?: string; mimeType?: string; created?: number }
 >;
 
+export type ShapeKind = "rectangle" | "ellipse" | "diamond";
+
 export type PlannedLayer =
+  | { kind: "shape"; id: string; name: string; shape: ShapeKind; color: string; left: number; top: number; right: number; bottom: number; width: number; height: number }
   | { kind: "text"; id: string; name: string; text: string; fontSize: number; color: string; font: string; left: number; top: number; right: number; bottom: number }
   | { kind: "image"; id: string; name: string; fileId: string; left: number; top: number; right: number; bottom: number }
   | { kind: "group"; id: string; name: string; childIds: string[] };
@@ -107,7 +110,8 @@ export function planLayers(elements: PsdElement[]): PlanResult {
   const drawable = live.filter((el) => {
     const isText = el.type === "text" && typeof el.text === "string" && el.text.trim().length > 0;
     const isImage = el.type === "image" && typeof el.fileId === "string" && el.fileId.length > 0;
-    if (isText || isImage) return true;
+    const isShape = el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond";
+    if (isText || isImage || isShape) return true;
     const key = el.type ?? "unknown";
     skipped[key] = (skipped[key] ?? 0) + 1;
     return false;
@@ -151,7 +155,23 @@ export function planLayers(elements: PsdElement[]): PlanResult {
     };
     const name = labelFor(el, index);
     let layer: PlannedLayer;
-    if (el.type === "text") {
+    if (el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond") {
+      // 形状走矢量路径层：PS 里是可以用直接选择工具改节点的路径，不是烧好的像素。
+      // 填充色优先用元素的背景色（Excalidraw 里"有填充"就是这个），否则用描边色。
+      layer = {
+        kind: "shape",
+        id: el.id,
+        name,
+        shape: el.type,
+        color: el.backgroundColor && el.backgroundColor !== "transparent" ? el.backgroundColor : (el.strokeColor ?? "#333333"),
+        left: box.left,
+        top: box.top,
+        right: box.right,
+        bottom: box.bottom,
+        width: Math.max(1, Math.round(el.width ?? 1)),
+        height: Math.max(1, Math.round(el.height ?? 1)),
+      };
+    } else if (el.type === "text") {
       layer = {
         kind: "text",
         id: el.id,
@@ -223,12 +243,52 @@ export function decodeRaster(
   }
 }
 
+
+const KAPPA = 0.5522847498307936;
+
+/** 形状路径：坐标相对图层左上角，knots 每点 6 个数（入控制点、锚点、出控制点） */
+export function shapePath(shape: ShapeKind, width: number, height: number) {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  const knot = (x: number, y: number) => ({ linked: true, points: [x, y, x, y, x, y] });
+
+  if (shape === "ellipse") {
+    const kx = (w / 2) * KAPPA;
+    const ky = (h / 2) * KAPPA;
+    return {
+      open: false,
+      fillRule: "non-zero" as const,
+      knots: [
+        { linked: false, points: [w / 2 - kx, 0, w / 2, 0, w / 2 + kx, 0] },
+        { linked: false, points: [w, h / 2 - ky, w, h / 2, w, h / 2 + ky] },
+        { linked: false, points: [w / 2 + kx, h, w / 2, h, w / 2 - kx, h] },
+        { linked: false, points: [0, h / 2 + ky, 0, h / 2, 0, h / 2 - ky] },
+      ],
+    };
+  }
+
+  if (shape === "diamond") {
+    return {
+      open: false,
+      fillRule: "non-zero" as const,
+      knots: [knot(w / 2, 0), knot(w, h / 2), knot(w / 2, h), knot(0, h / 2)],
+    };
+  }
+
+  return {
+    open: false,
+    fillRule: "non-zero" as const,
+    knots: [knot(0, 0), knot(w, 0), knot(w, h), knot(0, h)],
+  };
+}
+
 export type PsdBuildResult = {
   buffer: Buffer;
   width: number;
   height: number;
   textLayers: number;
   imageLayers: number;
+  shapeLayers: number;
   groups: number;
   skipped: Record<string, number>;
   missingImages: number;
@@ -242,6 +302,11 @@ export function buildPsd(input: {
   elements: PsdElement[];
   files: CanvasFileRecord;
   background?: string;
+  /**
+   * ZIP 压缩。实测同内容能小一半，但 ag-psd 文档明说"部分软件可能读不了"，
+   * 所以不默认开 —— 交付文件打不开是致命的，体积小是次要的。
+   */
+  compress?: boolean;
 }): PsdBuildResult {
   const plan = planLayers(input.elements);
   if (plan.layers.length === 0) {
@@ -251,6 +316,7 @@ export function buildPsd(input: {
       height: 0,
       textLayers: 0,
       imageLayers: 0,
+      shapeLayers: 0,
       groups: 0,
       skipped: plan.skipped,
       missingImages: 0,
@@ -263,6 +329,7 @@ export function buildPsd(input: {
 
   let textLayers = 0;
   let imageLayers = 0;
+  let shapeLayers = 0;
   let groups = 0;
   let missingImages = 0;
 
@@ -285,6 +352,23 @@ export function buildPsd(input: {
         top: planned.top,
         right: Math.max(planned.left + 1, planned.right),
         bottom: Math.max(planned.top + 1, planned.bottom),
+      });
+      continue;
+    }
+    if (planned.kind === "shape") {
+      shapeLayers += 1;
+      const local = { left: planned.left, top: planned.top, right: planned.right, bottom: planned.bottom };
+      const width = Math.max(1, planned.right - planned.left);
+      const height = Math.max(1, planned.bottom - planned.top);
+      children.push({
+        name: planned.name,
+        imageData: solidFill(width, height, planned.color),
+        ...local,
+        // 整层都"在路径内"：视觉上就是一个实心形状，但它带着可编辑的矢量轮廓
+        vectorMask: {
+          paths: [shapePath(planned.shape, width, height)],
+          fillStartsWithAllPixels: false,
+        },
       });
       continue;
     }
@@ -365,10 +449,22 @@ export function buildPsd(input: {
           bottom: height,
         },
       ],
-    } as never),
+    } as never,
+      input.compress === true ? { compress: true } : {},
+    ),
   );
 
-  return { buffer, width, height, textLayers, imageLayers, groups, skipped: plan.skipped, missingImages };
+  return {
+    buffer,
+    width,
+    height,
+    textLayers,
+    imageLayers,
+    shapeLayers,
+    groups,
+    skipped: plan.skipped,
+    missingImages,
+  };
 }
 
 function solidFill(width: number, height: number, background: string | undefined) {

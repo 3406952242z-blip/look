@@ -471,6 +471,11 @@ export const EN_DICT: Record<string, string> = {
   "已加入你的技能列表": "Added to your skills",
   "安装失败": "Install failed",
   "操作失败": "That didn't work",
+  "整套 PSD": "PSD set (zip)",
+  "每张图导成一个独立 PSD，打包成 zip": "One PSD per image, packed into a zip",
+  "压缩": "Compress",
+  "压缩后体积约小一半，但部分旧软件可能打不开 PSD": "About half the size, but some older software may not open it",
+  "整套 PSD 导出失败，请重试": "PSD set export failed, please retry",
 };
 
 export const ZH_DICT: Record<string, string> = {

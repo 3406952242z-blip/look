@@ -72,7 +72,7 @@ import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../..
 import { randomId } from "../../lib/random-id";
 import { exportCanvasImagesAsZip } from "../../lib/batch-export";
 import { exportCanvasAsSvg } from "../../lib/svg-export";
-import { exportCanvasPsd } from "../../lib/server-api";
+import { exportCanvasPsd, exportCanvasPsdBatch } from "../../lib/server-api";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -487,33 +487,6 @@ function CanvasPageContent() {
     api.updateScene({ elements: [...scene, ...created] as never, captureUpdate: "IMMEDIATELY" });
     showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
   }, [showDeriveHint]);
-  /**
-   * 分层 PSD 导出。文字是真文字层，图片是独立图层，同一次生成的在同一个组里。
-   * 点了会明确报数：几个文字层、几个图片层、几个元素没进去（矢量形状在 PSD 里没有等价语义）。
-   */
-  const handlePsdExport = useCallback(async () => {
-    const token = accessTokenRef.current;
-    if (!token || !canvasId) return;
-    setPsdExporting(true);
-    try {
-      const result = await exportCanvasPsd(token, canvasId);
-      const url = URL.createObjectURL(result.blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `look-${new Date().toISOString().slice(0, 10)}.psd`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      const parts = [`${result.textLayers} 个文字层`, `${result.imageLayers} 个图片层`];
-      if (result.skipped > 0) parts.push(`${result.skipped} 个矢量元素未包含（PSD 无等价可编辑语义）`);
-      if (result.missingImages > 0) parts.push(`${result.missingImages} 张图取字节失败`);
-      showDeriveHint(`已导出 PSD：${parts.join(" · ")}`);
-    } catch (err) {
-      console.warn("[canvas] psd export failed:", err);
-      showDeriveHint("PSD 导出失败，请重试");
-    } finally {
-      setPsdExporting(false);
-    }
-  }, [canvasId, showDeriveHint]);
 
 
   /**
@@ -547,6 +520,66 @@ function CanvasPageContent() {
    */
   const [exporting, setExporting] = useState(false);
   const [psdExporting, setPsdExporting] = useState(false);
+  const [psdBatchExporting, setPsdBatchExporting] = useState(false);
+  // 体积 vs 兼容：ZIP 压缩能小一半，但 ag-psd 文档说部分软件读不了 —— 让用户自己选
+  const [psdCompress, setPsdCompress] = useState(false);
+
+  /**
+   * 分层 PSD 导出。文字是真文字层，图片是独立图层，同一次生成的在同一个组里。
+   * 点了会明确报数：几个文字层、几个图片层、几个元素没进去（矢量形状在 PSD 里没有等价语义）。
+   */
+
+
+  const handlePsdExport = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    setPsdExporting(true);
+    try {
+      const result = await exportCanvasPsd(token, canvasId, { compress: psdCompress });
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `look-${new Date().toISOString().slice(0, 10)}.psd`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const parts = [`${result.textLayers} 个文字层`, `${result.imageLayers} 个图片层`];
+      if (result.shapeLayers > 0) parts.push(`${result.shapeLayers} 个形状层（矢量路径，可改节点）`);
+      if (result.skipped > 0) parts.push(`${result.skipped} 个矢量元素未包含（PSD 无等价可编辑语义）`);
+      if (result.missingImages > 0) parts.push(`${result.missingImages} 张图取字节失败`);
+      showDeriveHint(`已导出 PSD：${parts.join(" · ")}`);
+    } catch (err) {
+      console.warn("[canvas] psd export failed:", err);
+      showDeriveHint("PSD 导出失败，请重试");
+    } finally {
+      setPsdExporting(false);
+    }
+  }, [canvasId, psdCompress, showDeriveHint]);
+
+  /** 整套 PSD：每张图一个独立 PSD（尺寸等于该图本身），打包 zip 下载 */
+  const handlePsdBatch = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    setPsdBatchExporting(true);
+    try {
+      const result = await exportCanvasPsdBatch(token, canvasId, { compress: psdCompress });
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `look-psd-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      showDeriveHint(
+        result.skipped > 0
+          ? `已打包 ${result.fileCount} 个 PSD（${result.skipped} 张跳过：生成中或取字节失败）`
+          : `已打包 ${result.fileCount} 个 PSD`,
+      );
+    } catch (err) {
+      console.warn("[canvas] psd batch export failed:", err);
+      showDeriveHint("整套 PSD 导出失败，请重试");
+    } finally {
+      setPsdBatchExporting(false);
+    }
+  }, [canvasId, psdCompress, showDeriveHint]);
   const handleBatchExport = useCallback(async () => {
     const api = excalidrawApiRef.current;
     if (!api || exporting) return;
@@ -1350,6 +1383,27 @@ function CanvasPageContent() {
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
           >
             {psdExporting ? t("导出中…") : t("导出 PSD")}
+          </button>
+          <label
+            className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+            title={t("压缩后体积约小一半，但部分旧软件可能打不开 PSD")}
+          >
+            <input
+              type="checkbox"
+              checked={psdCompress}
+              onChange={(event) => setPsdCompress(event.target.checked)}
+              className="h-3 w-3"
+            />
+            {t("压缩")}
+          </label>
+          <button
+            type="button"
+            onClick={() => void handlePsdBatch()}
+            disabled={psdBatchExporting}
+            title={t("每张图导成一个独立 PSD，打包成 zip")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
           </button>
           {deriveHint && (
             <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>
