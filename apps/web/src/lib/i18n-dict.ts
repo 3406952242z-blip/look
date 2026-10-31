@@ -446,6 +446,9 @@ export const EN_DICT: Record<string, string> = {
   "把画布上的图片打包成 zip 下载（跳过空白与生成中）": "Zip every image on the canvas (skips empty and in-progress)",
   "画布上还没有可导出的图片": "No image on the canvas to export yet",
   "导出失败，请重试": "Export failed, please retry",
+  "转成改稿": "Turn into revision",
+  "把这条评论变成改稿要求，交给 agent 出方案": "Turn this comment into a revision request for the agent",
+  "回复生成中，稍后再点一次": "A reply is streaming; try again in a moment",
 };
 
 export const ZH_DICT: Record<string, string> = {

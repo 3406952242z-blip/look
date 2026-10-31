@@ -160,6 +160,23 @@ export function CanvasSharePanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brief, canvasId, accessToken]);
+  /**
+   * 把一条甲方评论转成改稿要求，交给对话里的 agent 处理。
+   *
+   * 为什么落到对话而不是自己改：改稿要经过「方案确认 → 才动图」这条闸门，
+   * 而闸门在 agent 那边（propose_plan）。这里只负责把评论翻译成一句人话，
+   * 剩下的走已有的确认流程，不新造一套审批状态机。
+   *
+   * 跨面板通信用自定义事件：分享面板与 ChatSidebar 是同级的两个动态组件，
+   * 没有共同的父级可以传回调（ChatSidebar 还是 no-ssr 动态加载的），
+   * 为了一个按钮去改两边的构造代价更大。
+   */
+  const requestRevision = (comment: { id: string; body: string; elementId?: string | null }) => {
+    const target = comment.elementId ? `[元素 ${comment.elementId}] ` : "";
+    const text = `按甲方评论改稿：\n- ${target}${comment.body}\n\n先给改稿方案，我确认后再动图。`;
+    window.dispatchEvent(new CustomEvent("look:send-message", { detail: { text } }));
+  };
+
 
   const openCount = comments.filter((c) => !c.resolved).length;
 
@@ -247,13 +264,23 @@ export function CanvasSharePanel({
                   </span>
                   {comment.elementId && <span className="rounded bg-muted px-1">{t("元素")}</span>}
                   {!comment.resolved && (
-                    <button
-                      type="button"
-                      onClick={() => void resolve(comment.id)}
-                      className="ml-auto rounded px-1 hover:text-foreground"
-                    >
-                      {t("已处理")}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => requestRevision(comment)}
+                        title={t("把这条评论变成改稿要求，交给 agent 出方案")}
+                        className="ml-auto rounded px-1 hover:text-foreground"
+                      >
+                        {t("转成改稿")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void resolve(comment.id)}
+                        className="rounded px-1 hover:text-foreground"
+                      >
+                        {t("已处理")}
+                      </button>
+                    </>
                   )}
                 </div>
                 <p className="mt-0.5 text-[12px] leading-snug text-foreground">{comment.body}</p>

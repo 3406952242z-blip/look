@@ -121,6 +121,15 @@ export function ChatSidebar({
     onSessionChange,
   });
 
+  // 给跨面板监听器用的"当前是否在流式"快照：监听器只在挂载时绑一次，
+  // 直接读 state 会永远是初始值。
+  const streamingRef = useRef(streaming);
+  // handleSend 在下面才声明，监听器又必须在挂载时绑一次 —— 用 ref 打通，避免 TDZ
+  const handleSendRef = useRef<((text: string) => void) | null>(null);
+  useEffect(() => {
+    streamingRef.current = streaming;
+  }, [streaming]);
+
   // ── Stream event handler (extracted hook, shared between send & reconnect) ──
   const { applyStreamEvent } = useChatStream(updateSessionMessages);
 
@@ -378,6 +387,27 @@ export function ChatSidebar({
   }, [currentBrandKitId, accessTokenRef]);
 
   // ── Send message ──
+  /**
+   * 接收其它面板发来的"替我问一句"请求（目前是分享面板的「转成改稿」）。
+   *
+   * 流式生成中不接：一轮回答还没完，再叠一条只会让两轮互相打断 ——
+   * 宁可明确告诉用户稍后点，也不要静默丢消息。
+   */
+  useEffect(() => {
+    const onSendRequest = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string }>).detail;
+      const text = detail?.text?.trim();
+      if (!text) return;
+      if (streamingRef.current) {
+        showToast("回复生成中，稍后再点一次", "error");
+        return;
+      }
+      handleSendRef.current?.(text);
+    };
+    window.addEventListener("look:send-message", onSendRequest);
+    return () => window.removeEventListener("look:send-message", onSendRequest);
+  }, [showToast]);
+
   const handleSend = useCallback(
     async (
       text: string,
@@ -771,6 +801,7 @@ export function ChatSidebar({
       activeSessionIdRef,
     ],
   );
+  handleSendRef.current = (text: string) => void handleSend(text);
 
   // ── Mention picker ──
   const mentionPickerItems: MessageMentionPickerItem[] = [

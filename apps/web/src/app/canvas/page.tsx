@@ -28,7 +28,7 @@ import type { CanvasImageItem } from "../../components/canvas-image-picker";
 
 
 
-import type { ReviewFix } from "../../lib/canvas-review";
+import { reviewCanvas, type ReviewFix } from "../../lib/canvas-review";
 
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 
@@ -563,6 +563,39 @@ function CanvasPageContent() {
     });
 
   }, []);
+  /**
+   * 静默巡检：后台按固定节奏跑一次确定性检查，只在有问题时把数量挂到「巡检」按钮上。
+   *
+   * 对标 Lovart 的「后台静默、只给建议、确认才改」：不弹窗、不打断、不改任何东西。
+   * 规则本身是纯函数（字号/对比度/出血/遮挡），不花模型钱，所以可以放心定时跑。
+   * 正在编辑（5 秒内有过本地改动）就跳过这一轮 —— 用户拖东西的时候报"元素被遮挡"没有意义。
+   */
+  const [reviewIssueCount, setReviewIssueCount] = useState(0);
+  const briefRef = useRef(brief);
+  briefRef.current = brief;
+
+  useEffect(() => {
+    if (!excalidrawApi) return;
+    const runReview = () => {
+      if (reviewOpen) return; // 面板开着时它自己在扫，不要抢
+      if (Date.now() - lastLocalEditAt.current < 5000) return;
+      try {
+        const elements = (excalidrawApi.getSceneElements?.() ?? []) as never[];
+        const background = excalidrawApi.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
+        const issues = reviewCanvas(elements, background, briefRef.current as never);
+        setReviewIssueCount(issues.length);
+      } catch {
+        // 巡检失败绝不影响画布：它只是个提示
+      }
+    };
+    const timer = setInterval(runReview, 20_000);
+    const firstRun = setTimeout(runReview, 6_000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(firstRun);
+    };
+  }, [excalidrawApi, reviewOpen]);
+
 
 
 
@@ -1172,6 +1205,7 @@ function CanvasPageContent() {
           >
 
             {t("巡检")}
+            {reviewIssueCount > 0 ? ` ${reviewIssueCount}` : ""}
 
           </button>
 
