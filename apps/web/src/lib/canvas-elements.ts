@@ -135,8 +135,12 @@ export function createExcalidrawImageElement(opts: {
         ...(opts.prompt ? { prompt: opts.prompt } : {}),
         ...(opts.runId ? { runId: opts.runId } : {}),
         ...(opts.sessionId ? { sessionId: opts.sessionId } : {}),
-        ...(opts.parentElementIds?.length ? { parentElementIds: opts.parentElementIds } : {}),
-        ...(opts.createdAt ? { createdAt: opts.createdAt } : { createdAt: new Date().toISOString() }),
+        ...(opts.parentElementIds?.length
+          ? { parentElementIds: opts.parentElementIds }
+          : {}),
+        ...(opts.createdAt
+          ? { createdAt: opts.createdAt }
+          : { createdAt: new Date().toISOString() }),
       },
     };
   }
@@ -251,9 +255,7 @@ export async function insertImageOnCanvas(
     height = Math.round(trueHeight * k);
     const GAP = 48;
     x = (lineageSource.x ?? 0) + (lineageSource.width ?? 0) + GAP;
-    y =
-      (lineageSource.y ?? 0) +
-      ((lineageSource.height ?? 0) - height) / 2;
+    y = (lineageSource.y ?? 0) + ((lineageSource.height ?? 0) - height) / 2;
   } else if (artifact.placement) {
     // Agent-controlled placement — fit inside the box, keep the true ratio
     const p = artifact.placement;
@@ -313,7 +315,14 @@ export async function insertImageOnCanvas(
     ...(artifact.runId ? { runId: artifact.runId } : {}),
     ...(artifact.sessionId ? { sessionId: artifact.sessionId } : {}),
     ...(artifact.parentElementIds?.length || sourceElementIds?.length
-      ? { parentElementIds: [...new Set([...(artifact.parentElementIds ?? []), ...(sourceElementIds ?? [])])] }
+      ? {
+          parentElementIds: [
+            ...new Set([
+              ...(artifact.parentElementIds ?? []),
+              ...(sourceElementIds ?? []),
+            ]),
+          ],
+        }
       : {}),
     source: "generated",
     storageUrl: artifact.url,
@@ -342,7 +351,9 @@ export async function insertVideoOnCanvas(
   artifact: VideoArtifact,
 ): Promise<void> {
   // Dynamic import — excalidraw is client-only and cannot be imported at module level
-  const { convertToExcalidrawElements } = await import("@excalidraw/excalidraw");
+  const { convertToExcalidrawElements } = await import(
+    "@excalidraw/excalidraw"
+  );
 
   let x: number;
   let y: number;
@@ -411,7 +422,6 @@ export async function insertVideoOnCanvas(
 
 function generateId(): string {
   return (
-    Math.random().toString(36).slice(2) +
-    Math.random().toString(36).slice(2)
+    Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
   ).slice(0, 20);
 }

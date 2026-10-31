@@ -26,7 +26,10 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
     const app = api.getAppState();
     const zoom = app?.zoom?.value ?? 1;
     const elements = (api.getSceneElements() as any[]) ?? [];
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
     for (const el of elements) {
       if (el?.isDeleted) continue;
       minX = Math.min(minX, el.x);
@@ -35,7 +38,10 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
       maxY = Math.max(maxY, el.y + (el.height ?? 0));
     }
     if (!Number.isFinite(minX)) {
-      minX = -800; minY = -600; maxX = 800; maxY = 600;
+      minX = -800;
+      minY = -600;
+      maxX = 800;
+      maxY = 600;
     }
     // Include the current viewport in the bounds so the frame is always visible
     const vp = {
@@ -44,15 +50,24 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
       w: (app?.width ?? 800) / zoom,
       h: (app?.height ?? 600) / zoom,
     };
-    minX = Math.min(minX, vp.x); minY = Math.min(minY, vp.y);
-    maxX = Math.max(maxX, vp.x + vp.w); maxY = Math.max(maxY, vp.y + vp.h);
+    minX = Math.min(minX, vp.x);
+    minY = Math.min(minY, vp.y);
+    maxX = Math.max(maxX, vp.x + vp.w);
+    maxY = Math.max(maxY, vp.y + vp.h);
     const bw = maxX - minX || 1;
     const bh = maxY - minY || 1;
     const scale = Math.min((MAP_W - PAD * 2) / bw, (MAP_H - PAD * 2) / bh);
-    const offX = PAD + ((MAP_W - PAD * 2) - bw * scale) / 2;
-    const offY = PAD + ((MAP_H - PAD * 2) - bh * scale) / 2;
+    const offX = PAD + (MAP_W - PAD * 2 - bw * scale) / 2;
+    const offY = PAD + (MAP_H - PAD * 2 - bh * scale) / 2;
     return {
-      elements, zoom, vp, scale, offX, offY, minX, minY,
+      elements,
+      zoom,
+      vp,
+      scale,
+      offX,
+      offY,
+      minX,
+      minY,
       toMap: (sx: number, sy: number) => ({
         x: offX + (sx - minX) * scale,
         y: offY + (sy - minY) * scale,
@@ -82,7 +97,12 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
     const vpTopLeft = t.toMap(t.vp.x, t.vp.y);
     ctx.strokeStyle = vpStroke;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(vpTopLeft.x, vpTopLeft.y, t.vp.w * t.scale, t.vp.h * t.scale);
+    ctx.strokeRect(
+      vpTopLeft.x,
+      vpTopLeft.y,
+      t.vp.w * t.scale,
+      t.vp.h * t.scale,
+    );
   }, [api, version, getTransform]);
 
   const flyTo = useCallback(
@@ -102,7 +122,9 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
       const newScrollX = sceneX - (app?.width ?? 800) / zoom / 2;
       const newScrollY = sceneY - (app?.height ?? 600) / zoom / 2;
       try {
-        api.updateScene({ appState: { scrollX: newScrollX, scrollY: newScrollY } });
+        api.updateScene({
+          appState: { scrollX: newScrollX, scrollY: newScrollY },
+        });
       } catch (err) {
         console.warn("[minimap] flyTo failed:", err);
       }
@@ -135,7 +157,12 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
         ref={canvasRef}
         width={MAP_W}
         height={MAP_H}
-        style={{ width: MAP_W, height: MAP_H, display: "block", cursor: "pointer" }}
+        style={{
+          width: MAP_W,
+          height: MAP_H,
+          display: "block",
+          cursor: "pointer",
+        }}
       />
     </div>
   );

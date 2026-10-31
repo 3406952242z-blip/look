@@ -27,7 +27,11 @@ export function GlobalLocaleToggle() {
   const pathname = usePathname() ?? "/";
   const { locale, setLocale } = useLocale();
 
-  if (WORKSPACE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (
+    WORKSPACE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )
+  ) {
     return null;
   }
 

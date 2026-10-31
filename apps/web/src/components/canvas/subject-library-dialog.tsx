@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 /**
  * SubjectLibraryDialog — P1 主体库
  *
@@ -8,21 +10,21 @@
  * 一致。结果自动落到画布。也可删除主体。
  */
 
+import { useLocale } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocale } from "@/lib/i18n";
 
-import {
-  deleteSubject,
-  editImageDirect,
-  listSubjects,
-  type SubjectAsset,
-} from "@/lib/server-api";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
   getViewportCenter,
 } from "@/lib/canvas-elements";
+import {
+  type SubjectAsset,
+  deleteSubject,
+  editImageDirect,
+  listSubjects,
+} from "@/lib/server-api";
 
 const CATEGORY_LABEL: Record<string, string> = {
   product: "产品",
@@ -123,16 +125,12 @@ export function SubjectLibraryDialog({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={() => !loading && onClose()}
-    >
-      <div
-        className="w-[560px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="w-[560px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{t("主体库")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            {t("主体库")}
+          </h3>
           <button
             type="button"
             onClick={() => !loading && onClose()}
@@ -145,7 +143,8 @@ export function SubjectLibraryDialog({
         {!active ? (
           <>
             <p className="mb-3 text-xs text-muted-foreground">
-              选一个主体开始生成：AI 会锁定它的外观，只换场景。在画布上选中图片点
+              选一个主体开始生成：AI
+              会锁定它的外观，只换场景。在画布上选中图片点
               「存为主体」即可加入。
             </p>
             {error && (
@@ -242,15 +241,29 @@ export function SubjectLibraryDialog({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={loading}
-              placeholder={t("描述新场景，如：放在雪山下的木桌上，晨光逆光，产品摄影")}
+              placeholder={t(
+                "描述新场景，如：放在雪山下的木桌上，晨光逆光，产品摄影",
+              )}
               className="mb-2 h-20 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
             />
             {active.category === "character" && (
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {[
-                  { label: "正面视图", preset: "生成该角色的标准正面视图：中性站姿，双臂自然下垂，纯浅灰背景，全身入画，角色外观（发型、脸型、服装、配色）必须与参考图完全一致" },
-                  { label: "侧面视图", preset: "生成该角色的标准侧面视图（90 度侧身），中性站姿，纯浅灰背景，全身入画，角色外观必须与参考图完全一致" },
-                  { label: "全身立绘", preset: "生成该角色的全身立绘：四分之三角度，动态自然站姿，纯浅灰背景，角色外观必须与参考图完全一致" },
+                  {
+                    label: "正面视图",
+                    preset:
+                      "生成该角色的标准正面视图：中性站姿，双臂自然下垂，纯浅灰背景，全身入画，角色外观（发型、脸型、服装、配色）必须与参考图完全一致",
+                  },
+                  {
+                    label: "侧面视图",
+                    preset:
+                      "生成该角色的标准侧面视图（90 度侧身），中性站姿，纯浅灰背景，全身入画，角色外观必须与参考图完全一致",
+                  },
+                  {
+                    label: "全身立绘",
+                    preset:
+                      "生成该角色的全身立绘：四分之三角度，动态自然站姿，纯浅灰背景，角色外观必须与参考图完全一致",
+                  },
                 ].map((a) => (
                   <button
                     key={a.label}
@@ -270,7 +283,9 @@ export function SubjectLibraryDialog({
               </div>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">{progress ?? ""}</span>
+              <span className="text-xs text-muted-foreground">
+                {progress ?? ""}
+              </span>
               <button
                 type="button"
                 disabled={!prompt.trim() || loading}
@@ -283,7 +298,7 @@ export function SubjectLibraryDialog({
           </>
         )}
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

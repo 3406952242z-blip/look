@@ -15,13 +15,25 @@ const env = Object.fromEntries(
 const canvasId = process.argv[2] ?? "af49bef8-38ca-4259-8a0f-439ae0c4c7b3";
 const base = "http://127.0.0.1:3002";
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test@loomic.dev", password: env.TEST_ACCOUNT_PASSWORD }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "test@loomic.dev",
+      password: env.TEST_ACCOUNT_PASSWORD,
+    }),
+  },
+);
 const { access_token } = await login.json();
-const H = { authorization: `Bearer ${access_token}`, "content-type": "application/json" };
+const H = {
+  authorization: `Bearer ${access_token}`,
+  "content-type": "application/json",
+};
 
 const session = await fetch(`${base}/api/canvases/${canvasId}/sessions`, {
   method: "POST",
@@ -56,8 +68,11 @@ while (Date.now() < deadline) {
 }
 
 // Pull out assistant text chunks from the SSE stream.
-const chunks = [...text.matchAll(/"type":"(?:text|text-delta|content_block_delta)"[^}]*"text":"((?:[^"\\]|\\.)*)"/g)]
-  .map((m) => m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'));
+const chunks = [
+  ...text.matchAll(
+    /"type":"(?:text|text-delta|content_block_delta)"[^}]*"text":"((?:[^"\\]|\\.)*)"/g,
+  ),
+].map((m) => m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'));
 const joined = chunks.join("");
 console.log("--- assistant ---");
 console.log((joined || text).slice(0, 1200));

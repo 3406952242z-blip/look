@@ -2,11 +2,11 @@
 
 import type { Session, User } from "@supabase/supabase-js";
 import {
+  type ReactNode,
   createContext,
   useContext,
   useEffect,
   useState,
-  type ReactNode,
 } from "react";
 
 import { getSupabaseBrowserClient } from "./supabase-browser";
@@ -37,7 +37,9 @@ function readStoredSession(): Session | null {
     const base = keys.find((k) => /^sb-.*-auth-token$/.test(k));
     let raw: string | null = base ? window.localStorage.getItem(base) : null;
     if (!raw) {
-      const chunks = keys.filter((k) => /^sb-.*-auth-token\.\d+$/.test(k)).sort();
+      const chunks = keys
+        .filter((k) => /^sb-.*-auth-token\.\d+$/.test(k))
+        .sort();
       if (chunks.length === 0) return null;
       raw = chunks.map((k) => window.localStorage.getItem(k) ?? "").join("");
     }

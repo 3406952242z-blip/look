@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 /**
  * BatchGenerateDialog — P1 整套出图
  *
@@ -10,13 +12,13 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { generateImageDirect } from "@/lib/server-api";
-import { useLocale } from "@/lib/i18n";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
   getViewportCenter,
 } from "@/lib/canvas-elements";
+import { useLocale } from "@/lib/i18n";
+import { generateImageDirect } from "@/lib/server-api";
 
 type ChannelPreset = {
   id: string;
@@ -110,7 +112,12 @@ export function BatchGenerateDialog({
         const dataURL = await fetchAsDataURL(result.url);
         const fileId = generateId();
         excalidrawApi.addFiles([
-          { id: fileId, dataURL, mimeType: result.mimeType, created: Date.now() },
+          {
+            id: fileId,
+            dataURL,
+            mimeType: result.mimeType,
+            created: Date.now(),
+          },
         ]);
         const elW = 380;
         const elH = Math.round(
@@ -143,16 +150,12 @@ export function BatchGenerateDialog({
   }, [prompt, loading, channel, accessToken, excalidrawApi, onClose]);
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={() => !loading && onClose()}
-    >
-      <div
-        className="w-[520px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="w-[520px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{t("整套出图")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            {t("整套出图")}
+          </h3>
           <button
             type="button"
             onClick={() => !loading && onClose()}
@@ -163,7 +166,9 @@ export function BatchGenerateDialog({
         </div>
 
         <p className="mb-3 text-xs text-muted-foreground">
-          {t("选渠道 → 写一次需求 → 自动按该渠道的常用尺寸出齐一套，逐张落在画布上。")}
+          {t(
+            "选渠道 → 写一次需求 → 自动按该渠道的常用尺寸出齐一套，逐张落在画布上。",
+          )}
         </p>
 
         {/* Channel chips */}
@@ -195,7 +200,9 @@ export function BatchGenerateDialog({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={loading}
-          placeholder={t("一次描述整套内容，如：复古汽车主题海报，墨绿与奶油白配色，胶片颗粒质感")}
+          placeholder={t(
+            "一次描述整套内容，如：复古汽车主题海报，墨绿与奶油白配色，胶片颗粒质感",
+          )}
           className="mb-2 h-20 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
         />
 
@@ -206,7 +213,9 @@ export function BatchGenerateDialog({
         )}
 
         <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">{progress ?? ""}</span>
+          <span className="text-xs text-muted-foreground">
+            {progress ?? ""}
+          </span>
           <button
             type="button"
             disabled={!prompt.trim() || loading}
@@ -217,7 +226,7 @@ export function BatchGenerateDialog({
           </button>
         </div>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

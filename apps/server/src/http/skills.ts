@@ -85,7 +85,10 @@ export async function registerSkillRoutes(
         try {
           skills.push(mapSkillRow(row));
         } catch (error) {
-          request.log.warn({ err: error, rowId: row?.id }, "skipping malformed skill row");
+          request.log.warn(
+            { err: error, rowId: row?.id },
+            "skipping malformed skill row",
+          );
         }
       }
       return reply.code(200).send(skillListResponseSchema.parse({ skills }));
@@ -108,8 +111,17 @@ export async function registerSkillRoutes(
       const { id } = request.params as { id: string };
       // /api/skills/marketplace 这类路径会被 :id 吃掉。id 是 uuid，先判形状：
       // 否则 Postgres 会因为 uuid 转换失败报错，把一个"没这个技能"变成 500。
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-        return sendSkillError(reply, "skill_not_found", "Skill not found.", 404);
+      if (
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          id,
+        )
+      ) {
+        return sendSkillError(
+          reply,
+          "skill_not_found",
+          "Skill not found.",
+          404,
+        );
       }
       const client = options.createUserClient(user.accessToken);
       const { data, error } = await untypedFrom(client, "skills")
@@ -393,12 +405,10 @@ export async function registerSkillRoutes(
       return reply.code(201).send(skillDetailResponseSchema.parse({ skill }));
     } catch (error) {
       if (isZodError(error)) {
-        return reply
-          .code(400)
-          .send({
-            issues: (error as { issues: unknown[] }).issues,
-            message: "Invalid request body",
-          });
+        return reply.code(400).send({
+          issues: (error as { issues: unknown[] }).issues,
+          message: "Invalid request body",
+        });
       }
       if (error instanceof SkillImportError) {
         request.log.warn(
@@ -874,7 +884,10 @@ function generateSlug(name: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
   if (latin.length >= 2) return latin;
-  const digest = createHash("sha1").update(name.trim()).digest("hex").slice(0, 10);
+  const digest = createHash("sha1")
+    .update(name.trim())
+    .digest("hex")
+    .slice(0, 10);
   return `skill-${digest}`;
 }
 

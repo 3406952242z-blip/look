@@ -4,20 +4,27 @@ import { classifyErrorOnly } from "./error-sanitizer.js";
 
 describe("classifyErrorOnly", () => {
   it("把供应商错误、数据库错误、网络错误分开", () => {
-    expect(classifyErrorOnly(new Error("401 unauthorized from provider openai")).code).toBe(
-      "provider_error",
+    expect(
+      classifyErrorOnly(new Error("401 unauthorized from provider openai"))
+        .code,
+    ).toBe("provider_error");
+    expect(
+      classifyErrorOnly(new Error("postgres error: statement timeout")).code,
+    ).toBe("db_error");
+    expect(classifyErrorOnly(new Error("read ECONNRESET")).code).toBe(
+      "network_error",
     );
-    expect(classifyErrorOnly(new Error("postgres error: statement timeout")).code).toBe(
-      "db_error",
-    );
-    expect(classifyErrorOnly(new Error("read ECONNRESET")).code).toBe("network_error");
   });
 
   it("超时和取消单独成码，不再混进 unknown", () => {
-    expect(classifyErrorOnly(new Error("Agent run timed out after 900s and was aborted.")).code).toBe(
-      "timeout_error",
+    expect(
+      classifyErrorOnly(
+        new Error("Agent run timed out after 900s and was aborted."),
+      ).code,
+    ).toBe("timeout_error");
+    expect(classifyErrorOnly(new Error("request cancelled by user")).code).toBe(
+      "run_aborted",
     );
-    expect(classifyErrorOnly(new Error("request cancelled by user")).code).toBe("run_aborted");
   });
 
   it("认不出来的错误仍有可读文案，不把堆栈丢给用户", () => {

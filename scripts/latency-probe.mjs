@@ -30,7 +30,10 @@ const httpAgent = new http.Agent({ keepAlive: true });
 
 async function timed(url, headers = {}) {
   const t = Date.now();
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(20_000),
+  });
   await res.arrayBuffer();
   return { ms: Date.now() - t, status: res.status };
 }
@@ -44,8 +47,16 @@ const { access_token: token } = await login.json();
 const auth = { Authorization: `Bearer ${token}`, accept: "application/json" };
 
 const targets = [
-  ["supabase: workspaces", `${SUPA}/rest/v1/workspaces?select=id&limit=1`, { apikey: KEY, Authorization: `Bearer ${KEY}` }],
-  ["supabase: projects", `${SUPA}/rest/v1/projects?select=id&limit=1`, { apikey: KEY, Authorization: `Bearer ${KEY}` }],
+  [
+    "supabase: workspaces",
+    `${SUPA}/rest/v1/workspaces?select=id&limit=1`,
+    { apikey: KEY, Authorization: `Bearer ${KEY}` },
+  ],
+  [
+    "supabase: projects",
+    `${SUPA}/rest/v1/projects?select=id&limit=1`,
+    { apikey: KEY, Authorization: `Bearer ${KEY}` },
+  ],
   ["api: /api/health", `${API}/api/health`, auth],
   ["api: /api/viewer", `${API}/api/viewer`, auth],
   ["api: /api/projects", `${API}/api/projects`, auth],
@@ -64,7 +75,9 @@ for (const [label, url, headers] of targets) {
   }
   const nums = runs.filter((r) => typeof r === "number");
   const steady = nums.slice(1);
-  const avg = steady.length ? Math.round(steady.reduce((a, b) => a + b, 0) / steady.length) : 0;
+  const avg = steady.length
+    ? Math.round(steady.reduce((a, b) => a + b, 0) / steady.length)
+    : 0;
   console.log(
     `${label.padEnd(24)} first=${String(runs[0]).padStart(5)}ms  steady=${String(avg).padStart(5)}ms  all=[${runs.join(", ")}]`,
   );

@@ -5,6 +5,7 @@ import { Lock, Plus, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useLocale } from "@/lib/i18n";
 import { useGenerationErrorHandler } from "../../hooks/use-generation-error-handler";
 import {
   type VideoGeneratorData,
@@ -13,7 +14,6 @@ import {
 } from "../../lib/canvas-video-generator";
 import type { VideoModelInfo } from "../../lib/server-api";
 import { fetchVideoModels, generateVideoDirect } from "../../lib/server-api";
-import { useLocale } from "@/lib/i18n";
 // No longer needs poster frame extraction -- videos use embeddable elements
 
 type VideoGeneratorPanelProps = {
@@ -371,7 +371,9 @@ export function VideoGeneratorPanel({
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">{t("首帧")}</span>
+              <span className="text-[10px] text-muted-foreground">
+                {t("首帧")}
+              </span>
             </>
           )}
         </button>
@@ -398,7 +400,9 @@ export function VideoGeneratorPanel({
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">{t("尾帧")}</span>
+              <span className="text-[10px] text-muted-foreground">
+                {t("尾帧")}
+              </span>
             </>
           )}
         </button>
@@ -450,6 +454,7 @@ export function VideoGeneratorPanel({
           >
             <span className="text-foreground">{paramsLabel}</span>
             <svg
+              aria-hidden="true"
               className="h-3 w-3 text-muted-foreground"
               viewBox="0 0 12 24"
               fill="currentColor"
@@ -554,6 +559,7 @@ export function VideoGeneratorPanel({
                 {currentModel?.displayName ?? model.split("/").pop()}
               </span>
               <svg
+                aria-hidden="true"
                 className="h-3 w-3 text-muted-foreground"
                 viewBox="0 0 12 24"
                 fill="currentColor"
@@ -591,6 +597,7 @@ export function VideoGeneratorPanel({
                     )}
                     {m.id === model && (
                       <svg
+                        aria-hidden="true"
                         className="h-3 w-3 text-foreground"
                         viewBox="0 0 14 14"
                         fill="currentColor"
@@ -620,6 +627,7 @@ export function VideoGeneratorPanel({
             ) : (
               <>
                 <svg
+                  aria-hidden="true"
                   className="h-3.5 w-[9.3px] shrink-0"
                   viewBox="0 0 8 10"
                   fill="currentColor"

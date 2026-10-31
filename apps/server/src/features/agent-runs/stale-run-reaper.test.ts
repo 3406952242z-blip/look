@@ -4,7 +4,11 @@ import { reapStaleRuns } from "./stale-run-reaper.js";
 
 /** 够用的假 Supabase：记录 update 调用并回一行，用来验窗口判定和写入内容 */
 function fakeClient(rowsFor: (status: string) => { id: string }[]) {
-  const updates: { status: string; payload: Record<string, unknown>; before: string }[] = [];
+  const updates: {
+    status: string;
+    payload: Record<string, unknown>;
+    before: string;
+  }[] = [];
   let currentStatus = "";
   let currentBefore = "";
   const builder = {
@@ -18,7 +22,11 @@ function fakeClient(rowsFor: (status: string) => { id: string }[]) {
               currentBefore = before;
               return {
                 select: async () => {
-                  updates.push({ status: currentStatus, payload, before: currentBefore });
+                  updates.push({
+                    status: currentStatus,
+                    payload,
+                    before: currentBefore,
+                  });
                   return { data: rowsFor(currentStatus), error: null };
                 },
               };

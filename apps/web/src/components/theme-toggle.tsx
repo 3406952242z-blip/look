@@ -25,6 +25,7 @@ export function ThemeToggle() {
       {isDark ? (
         // Sun — switch to light
         <svg
+          aria-hidden="true"
           className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
@@ -40,6 +41,7 @@ export function ThemeToggle() {
       ) : (
         // Moon — switch to dark
         <svg
+          aria-hidden="true"
           className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"

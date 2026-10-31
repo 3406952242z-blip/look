@@ -8,27 +8,28 @@ import {
 } from "@loomic/shared";
 
 import {
-  searchMarketplace,
+  MarketplaceError,
   getMarketplaceDetail,
   installFromMarketplace,
-  MarketplaceError,
+  searchMarketplace,
 } from "../features/skills/marketplace-service.js";
 
+import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import {
+  PublishError,
   installPublished,
   listPublished,
   publishSkill,
   unpublishSkill,
-  PublishError,
 } from "../features/skills/publish-service.js";
-import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type {
   RequestAuthenticator,
   UserSupabaseClient,
 } from "../supabase/user.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const untypedFrom = (client: UserSupabaseClient, table: string) => (client as any).from(table);
+const untypedFrom = (client: UserSupabaseClient, table: string) =>
+  (client as any).from(table);
 
 // ---------------------------------------------------------------------------
 // Skill row mappers (duplicated from skills.ts to avoid circular imports)
@@ -126,7 +127,6 @@ export async function registerMarketplaceRoutes(
     viewerService: ViewerService;
   },
 ) {
-
   // ── 本站市场：自己人发布的技能 ────────────────────────────────────────
   // 与上面的 skills.sh 搜索并列，不互相替代：那边是开源包，这边是团队里做出来的东西。
 
@@ -148,44 +148,61 @@ export async function registerMarketplaceRoutes(
     }
   });
 
-  app.post<{ Params: { id: string } }>("/api/skills/:id/publish", async (request, reply) => {
-    try {
-      const user = await options.auth.authenticate(request);
-      if (!user) return sendUnauthenticated(reply);
-      await publishSkill(options.createUserClient(user.accessToken), request.params.id, user.id);
-      return reply.code(200).send({ published: true });
-    } catch (error) {
-      return handlePublishError(error, request, reply);
-    }
-  });
+  app.post<{ Params: { id: string } }>(
+    "/api/skills/:id/publish",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthenticated(reply);
+        await publishSkill(
+          options.createUserClient(user.accessToken),
+          request.params.id,
+          user.id,
+        );
+        return reply.code(200).send({ published: true });
+      } catch (error) {
+        return handlePublishError(error, request, reply);
+      }
+    },
+  );
 
-  app.post<{ Params: { id: string } }>("/api/skills/:id/unpublish", async (request, reply) => {
-    try {
-      const user = await options.auth.authenticate(request);
-      if (!user) return sendUnauthenticated(reply);
-      await unpublishSkill(options.createUserClient(user.accessToken), request.params.id, user.id);
-      return reply.code(200).send({ published: false });
-    } catch (error) {
-      return handlePublishError(error, request, reply);
-    }
-  });
+  app.post<{ Params: { id: string } }>(
+    "/api/skills/:id/unpublish",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthenticated(reply);
+        await unpublishSkill(
+          options.createUserClient(user.accessToken),
+          request.params.id,
+          user.id,
+        );
+        return reply.code(200).send({ published: false });
+      } catch (error) {
+        return handlePublishError(error, request, reply);
+      }
+    },
+  );
 
-  app.post<{ Params: { id: string } }>("/api/skills/published/:id/install", async (request, reply) => {
-    try {
-      const user = await options.auth.authenticate(request);
-      if (!user) return sendUnauthenticated(reply);
-      const viewer = await options.viewerService.ensureViewer(user);
-      const result = await installPublished(
-        options.createUserClient(user.accessToken),
-        viewer.workspace.id,
-        user.id,
-        request.params.id,
-      );
-      return reply.code(200).send(result);
-    } catch (error) {
-      return handlePublishError(error, request, reply);
-    }
-  });
+  app.post<{ Params: { id: string } }>(
+    "/api/skills/published/:id/install",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthenticated(reply);
+        const viewer = await options.viewerService.ensureViewer(user);
+        const result = await installPublished(
+          options.createUserClient(user.accessToken),
+          viewer.workspace.id,
+          user.id,
+          request.params.id,
+        );
+        return reply.code(200).send(result);
+      } catch (error) {
+        return handlePublishError(error, request, reply);
+      }
+    },
+  );
 
   // GET /api/skills/marketplace/search — search skills.sh via npm registry
   app.get("/api/skills/marketplace/search", async (request, reply) => {
@@ -193,15 +210,32 @@ export async function registerMarketplaceRoutes(
       const user = await options.auth.authenticate(request);
       if (!user) return sendUnauthenticated(reply);
 
-      const { q = "", page = "1", limit = "20" } = request.query as Record<string, string>;
-      const result = await searchMarketplace(q, parseInt(page, 10), parseInt(limit, 10));
+      const {
+        q = "",
+        page = "1",
+        limit = "20",
+      } = request.query as Record<string, string>;
+      const result = await searchMarketplace(
+        q,
+        parseInt(page, 10),
+        parseInt(limit, 10),
+      );
       return reply.code(200).send(result);
     } catch (error) {
       if (error instanceof MarketplaceError) {
-        return sendError(reply, "marketplace_search_failed", error.message, 502);
+        return sendError(
+          reply,
+          "marketplace_search_failed",
+          error.message,
+          502,
+        );
       }
       request.log.error({ err: error }, "marketplace search error");
-      return sendError(reply, "marketplace_search_failed", "Marketplace search failed.");
+      return sendError(
+        reply,
+        "marketplace_search_failed",
+        "Marketplace search failed.",
+      );
     }
   });
 
@@ -215,7 +249,10 @@ export async function registerMarketplaceRoutes(
       if (!name) {
         return reply.code(400).send(
           applicationErrorResponseSchema.parse({
-            error: { code: "marketplace_detail_failed", message: "Package name is required (use ?name=package-name)" },
+            error: {
+              code: "marketplace_detail_failed",
+              message: "Package name is required (use ?name=package-name)",
+            },
           }),
         );
       }
@@ -224,10 +261,19 @@ export async function registerMarketplaceRoutes(
     } catch (error) {
       if (error instanceof MarketplaceError) {
         const status = error.code === "package_not_found" ? 404 : 502;
-        return sendError(reply, "marketplace_detail_failed", error.message, status);
+        return sendError(
+          reply,
+          "marketplace_detail_failed",
+          error.message,
+          status,
+        );
       }
       request.log.error({ err: error }, "marketplace detail error");
-      return sendError(reply, "marketplace_detail_failed", "Failed to fetch package detail.");
+      return sendError(
+        reply,
+        "marketplace_detail_failed",
+        "Failed to fetch package detail.",
+      );
     }
   });
 
@@ -237,17 +283,23 @@ export async function registerMarketplaceRoutes(
       const user = await options.auth.authenticate(request);
       if (!user) return sendUnauthenticated(reply);
 
-      const { packageName } = marketplaceInstallRequestSchema.parse(request.body);
+      const { packageName } = marketplaceInstallRequestSchema.parse(
+        request.body,
+      );
       const viewer = await options.viewerService.ensureViewer(user);
       const workspaceId = viewer.workspace.id;
       const client = options.createUserClient(user.accessToken);
 
       // Download and parse from npm registry
-      const { imported, packageName: pkgName } = await installFromMarketplace(packageName);
+      const { imported, packageName: pkgName } =
+        await installFromMarketplace(packageName);
       const slug = generateSlug(imported.manifest.name);
 
       // Insert skill
-      const { data: skillData, error: skillError } = await untypedFrom(client, "skills")
+      const { data: skillData, error: skillError } = await untypedFrom(
+        client,
+        "skills",
+      )
         .insert({
           name: imported.manifest.name,
           slug,
@@ -269,11 +321,23 @@ export async function registerMarketplaceRoutes(
         .single();
 
       if (skillError) {
-        request.log.error({ err: skillError }, "marketplace install DB insert failed");
+        request.log.error(
+          { err: skillError },
+          "marketplace install DB insert failed",
+        );
         if (skillError.code === "23505") {
-          return sendError(reply, "marketplace_install_failed", "This skill is already installed.", 409);
+          return sendError(
+            reply,
+            "marketplace_install_failed",
+            "This skill is already installed.",
+            409,
+          );
         }
-        return sendError(reply, "marketplace_install_failed", "Failed to save marketplace skill.");
+        return sendError(
+          reply,
+          "marketplace_install_failed",
+          "Failed to save marketplace skill.",
+        );
       }
 
       // Insert files
@@ -284,16 +348,27 @@ export async function registerMarketplaceRoutes(
           content: f.content,
           mime_type: f.mimeType,
         }));
-        const { error: fileError } = await untypedFrom(client, "skill_files").insert(fileRows);
+        const { error: fileError } = await untypedFrom(
+          client,
+          "skill_files",
+        ).insert(fileRows);
         if (fileError) {
-          request.log.error({ err: fileError }, "marketplace install file insert failed (non-fatal)");
+          request.log.error(
+            { err: fileError },
+            "marketplace install file insert failed (non-fatal)",
+          );
         }
       }
 
       // Auto-install to workspace
       if (skillData?.id) {
         await untypedFrom(client, "workspace_skills").upsert(
-          { workspace_id: workspaceId, skill_id: skillData.id, enabled: true, installed_by: user.id },
+          {
+            workspace_id: workspaceId,
+            skill_id: skillData.id,
+            enabled: true,
+            installed_by: user.id,
+          },
           { onConflict: "workspace_id,skill_id" },
         );
       }
@@ -312,10 +387,19 @@ export async function registerMarketplaceRoutes(
       return reply.code(201).send(skillDetailResponseSchema.parse({ skill }));
     } catch (error) {
       if (error instanceof MarketplaceError) {
-        return sendError(reply, "marketplace_install_failed", error.message, 502);
+        return sendError(
+          reply,
+          "marketplace_install_failed",
+          error.message,
+          502,
+        );
       }
       request.log.error({ err: error }, "marketplace install error");
-      return sendError(reply, "marketplace_install_failed", "Failed to install marketplace skill.");
+      return sendError(
+        reply,
+        "marketplace_install_failed",
+        "Failed to install marketplace skill.",
+      );
     }
   });
 }
@@ -327,7 +411,10 @@ export async function registerMarketplaceRoutes(
 function sendUnauthenticated(reply: FastifyReply) {
   return reply.code(401).send(
     unauthenticatedErrorResponseSchema.parse({
-      error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+      error: {
+        code: "unauthorized",
+        message: "Missing or invalid bearer token.",
+      },
     }),
   );
 }
@@ -345,13 +432,20 @@ function sendError(
   );
 }
 
-function handlePublishError(error: unknown, request: { log: { error: (obj: unknown, msg?: string) => void } }, reply: FastifyReply) {
+function handlePublishError(
+  error: unknown,
+  request: { log: { error: (obj: unknown, msg?: string) => void } },
+  reply: FastifyReply,
+) {
   if (error instanceof PublishError) {
     // 共享错误码是枚举，新域的错误码进不去 —— 对外用 application_error 承载，
     // 具体原因放在 message 里（否则响应体 schema 校验失败，用户只会看到 502）
     // 只有 skill_not_found 在共享错误码枚举里；其余一律用 application_error 承载，
     // 具体原因在 message 里。否则响应体过不了 schema 校验，用户看到的是 502。
-    const code = error.code === "skill_not_found" ? "skill_not_found" : "application_error";
+    const code =
+      error.code === "skill_not_found"
+        ? "skill_not_found"
+        : "application_error";
     return sendError(reply, code as never, error.message, error.status);
   }
   request.log.error({ err: error }, "skill publishing error");

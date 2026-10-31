@@ -1,11 +1,11 @@
 "use client";
 
 import { ThemeProvider } from "next-themes";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { AuthProvider } from "../lib/auth-context";
-import { ToastProvider } from "./toast";
 import { TierLimitToastProvider } from "./credits/tier-limit-toast";
+import { ToastProvider } from "./toast";
 
 /**
  * Keeps the first client-side errors where a screenshot can see them. A tab that
@@ -16,7 +16,8 @@ function ErrorCollector() {
   useEffect(() => {
     const w = window as unknown as { __errors?: string[] };
     w.__errors = w.__errors ?? [];
-    const onError = (e: ErrorEvent) => w.__errors?.push(`${e.message} @ ${e.filename}:${e.lineno}`);
+    const onError = (e: ErrorEvent) =>
+      w.__errors?.push(`${e.message} @ ${e.filename}:${e.lineno}`);
     const onRejection = (e: PromiseRejectionEvent) => {
       const reason = e.reason as { message?: string } | undefined;
       w.__errors?.push(`unhandled: ${reason?.message ?? String(e.reason)}`);

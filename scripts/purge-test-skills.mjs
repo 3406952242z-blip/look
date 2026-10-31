@@ -20,28 +20,43 @@ const admin = {
   prefer: "return=minimal",
 };
 
-const isTestSkill = (name) => name === "probe-x" || name.startsWith("牛皮纸面包袋");
+const isTestSkill = (name) =>
+  name === "probe-x" || name.startsWith("牛皮纸面包袋");
 
-const rows = await fetch(`${rest}/skills?select=id,name,source`, { headers: admin }).then((r) =>
-  r.json(),
+const rows = await fetch(`${rest}/skills?select=id,name,source`, {
+  headers: admin,
+}).then((r) => r.json());
+const targets = rows.filter(
+  (row) => row.source === "user" && isTestSkill(row.name),
 );
-const targets = rows.filter((row) => row.source === "user" && isTestSkill(row.name));
-console.log(`skills=${rows.length} targets=${targets.map((t) => t.name).join(" | ") || "(none)"}`);
+console.log(
+  `skills=${rows.length} targets=${targets.map((t) => t.name).join(" | ") || "(none)"}`,
+);
 
 for (const row of targets) {
-  const installs = await fetch(`${rest}/workspace_skills?skill_id=eq.${row.id}`, {
+  const installs = await fetch(
+    `${rest}/workspace_skills?skill_id=eq.${row.id}`,
+    {
+      method: "DELETE",
+      headers: admin,
+    },
+  );
+  const skill = await fetch(`${rest}/skills?id=eq.${row.id}`, {
     method: "DELETE",
     headers: admin,
   });
-  const skill = await fetch(`${rest}/skills?id=eq.${row.id}`, { method: "DELETE", headers: admin });
-  console.log(`  ${row.name}: installs=${installs.status} skill=${skill.status}`);
+  console.log(
+    `  ${row.name}: installs=${installs.status} skill=${skill.status}`,
+  );
 }
 
-const after = await fetch(`${rest}/skills?select=name,source`, { headers: admin }).then((r) =>
-  r.json(),
+const after = await fetch(`${rest}/skills?select=name,source`, {
+  headers: admin,
+}).then((r) => r.json());
+const installs = await fetch(`${rest}/workspace_skills?select=skill_id`, {
+  headers: admin,
+}).then((r) => r.json());
+console.log(
+  `skills now: ${after.length} (user: ${after.filter((r) => r.source === "user").length})`,
 );
-const installs = await fetch(`${rest}/workspace_skills?select=skill_id`, { headers: admin }).then(
-  (r) => r.json(),
-);
-console.log(`skills now: ${after.length} (user: ${after.filter((r) => r.source === "user").length})`);
 console.log(`workspace_skills rows now: ${installs.length}`);

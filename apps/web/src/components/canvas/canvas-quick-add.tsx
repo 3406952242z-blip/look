@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Layers, Loader2, Type, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { TemplatePicker } from "./canvas-templates";
 
-import { generateImageDirect } from "@/lib/server-api";
 import { insertImageOnCanvas, measureImage } from "@/lib/canvas-elements";
-import { randomId } from "../../lib/random-id";
 import { useLocale } from "@/lib/i18n";
+import { generateImageDirect } from "@/lib/server-api";
+import { randomId } from "../../lib/random-id";
 
 interface QuickAddStatus {
   kind: "busy" | "ok" | "error";
@@ -57,7 +57,10 @@ export function CanvasQuickAdd({
   const [prompt, setPrompt] = useState("");
   const [view, setView] = useState<"main" | "templates">("main");
   const [busy, setBusy] = useState<"generate" | "upload" | null>(null);
-  const [status, setStatus] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
+  const [status, setStatus] = useState<{
+    kind: "busy" | "ok" | "error";
+    text: string;
+  } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -318,7 +321,9 @@ export function CanvasQuickAdd({
             />
           </form>
 
-          <div className={`mt-1.5 flex flex-col gap-0.5 ${view === "templates" ? "hidden" : ""}`}>
+          <div
+            className={`mt-1.5 flex flex-col gap-0.5 ${view === "templates" ? "hidden" : ""}`}
+          >
             <button
               type="button"
               onClick={handleGenerate}

@@ -38,7 +38,11 @@ export function useCanvasVersionPoll({
 
     const tick = async () => {
       if (stopped || inFlight) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      )
+        return;
       inFlight = true;
       try {
         const res = await fetch(`${base}/api/canvases/${canvasId}/version`, {

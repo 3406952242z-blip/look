@@ -1,18 +1,20 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 import { useCallback, useEffect, useState } from "react";
 
+import { getServerBaseUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
 import {
+  type CanvaDesignSummary,
   canvaConnect,
   canvaDesigns,
   canvaDisconnect,
   canvaLayerDesign,
   canvaPush,
   canvaStatus,
-  type CanvaDesignSummary,
 } from "@/lib/server-api";
-import { getServerBaseUrl } from "@/lib/env";
 
 /**
  * 可画（Canva）连接器面板。
@@ -153,7 +155,12 @@ export function CanvaImportPanel({
         canvasId,
         ...(canvasTitle ? { title: canvasTitle } : {}),
       });
-      setPushedUrl(result.url ?? (result.designId ? `https://www.canva.com/design/${result.designId}/edit` : null));
+      setPushedUrl(
+        result.url ??
+          (result.designId
+            ? `https://www.canva.com/design/${result.designId}/edit`
+            : null),
+      );
       onDone?.(
         result.designId
           ? `已推到可画（${result.layers} 层），在可画里可直接改字改图`
@@ -167,30 +174,41 @@ export function CanvaImportPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">{t("从可画导入")}</h2>
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("从可画导入")}
+            </h2>
             <p className="text-[11px] text-muted-foreground">
-              {t("挑一个可画设计，直接出分层 PSD —— 文字仍是可编辑文字，不是截图")}
+              {t(
+                "挑一个可画设计，直接出分层 PSD —— 文字仍是可编辑文字，不是截图",
+              )}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+          >
             {t("关闭")}
           </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {connected === null && <p className="text-xs text-muted-foreground">{t("检查连接状态…")}</p>}
+          {connected === null && (
+            <p className="text-xs text-muted-foreground">
+              {t("检查连接状态…")}
+            </p>
+          )}
 
           {connected === false && (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                {t("还没连可画。粘贴一个 Canva 访问令牌即可（只存服务端，不留在浏览器）")}
+                {t(
+                  "还没连可画。粘贴一个 Canva 访问令牌即可（只存服务端，不留在浏览器）",
+                )}
               </p>
               <input
                 value={tokenDraft}
@@ -217,7 +235,9 @@ export function CanvaImportPanel({
                 </a>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                {t("需要的权限：design:meta:read（列设计）、design:content:read（导出）。")}
+                {t(
+                  "需要的权限：design:meta:read（列设计）、design:content:read（导出）。",
+                )}
               </p>
             </div>
           )}
@@ -255,9 +275,13 @@ export function CanvaImportPanel({
                 <div className="rounded-lg border border-border bg-background/60 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-foreground">{t("把这张画布推到可画")}</p>
+                      <p className="text-[11px] font-medium text-foreground">
+                        {t("把这张画布推到可画")}
+                      </p>
                       <p className="truncate text-[11px] text-muted-foreground">
-                        {t("导成分层 PSD 后导入，可画里变成可编辑设计（客户不装 PS 也能改）")}
+                        {t(
+                          "导成分层 PSD 后导入，可画里变成可编辑设计（客户不装 PS 也能改）",
+                        )}
                       </p>
                     </div>
                     <button
@@ -289,18 +313,29 @@ export function CanvaImportPanel({
               <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
                 {designs.length === 0 && (
                   <li className="px-3 py-6 text-center text-xs text-muted-foreground">
-                    {busy === "designs" ? t("加载中…") : t("没有设计（或在可画里还没建过）")}
+                    {busy === "designs"
+                      ? t("加载中…")
+                      : t("没有设计（或在可画里还没建过）")}
                   </li>
                 )}
                 {designs.map((design) => (
-                  <li key={design.id} className="flex items-center gap-3 px-3 py-2">
+                  <li
+                    key={design.id}
+                    className="flex items-center gap-3 px-3 py-2"
+                  >
                     {design.thumbnailUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={design.thumbnailUrl} alt="" className="h-9 w-9 rounded object-cover" />
+                      <img
+                        src={design.thumbnailUrl}
+                        alt=""
+                        className="h-9 w-9 rounded object-cover"
+                      />
                     ) : (
                       <div className="h-9 w-9 rounded bg-muted" />
                     )}
-                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">{design.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                      {design.title}
+                    </span>
                     <button
                       type="button"
                       onClick={() => void handleLayer(design)}
@@ -315,9 +350,13 @@ export function CanvaImportPanel({
             </div>
           )}
 
-          {error && <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-[11px] text-destructive">{error}</p>}
+          {error && (
+            <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-[11px] text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

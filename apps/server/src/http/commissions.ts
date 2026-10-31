@@ -36,21 +36,31 @@ export async function registerCommissionRoutes(
     viewerService: ViewerService;
   },
 ): Promise<void> {
-  const handle = (error: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) => {
+  const handle = (
+    error: unknown,
+    reply: { code: (n: number) => { send: (b: unknown) => unknown } },
+  ) => {
     if (error instanceof CommissionError) {
       return reply.code(error.statusCode).send({
         error: { code: error.code, message: error.message },
       });
     }
     const message = error instanceof Error ? error.message : "unknown error";
-    return reply.code(500).send({ error: { code: "commission_error", message } });
+    return reply
+      .code(500)
+      .send({ error: { code: "commission_error", message } });
   };
 
   app.get("/api/commissions", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     try {
-      return reply.code(200).send({ commissions: await options.commissions.list(user) });
+      return reply
+        .code(200)
+        .send({ commissions: await options.commissions.list(user) });
     } catch (error) {
       return handle(error, reply);
     }
@@ -58,11 +68,17 @@ export async function registerCommissionRoutes(
 
   app.post("/api/commissions", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const parsed = createSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({
-        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+        error: {
+          code: "invalid_request",
+          message: parsed.error.issues[0]?.message ?? "请求无效。",
+        },
       });
     }
     try {
@@ -84,16 +100,24 @@ export async function registerCommissionRoutes(
 
   app.patch("/api/commissions/:id", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     const parsed = updateSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({
-        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+        error: {
+          code: "invalid_request",
+          message: parsed.error.issues[0]?.message ?? "请求无效。",
+        },
       });
     }
     try {
-      return reply.code(200).send({ commission: await options.commissions.update(user, id, parsed.data) });
+      return reply.code(200).send({
+        commission: await options.commissions.update(user, id, parsed.data),
+      });
     } catch (error) {
       return handle(error, reply);
     }
@@ -102,7 +126,10 @@ export async function registerCommissionRoutes(
   // Dry run: generates and audits, changes no schedule state.
   app.post("/api/commissions/:id/test", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
       const result = await options.commissions.testRun(user, id);
@@ -114,10 +141,15 @@ export async function registerCommissionRoutes(
 
   app.get("/api/commissions/:id/runs", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
-      return reply.code(200).send({ runs: await options.commissions.runs(user, id) });
+      return reply
+        .code(200)
+        .send({ runs: await options.commissions.runs(user, id) });
     } catch (error) {
       return handle(error, reply);
     }
@@ -125,7 +157,10 @@ export async function registerCommissionRoutes(
 
   app.delete("/api/commissions/:id", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
       await options.commissions.remove(user, id);
@@ -139,11 +174,16 @@ export async function registerCommissionRoutes(
   // enough that a job queue would be more machinery than the feature deserves.
   app.post("/api/commissions/:id/run", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
       const result = await options.commissions.runNow(user, id);
-      return reply.code(200).send({ imageUrl: result.imageUrl, commission: result.commission });
+      return reply
+        .code(200)
+        .send({ imageUrl: result.imageUrl, commission: result.commission });
     } catch (error) {
       return handle(error, reply);
     }

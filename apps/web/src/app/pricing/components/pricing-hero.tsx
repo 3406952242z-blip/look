@@ -1,8 +1,8 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n";
 import { motion } from "framer-motion";
 import { fadeInUp } from "./pricing-data";
-import { useLocale } from "@/lib/i18n";
 
 export function PricingHero() {
   const { t } = useLocale();

@@ -1,7 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { ShareError, type ShareService } from "../features/share/share-service.js";
+import {
+  ShareError,
+  type ShareService,
+} from "../features/share/share-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
 const commentSchema = z.object({
@@ -28,7 +31,9 @@ export async function registerShareRoutes(
     reply: { code: (n: number) => { send: (b: unknown) => unknown } },
   ) => {
     if (error instanceof ShareError) {
-      return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message } });
+      return reply
+        .code(error.statusCode)
+        .send({ error: { code: error.code, message: error.message } });
     }
     const message = error instanceof Error ? error.message : "unknown error";
     return reply.code(500).send({ error: { code: "share_error", message } });
@@ -36,7 +41,10 @@ export async function registerShareRoutes(
 
   app.post("/api/canvases/:id/share", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
       return reply.code(200).send(await options.shares.create(user, id));
@@ -47,7 +55,10 @@ export async function registerShareRoutes(
 
   app.delete("/api/canvases/:id/share", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
       await options.shares.revoke(user, id);
@@ -72,13 +83,18 @@ export async function registerShareRoutes(
     const parsed = commentSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({
-        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+        error: {
+          code: "invalid_request",
+          message: parsed.error.issues[0]?.message ?? "请求无效。",
+        },
       });
     }
     try {
       const comment = await options.shares.commentByToken(token, {
         body: parsed.data.body,
-        ...(parsed.data.authorName ? { authorName: parsed.data.authorName } : {}),
+        ...(parsed.data.authorName
+          ? { authorName: parsed.data.authorName }
+          : {}),
         elementId: parsed.data.elementId ?? null,
         ...(parsed.data.x != null ? { x: parsed.data.x } : {}),
         ...(parsed.data.y != null ? { y: parsed.data.y } : {}),
@@ -91,49 +107,76 @@ export async function registerShareRoutes(
 
   app.get("/api/canvases/:id/comments", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     try {
-      return reply.code(200).send({ comments: await options.shares.listComments(user, id) });
+      return reply
+        .code(200)
+        .send({ comments: await options.shares.listComments(user, id) });
     } catch (error) {
       return fail(error, reply);
     }
   });
 
-  app.post("/api/canvases/:id/comments/:commentId/resolve", async (request, reply) => {
-    const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
-    const { id, commentId } = request.params as { id: string; commentId: string };
-    try {
-      await options.shares.resolveComment(user, id, commentId);
-      return reply.code(204).send();
-    } catch (error) {
-      return fail(error, reply);
-    }
-  });
+  app.post(
+    "/api/canvases/:id/comments/:commentId/resolve",
+    async (request, reply) => {
+      const user = await options.auth.authenticate(request);
+      if (!user)
+        return reply
+          .code(401)
+          .send({ error: { code: "unauthorized", message: "Missing token." } });
+      const { id, commentId } = request.params as {
+        id: string;
+        commentId: string;
+      };
+      try {
+        await options.shares.resolveComment(user, id, commentId);
+        return reply.code(204).send();
+      } catch (error) {
+        return fail(error, reply);
+      }
+    },
+  );
 
   app.put("/api/canvases/:id/brief", async (request, reply) => {
     const user = await options.auth.authenticate(request);
-    if (!user) return reply.code(401).send({ error: { code: "unauthorized", message: "Missing token." } });
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
     const { id } = request.params as { id: string };
     // 兼容客户端把载荷多包一层 { brief: {...} } 的写法：这是最容易犯的形状错误，
     // 与其静默清空，不如认下来。
     const rawBody = request.body as Record<string, unknown> | undefined;
     const candidate =
-      rawBody && typeof rawBody === "object" && "brief" in rawBody ? rawBody.brief : rawBody;
+      rawBody && typeof rawBody === "object" && "brief" in rawBody
+        ? rawBody.brief
+        : rawBody;
     const parsed = briefSchema.safeParse(candidate ?? {});
     if (!parsed.success) {
       return reply.code(400).send({
-        error: { code: "invalid_request", message: parsed.error.issues[0]?.message ?? "请求无效。" },
+        error: {
+          code: "invalid_request",
+          message: parsed.error.issues[0]?.message ?? "请求无效。",
+        },
       });
     }
     if (Object.keys(parsed.data).length === 0) {
       return reply.code(400).send({
-        error: { code: "empty_brief", message: "brief 里没有任何已知字段，拒绝用空对象覆盖已有内容。" },
+        error: {
+          code: "empty_brief",
+          message: "brief 里没有任何已知字段，拒绝用空对象覆盖已有内容。",
+        },
       });
     }
     try {
-      return reply.code(200).send({ brief: await options.shares.updateBrief(user, id, parsed.data) });
+      return reply.code(200).send({
+        brief: await options.shares.updateBrief(user, id, parsed.data),
+      });
     } catch (error) {
       return fail(error, reply);
     }

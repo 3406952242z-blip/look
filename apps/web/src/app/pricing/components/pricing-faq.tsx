@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 
-import { faqItems, fadeInUp } from "./pricing-data";
 import { useLocale } from "@/lib/i18n";
+import { fadeInUp, faqItems } from "./pricing-data";
 
 export function PricingFAQ() {
   const { t } = useLocale();

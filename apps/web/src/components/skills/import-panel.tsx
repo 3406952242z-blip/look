@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -9,12 +8,13 @@ import {
   Link2,
   Loader2,
 } from "lucide-react";
+import { useCallback, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 import { ApiApplicationError, importSkillFromUrl } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
-import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -206,7 +206,9 @@ export function ImportPanel({
               <span className="text-sm font-medium text-foreground">
                 {importState.skillName}
               </span>
-              <span className="text-xs text-muted-foreground">{t("已导入")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("已导入")}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               {onSwitchToInstalled && (

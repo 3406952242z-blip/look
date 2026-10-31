@@ -11,8 +11,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { fetchProject, updateProject } from "@/lib/server-api";
 import { useLocale } from "@/lib/i18n";
+import { fetchProject, updateProject } from "@/lib/server-api";
 
 export function ProjectStyleButton({
   accessToken,
@@ -68,7 +68,13 @@ export function ProjectStyleButton({
             : "border-border text-foreground hover:bg-muted"
         }`}
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+        <svg
+          aria-hidden="true"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
           <path d="M12 2 15.09 8.26 22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
         </svg>
         {hasStyle ? "风格已设" : "风格"}
@@ -88,8 +94,8 @@ export function ProjectStyleButton({
                 项目风格文件
               </h3>
               <p className="mb-3 text-xs text-muted-foreground">
-                描述这个项目统一的色调、字体、材质与氛围。写好后，
-                Agent 每次生成图片/设计都会自动遵守，跨会话保持。
+                描述这个项目统一的色调、字体、材质与氛围。写好后， Agent
+                每次生成图片/设计都会自动遵守，跨会话保持。
               </p>
               {loading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">

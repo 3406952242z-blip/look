@@ -51,12 +51,12 @@ const ALIASES: Record<string, string> = {
   "segoe ui": "Noto Sans SC",
   "segoe ui emoji": "Noto Sans SC",
   "microsoft yahei": "Noto Sans SC",
-  "microsoftyahei": "Noto Sans SC",
+  microsoftyahei: "Noto Sans SC",
   "pingfang sc": "Noto Sans SC",
-  "pingfangsc": "Noto Sans SC",
+  pingfangsc: "Noto Sans SC",
   "noto sans sc": "Noto Sans SC",
   "cascadiacode-regular": "Cascadia Code",
-  "cascadiacoderegular": "Cascadia Code",
+  cascadiacoderegular: "Cascadia Code",
 };
 
 type Cached = { file: string; family: string; weight: number };
@@ -75,7 +75,10 @@ function proxyDispatcher() {
 
 /** 只允许安全的字体族名，避免被当成路径/查询注入 */
 /** 浏览器要的 woff2：从缓存 ttf 压回去，一次生成长期复用 */
-export async function loadFontWoff2(family: string, weight = 400): Promise<{ key: string; data: Buffer } | null> {
+export async function loadFontWoff2(
+  family: string,
+  weight = 400,
+): Promise<{ key: string; data: Buffer } | null> {
   const font = await loadFontFile(family, weight);
   if (!font) return null;
   const cachedFile = path.join(CACHE_DIR, `${font.key}.woff2`);
@@ -112,7 +115,10 @@ export function fontWeightOf(text: string): number {
   return /bold|700/i.test(text) ? 700 : 400;
 }
 
-async function fetchTtf(family: string, weight: number): Promise<Buffer | null> {
+async function fetchTtf(
+  family: string,
+  weight: number,
+): Promise<Buffer | null> {
   const dispatcher = proxyDispatcher();
   const cssUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}`;
   const cssRes = await undiciFetch(cssUrl, {
@@ -190,7 +196,11 @@ export async function loadFontFile(
   // 1) 随包字体优先：和画布渲染用的是同一份字形
   const bundled = await bundledTtf(safe, key);
   if (bundled) {
-    memory.set(key, { file: path.join(CACHE_DIR, `${key}.ttf`), family: safe, weight });
+    memory.set(key, {
+      file: path.join(CACHE_DIR, `${key}.ttf`),
+      family: safe,
+      weight,
+    });
     return { key, data: bundled, resolvedFrom: "bundled" };
   }
 

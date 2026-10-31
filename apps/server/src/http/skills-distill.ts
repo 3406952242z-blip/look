@@ -80,9 +80,15 @@ function buildTranscript(rows: ChatRow[], budget = 14000): string {
   return `${head}\n\n…（中间省略）…\n\n${tail}`;
 }
 
-function resolveDistillModel(): { model: string; base: string; key: string } | null {
+function resolveDistillModel(): {
+  model: string;
+  base: string;
+  key: string;
+} | null {
   const env = loadServerEnv();
-  const requested = (process.env.SKILL_DISTILL_MODEL || "dashscope:qwen3.8-flash").trim();
+  const requested = (
+    process.env.SKILL_DISTILL_MODEL || "dashscope:qwen3.8-flash"
+  ).trim();
   if (requested.startsWith("dashscope:")) {
     const key = process.env.QWEN_IMAGE_API_KEY?.trim();
     if (!key) return null;
@@ -102,25 +108,39 @@ function resolveDistillModel(): { model: string; base: string; key: string } | n
   };
 }
 
-function parseDraft(text: string): { name: string; description: string; category: string; skillContent: string } {
+function parseDraft(text: string): {
+  name: string;
+  description: string;
+  category: string;
+  skillContent: string;
+} {
   const cleaned = text
     .replace(/^```(?:json)?/u, "")
     .replace(/```$/u, "")
     .trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1) throw new Error("model returned no JSON object");
+  if (start === -1 || end === -1)
+    throw new Error("model returned no JSON object");
   const parsed: unknown = JSON.parse(cleaned.slice(start, end + 1));
   if (!isRecord(parsed)) throw new Error("model returned a non-object");
   const name = String(parsed.name ?? "").trim();
   const description = String(parsed.description ?? "").trim();
   const category = String(parsed.category ?? "custom").trim();
   const skillContent = String(parsed.skillContent ?? "").trim();
-  if (!name || !skillContent) throw new Error("model returned an incomplete draft");
+  if (!name || !skillContent)
+    throw new Error("model returned an incomplete draft");
   return {
     name: name.slice(0, 60),
     description: description.slice(0, 200),
-    category: ["design", "generation", "code", "data", "writing", "custom"].includes(category)
+    category: [
+      "design",
+      "generation",
+      "code",
+      "data",
+      "writing",
+      "custom",
+    ].includes(category)
       ? category
       : "custom",
     skillContent,
@@ -138,16 +158,19 @@ export async function registerSkillDistillRoute(
     const user = await options.auth.authenticate(request);
     if (!user) {
       return reply.code(401).send({
-        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+        error: {
+          code: "unauthorized",
+          message: "Missing or invalid bearer token.",
+        },
       });
     }
 
     const body = request.body;
     const sessionId = isRecord(body) ? String(body.sessionId ?? "") : "";
     if (!/^[0-9a-f-]{36}$/u.test(sessionId)) {
-      return reply
-        .code(400)
-        .send({ error: { code: "invalid_request", message: "sessionId is required." } });
+      return reply.code(400).send({
+        error: { code: "invalid_request", message: "sessionId is required." },
+      });
     }
 
     const client = options.createUserClient(user.accessToken);
@@ -159,13 +182,18 @@ export async function registerSkillDistillRoute(
       .order("created_at", { ascending: true });
 
     if (error) {
-      return reply
-        .code(500)
-        .send({ error: { code: "skill_query_failed", message: "Failed to read the session." } });
+      return reply.code(500).send({
+        error: {
+          code: "skill_query_failed",
+          message: "Failed to read the session.",
+        },
+      });
     }
 
     const rows = (data ?? []) as ChatRow[];
-    const assistantTurns = rows.filter((row) => row.role === "assistant" && row.content).length;
+    const assistantTurns = rows.filter(
+      (row) => row.role === "assistant" && row.content,
+    ).length;
     // Two turns is the product rule (one exchange has no procedure to extract). The
     // override exists so the path can be exercised against a short session.
     const minTurns = Number(process.env.SKILL_DISTILL_MIN_TURNS ?? 2) || 2;
@@ -183,7 +211,8 @@ export async function registerSkillDistillRoute(
       return reply.code(503).send({
         error: {
           code: "skill_distill_unavailable",
-          message: "没有可用的模型（QWEN_IMAGE_API_KEY / OPENAI_API_KEY 均未配置）。",
+          message:
+            "没有可用的模型（QWEN_IMAGE_API_KEY / OPENAI_API_KEY 均未配置）。",
         },
       });
     }
@@ -208,9 +237,15 @@ export async function registerSkillDistillRoute(
       });
       if (!response.ok) {
         const detail = (await response.text()).slice(0, 200);
-        request.log.error({ status: response.status, detail }, "skill distill failed");
+        request.log.error(
+          { status: response.status, detail },
+          "skill distill failed",
+        );
         return reply.code(502).send({
-          error: { code: "skill_distill_failed", message: `模型返回 ${response.status}：${detail}` },
+          error: {
+            code: "skill_distill_failed",
+            message: `模型返回 ${response.status}：${detail}`,
+          },
         });
       }
       const payload = (await response.json()) as {
@@ -221,10 +256,15 @@ export async function registerSkillDistillRoute(
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown error";
       return reply.code(502).send({
-        error: { code: "skill_distill_failed", message: `沉淀失败：${message}` },
+        error: {
+          code: "skill_distill_failed",
+          message: `沉淀失败：${message}`,
+        },
       });
     }
 
-    return reply.code(200).send({ draft, model: resolved.model, turns: assistantTurns });
+    return reply
+      .code(200)
+      .send({ draft, model: resolved.model, turns: assistantTurns });
   });
 }

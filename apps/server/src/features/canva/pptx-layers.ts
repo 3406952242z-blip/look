@@ -71,11 +71,18 @@ function decodeXml(text: string): string {
 }
 
 /** 从 <a:off>/<a:ext> 里取框；PPTX 的 spPr/xfrm 就在标签自己身上 */
-function readBox(xml: string): { x: number; y: number; width: number; height: number } | null {
+function readBox(
+  xml: string,
+): { x: number; y: number; width: number; height: number } | null {
   const off = /<a:off\b[^>]*>/.exec(xml)?.[0];
   const ext = /<a:ext\b[^>]*>/.exec(xml)?.[0];
   if (!off || !ext) return null;
-  return { x: emu(attr(off, "x")), y: emu(attr(off, "y")), width: emu(attr(ext, "cx")), height: emu(attr(ext, "cy")) };
+  return {
+    x: emu(attr(off, "x")),
+    y: emu(attr(off, "y")),
+    width: emu(attr(ext, "cx")),
+    height: emu(attr(ext, "cy")),
+  };
 }
 
 function solidColor(xml: string): string | null {
@@ -133,22 +140,37 @@ export function parsePptx(bytes: Buffer): PptxImport {
       skipped += 1;
       continue;
     }
-    const name = decodeXml(/<p:cNvPr\b[^>]*name="([^"]*)"/.exec(block)?.[1] ?? kind);
+    const name = decodeXml(
+      /<p:cNvPr\b[^>]*name="([^"]*)"/.exec(block)?.[1] ?? kind,
+    );
 
     if (kind === "pic") {
-      const id = attr(/<a:blip\b[^>]*r:embed="([^"]+)"/.exec(block)?.[0] ?? "", "r:embed");
+      const id = attr(
+        /<a:blip\b[^>]*r:embed="([^"]+)"/.exec(block)?.[0] ?? "",
+        "r:embed",
+      );
       const mediaPath = id ? relMap.get(id) : undefined;
       const media = mediaPath ? files[mediaPath] : undefined;
       if (!media) {
         skipped += 1;
         continue;
       }
-      layers.push({ kind: "image", name, ...box, bytes: Buffer.from(media), mimeType: mimeOf(mediaPath!) });
+      layers.push({
+        kind: "image",
+        name,
+        ...box,
+        bytes: Buffer.from(media),
+        mimeType: mimeOf(mediaPath!),
+      });
       continue;
     }
 
     const paragraphTexts = [...block.matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)]
-      .map((p) => [...p[1]!.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((t) => decodeXml(t[1]!)).join(""))
+      .map((p) =>
+        [...p[1]!.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)]
+          .map((t) => decodeXml(t[1]!))
+          .join(""),
+      )
       .filter((line) => line.length > 0);
     const text = paragraphTexts.join("\n");
 
@@ -157,7 +179,13 @@ export function parsePptx(bytes: Buffer): PptxImport {
       const sizePt = Number.parseFloat(attr(runProps, "sz") ?? "0") / 100;
       const endProps = /<a:endParaRPr\b[^>]*>/.exec(block)?.[0] ?? "";
       const fallbackPt = Number.parseFloat(attr(endProps, "sz") ?? "0") / 100;
-      const fontSize = sizePt || fallbackPt || Math.max(8, Math.round(box.height / Math.max(1, paragraphTexts.length) / 1.4));
+      const fontSize =
+        sizePt ||
+        fallbackPt ||
+        Math.max(
+          8,
+          Math.round(box.height / Math.max(1, paragraphTexts.length) / 1.4),
+        );
       layers.push({
         kind: "text",
         name,

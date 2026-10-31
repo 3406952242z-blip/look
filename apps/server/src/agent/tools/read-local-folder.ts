@@ -1,16 +1,28 @@
+import { readFile, readdir, stat } from "node:fs/promises";
+import { extname, join, resolve, sep } from "node:path";
 // P2 资料驱动策划：Agent 读取本机文件夹里的 brief/文档，作为策划输入
 import type { ToolRuntime } from "@langchain/core/tools";
 import type { BackendFactory, BackendProtocol } from "deepagents";
 import { tool } from "langchain";
 import { z } from "zod";
-import { readFile, readdir, stat } from "node:fs/promises";
-import { extname, join, resolve, sep } from "node:path";
 
 const TEXT_EXTENSIONS = new Set([
-  ".txt", ".md", ".csv", ".tsv", ".json", ".log", ".yaml", ".yml",
+  ".txt",
+  ".md",
+  ".csv",
+  ".tsv",
+  ".json",
+  ".log",
+  ".yaml",
+  ".yml",
 ]);
 const SKIP_DIRS = new Set([
-  "node_modules", ".git", ".venv", "venv", "__pycache__", ".trash",
+  "node_modules",
+  ".git",
+  ".venv",
+  "venv",
+  "__pycache__",
+  ".trash",
 ]);
 
 const MAX_FILES = 12;
@@ -23,7 +35,11 @@ const PER_FILE_CHAR_BUDGET = 6000;
  */
 function allowedRoots(): string[] {
   const configured = process.env.LOOMIC_DOCS_ROOT?.trim();
-  if (configured) return configured.split(";").map((r) => r.trim()).filter(Boolean);
+  if (configured)
+    return configured
+      .split(";")
+      .map((r) => r.trim())
+      .filter(Boolean);
   // 没有显式配置就是「没有任何可读目录」。
   //
   // 这里以前默认指向某台开发机的私人目录，而工具对所有租户无条件注册：
@@ -42,14 +58,23 @@ function isUnderRoots(target: string): boolean {
 const readLocalFolderSchema = z.object({
   path: z.string().min(1).describe("本机文件夹的绝对路径"),
   maxFiles: z.number().int().min(1).max(20).optional(),
-  search: z.string().optional().describe("可选：只返回文件名包含该关键词的文件"),
+  search: z
+    .string()
+    .optional()
+    .describe("可选：只返回文件名包含该关键词的文件"),
 });
 
 type ReadLocalFolderInput = z.infer<typeof readLocalFolderSchema>;
 
 export type ReadLocalFolderResult = {
   folder: string;
-  files: Array<{ path: string; ext: string; size: number; content?: string; skipped?: string }>;
+  files: Array<{
+    path: string;
+    ext: string;
+    size: number;
+    content?: string;
+    skipped?: string;
+  }>;
   summary: string;
 };
 
@@ -86,7 +111,19 @@ export async function runReadLocalFolder(
   const candidates = all
     .filter((p) => {
       const ext = extname(p).toLowerCase();
-      return TEXT_EXTENSIONS.has(ext) || [".pdf", ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg", ".webp"].includes(ext);
+      return (
+        TEXT_EXTENSIONS.has(ext) ||
+        [
+          ".pdf",
+          ".docx",
+          ".xlsx",
+          ".pptx",
+          ".png",
+          ".jpg",
+          ".jpeg",
+          ".webp",
+        ].includes(ext)
+      );
     })
     .filter((p) => !search || p.toLowerCase().includes(search))
     .sort()
@@ -97,7 +134,12 @@ export async function runReadLocalFolder(
     const ext = extname(p).toLowerCase();
     const size = (await stat(p)).size;
     if (!TEXT_EXTENSIONS.has(ext)) {
-      files.push({ path: p, ext, size, skipped: `${ext} 为二进制文档，暂不解析正文（可自行摘录要点放入 .md/.txt）` });
+      files.push({
+        path: p,
+        ext,
+        size,
+        skipped: `${ext} 为二进制文档，暂不解析正文（可自行摘录要点放入 .md/.txt）`,
+      });
       continue;
     }
     const raw = await readFile(p, "utf8");

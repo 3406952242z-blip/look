@@ -27,12 +27,28 @@ const skills = [
     slug: "xiaohongshu-cover",
     name: "小红书封面",
     category: "design",
-    description: "3:4 竖版封面：一句钩子标题 + 一个主体 + 强对比配色，适合知识分享与产品种草",
+    description:
+      "3:4 竖版封面：一句钩子标题 + 一个主体 + 强对比配色，适合知识分享与产品种草",
     inputs: [
       { key: "topic", label: "主题", required: true, hint: "这条笔记讲什么" },
-      { key: "hook", label: "钩子文案", required: true, hint: "≤12 字，封面上的那句话" },
-      { key: "audience", label: "给谁看", required: false, hint: "如 新手设计师 / 宝妈" },
-      { key: "tone", label: "调性", required: false, hint: "实用 / 精致 / 反差" },
+      {
+        key: "hook",
+        label: "钩子文案",
+        required: true,
+        hint: "≤12 字，封面上的那句话",
+      },
+      {
+        key: "audience",
+        label: "给谁看",
+        required: false,
+        hint: "如 新手设计师 / 宝妈",
+      },
+      {
+        key: "tone",
+        label: "调性",
+        required: false,
+        hint: "实用 / 精致 / 反差",
+      },
     ],
     outputs: ["3:4 封面图 1242×1660", "可选：同款次图 2 张"],
     content: `# 小红书封面
@@ -67,10 +83,30 @@ const skills = [
     category: "design",
     description: "1:1 白底/场景主图：商品占画面 60-70%，卖点短标签，可直接上架",
     inputs: [
-      { key: "product", label: "商品", required: true, hint: "是什么、什么材质" },
-      { key: "sellingPoints", label: "卖点", required: true, hint: "2-3 个，每个 ≤6 字" },
-      { key: "platform", label: "平台", required: false, hint: "淘宝 / 抖音 / Amazon" },
-      { key: "style", label: "风格", required: false, hint: "白底棚拍 / 生活场景" },
+      {
+        key: "product",
+        label: "商品",
+        required: true,
+        hint: "是什么、什么材质",
+      },
+      {
+        key: "sellingPoints",
+        label: "卖点",
+        required: true,
+        hint: "2-3 个，每个 ≤6 字",
+      },
+      {
+        key: "platform",
+        label: "平台",
+        required: false,
+        hint: "淘宝 / 抖音 / Amazon",
+      },
+      {
+        key: "style",
+        label: "风格",
+        required: false,
+        hint: "白底棚拍 / 生活场景",
+      },
     ],
     outputs: ["1:1 主图 2000×2000", "可选：场景图 + 细节图各 1"],
     content: `# 电商主图
@@ -103,9 +139,24 @@ const skills = [
     category: "design",
     description: "把已定的品牌视觉延展到名片/手提袋/杯套/易拉宝，保持锚点一致",
     inputs: [
-      { key: "brandKit", label: "品牌套件", required: true, hint: "选择已建好的套件" },
-      { key: "items", label: "延展物", required: true, hint: "如 名片 / 手提袋 / 杯套" },
-      { key: "material", label: "材质工艺", required: false, hint: "牛皮纸 / 烫金 / 丝网印" },
+      {
+        key: "brandKit",
+        label: "品牌套件",
+        required: true,
+        hint: "选择已建好的套件",
+      },
+      {
+        key: "items",
+        label: "延展物",
+        required: true,
+        hint: "如 名片 / 手提袋 / 杯套",
+      },
+      {
+        key: "material",
+        label: "材质工艺",
+        required: false,
+        hint: "牛皮纸 / 烫金 / 丝网印",
+      },
     ],
     outputs: ["每件一张 1:1 或 4:5 效果图", "一份锚点对照表（色/字/图形位置）"],
     content: `# 品牌延展物
@@ -140,10 +191,30 @@ const skills = [
     category: "design",
     description: "单张海报：一个视觉重心 + 信息层级清晰 + 印刷安全边距",
     inputs: [
-      { key: "purpose", label: "用途", required: true, hint: "活动 / 促销 / 展览 / 招聘" },
-      { key: "copy", label: "必须出现的文案", required: true, hint: "标题 + 时间地点 + 主办" },
-      { key: "size", label: "尺寸", required: true, hint: "A3 / 1080×1440 / 竖版 4:5" },
-      { key: "mood", label: "氛围", required: false, hint: "冷静 / 热烈 / 复古" },
+      {
+        key: "purpose",
+        label: "用途",
+        required: true,
+        hint: "活动 / 促销 / 展览 / 招聘",
+      },
+      {
+        key: "copy",
+        label: "必须出现的文案",
+        required: true,
+        hint: "标题 + 时间地点 + 主办",
+      },
+      {
+        key: "size",
+        label: "尺寸",
+        required: true,
+        hint: "A3 / 1080×1440 / 竖版 4:5",
+      },
+      {
+        key: "mood",
+        label: "氛围",
+        required: false,
+        hint: "冷静 / 热烈 / 复古",
+      },
     ],
     outputs: ["一张成品海报", "可选：方形社媒版（裁切安全版）"],
     content: `# 海报设计
@@ -179,8 +250,18 @@ const skills = [
     category: "custom",
     description: "A4 单页简历：左窄深色栏 + 右宽白栏，量化描述，可直接打印",
     inputs: [
-      { key: "role", label: "目标岗位", required: true, hint: "如 AI 设计师 / 品牌设计" },
-      { key: "experience", label: "经历条目", required: true, hint: "公司/时间/做了什么/结果" },
+      {
+        key: "role",
+        label: "目标岗位",
+        required: true,
+        hint: "如 AI 设计师 / 品牌设计",
+      },
+      {
+        key: "experience",
+        label: "经历条目",
+        required: true,
+        hint: "公司/时间/做了什么/结果",
+      },
       { key: "skills", label: "技能", required: false, hint: "工具与熟练度" },
     ],
     outputs: ["A4 单页 PDF 版面（210×297mm）", "可选：同版式英文版"],
@@ -244,7 +325,13 @@ for (const skill of skills) {
     continue;
   }
   results.push(body[0]);
-  console.log("upserted", skill.slug, "→", body[0]?.id?.slice(0, 8), `(${skill.content.length} chars)`);
+  console.log(
+    "upserted",
+    skill.slug,
+    "→",
+    body[0]?.id?.slice(0, 8),
+    `(${skill.content.length} chars)`,
+  );
 }
 
 // Install into every workspace so they show up in the canvas skill grid.
@@ -254,16 +341,28 @@ const workspaces = await fetch(`${url}/rest/v1/workspaces?select=id&limit=20`, {
 
 for (const ws of workspaces) {
   for (const skill of results) {
-    await fetch(`${url}/rest/v1/workspace_skills?on_conflict=workspace_id,skill_id`, {
-      method: "POST",
-      headers: H,
-      body: JSON.stringify({ workspace_id: ws.id, skill_id: skill.id, enabled: true }),
-    });
+    await fetch(
+      `${url}/rest/v1/workspace_skills?on_conflict=workspace_id,skill_id`,
+      {
+        method: "POST",
+        headers: H,
+        body: JSON.stringify({
+          workspace_id: ws.id,
+          skill_id: skill.id,
+          enabled: true,
+        }),
+      },
+    );
   }
 }
 
 const check = await fetch(`${skillsUrl}?select=slug,source&order=slug`, {
   headers: { apikey: key, authorization: `Bearer ${key}` },
 }).then((r) => r.json());
-console.log("total skills:", check.length, "| task-level:", check.filter((s) => s.source === "system").length);
+console.log(
+  "total skills:",
+  check.length,
+  "| task-level:",
+  check.filter((s) => s.source === "system").length,
+);
 console.log(check.map((s) => s.slug).join(", "));

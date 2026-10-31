@@ -68,37 +68,70 @@ export type DesignResearchReport = {
   created_at: string;
 };
 
-export async function fetchConnectors(accessToken: string): Promise<{ connectors: ProjectConnector[] }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, { headers: authHeaders(accessToken) });
+export async function fetchConnectors(
+  accessToken: string,
+): Promise<{ connectors: ProjectConnector[] }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, {
+    headers: authHeaders(accessToken),
+  });
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as { connectors: ProjectConnector[] };
 }
 
-export async function createConnector(accessToken: string, data: { name: string; url: string; kind: ProjectConnector["kind"] }): Promise<{ connector: ProjectConnector }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, { method: "POST", headers: authJsonHeaders(accessToken), body: JSON.stringify(data) });
+export async function createConnector(
+  accessToken: string,
+  data: { name: string; url: string; kind: ProjectConnector["kind"] },
+): Promise<{ connector: ProjectConnector }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/connectors`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify(data),
+  });
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as { connector: ProjectConnector };
 }
 
-export async function deleteConnector(accessToken: string, connectorId: string): Promise<void> {
-  const response = await fetch(`${getServerBaseUrl()}/api/connectors/${connectorId}`, { method: "DELETE", headers: authHeaders(accessToken) });
+export async function deleteConnector(
+  accessToken: string,
+  connectorId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/connectors/${connectorId}`,
+    { method: "DELETE", headers: authHeaders(accessToken) },
+  );
   if (!response.ok) return handleErrorResponse(response);
 }
 
-export async function testConnector(accessToken: string, connectorId: string): Promise<{ ok: boolean; status: number; title?: string; error?: string }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/connectors/${connectorId}/test`, { method: "POST", headers: authHeaders(accessToken) });
+export async function testConnector(
+  accessToken: string,
+  connectorId: string,
+): Promise<{ ok: boolean; status: number; title?: string; error?: string }> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/connectors/${connectorId}/test`,
+    { method: "POST", headers: authHeaders(accessToken) },
+  );
   const body = await response.json().catch(() => ({}));
-  if (!response.ok && response.status !== 422) return handleErrorResponse(response);
-  return body as { ok: boolean; status: number; title?: string; error?: string };
+  if (!response.ok && response.status !== 422)
+    return handleErrorResponse(response);
+  return body as {
+    ok: boolean;
+    status: number;
+    title?: string;
+    error?: string;
+  };
 }
 
-export async function fetchResearchReports(accessToken: string, projectId: string): Promise<{ reports: DesignResearchReport[] }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/projects/${projectId}/research-reports`, { headers: authHeaders(accessToken) });
+export async function fetchResearchReports(
+  accessToken: string,
+  projectId: string,
+): Promise<{ reports: DesignResearchReport[] }> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/projects/${projectId}/research-reports`,
+    { headers: authHeaders(accessToken) },
+  );
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as { reports: DesignResearchReport[] };
 }
-
-
 
 export async function createRun(
   payload: RunCreateRequest,
@@ -601,14 +634,11 @@ export async function editImageDirect(
     quality?: string;
   },
 ): Promise<EditImageResponse> {
-  const response = await fetch(
-    `${getServerBaseUrl()}/api/agent/edit-image`,
-    {
-      method: "POST",
-      headers: authJsonHeaders(accessToken),
-      body: JSON.stringify(input),
-    },
-  );
+  const response = await fetch(`${getServerBaseUrl()}/api/agent/edit-image`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify(input),
+  });
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as EditImageResponse;
 }
@@ -681,9 +711,12 @@ export async function getStoryboard(
   accessToken: string,
   jobId: string,
 ): Promise<StoryboardStatus> {
-  const response = await fetch(`${getServerBaseUrl()}/api/storyboard/${jobId}`, {
-    headers: authHeaders(accessToken),
-  });
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/storyboard/${jobId}`,
+    {
+      headers: authHeaders(accessToken),
+    },
+  );
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as StoryboardStatus;
 }
@@ -820,13 +853,20 @@ export async function distillSkillFromSession(
   accessToken: string,
   sessionId: string,
 ): Promise<{ draft: SkillDraft; model: string; turns: number }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/skills/from-session`, {
-    method: "POST",
-    headers: authJsonHeaders(accessToken),
-    body: JSON.stringify({ sessionId }),
-  });
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/skills/from-session`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      body: JSON.stringify({ sessionId }),
+    },
+  );
   if (!response.ok) return handleErrorResponse(response);
-  return (await response.json()) as { draft: SkillDraft; model: string; turns: number };
+  return (await response.json()) as {
+    draft: SkillDraft;
+    model: string;
+    turns: number;
+  };
 }
 
 export async function updateSkill(
@@ -1051,12 +1091,16 @@ export async function exportCanvasPsd(
   missingImages: number;
 }> {
   const query = options.compress ? "?compress=1" : "";
-  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd${query}`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd${query}`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
   if (!response.ok) return handleErrorResponse(response);
-  const numberHeader = (name: string) => Number(response.headers.get(name) ?? 0) || 0;
+  const numberHeader = (name: string) =>
+    Number(response.headers.get(name) ?? 0) || 0;
   return {
     blob: await response.blob(),
     textLayers: numberHeader("x-text-layers"),
@@ -1092,11 +1136,17 @@ export async function traceCanvasElement(
   canvasId: string,
   options: { elementId?: string; maxColors?: number; binary?: boolean } = {},
 ): Promise<{ svg: string; bytes: number; colors: number; paths: number }> {
-  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/trace`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify(options),
-  });
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/trace`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(options),
+    },
+  );
   if (!response.ok) return handleErrorResponse(response);
   return {
     svg: await response.text(),
@@ -1107,12 +1157,22 @@ export async function traceCanvasElement(
 }
 
 // ── 可画连接器 ────────────────────────────────────────────────────────────
-export type CanvaDesignSummary = { id: string; title: string; thumbnailUrl?: string; updatedAt?: string };
+export type CanvaDesignSummary = {
+  id: string;
+  title: string;
+  thumbnailUrl?: string;
+  updatedAt?: string;
+};
 
-export async function canvaStatus(accessToken: string): Promise<{ connected: boolean; expiresAt: string | null }> {
-  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/status`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+export async function canvaStatus(
+  accessToken: string,
+): Promise<{ connected: boolean; expiresAt: string | null }> {
+  const res = await fetch(
+    `${getServerBaseUrl()}/api/integrations/canva/status`,
+    {
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
   if (!res.ok) return handleErrorResponse(res);
   return res.json();
 }
@@ -1121,29 +1181,46 @@ export async function canvaConnect(
   accessToken: string,
   payload: { accessToken: string; refreshToken?: string; scope?: string },
 ): Promise<{ connected: boolean }> {
-  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/connect`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify(payload),
-  });
+  const res = await fetch(
+    `${getServerBaseUrl()}/api/integrations/canva/connect`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    },
+  );
   if (!res.ok) return handleErrorResponse(res);
   return res.json();
 }
 
-export async function canvaDisconnect(accessToken: string): Promise<{ connected: boolean }> {
-  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/disconnect`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+export async function canvaDisconnect(
+  accessToken: string,
+): Promise<{ connected: boolean }> {
+  const res = await fetch(
+    `${getServerBaseUrl()}/api/integrations/canva/disconnect`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
   if (!res.ok) return handleErrorResponse(res);
   return res.json();
 }
 
-export async function canvaDesigns(accessToken: string, query?: string): Promise<CanvaDesignSummary[]> {
+export async function canvaDesigns(
+  accessToken: string,
+  query?: string,
+): Promise<CanvaDesignSummary[]> {
   const suffix = query ? `?query=${encodeURIComponent(query)}` : "";
-  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/designs${suffix}`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+  const res = await fetch(
+    `${getServerBaseUrl()}/api/integrations/canva/designs${suffix}`,
+    {
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
   if (!res.ok) return handleErrorResponse(res);
   const data = (await res.json()) as { designs: CanvaDesignSummary[] };
   return data.designs ?? [];
@@ -1153,12 +1230,24 @@ export async function canvaDesigns(accessToken: string, query?: string): Promise
 export async function canvaLayerDesign(
   accessToken: string,
   designId: string,
-): Promise<{ blob: Blob; layers: number; textLayers: number; imageLayers: number; shapeLayers: number }> {
-  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/layer`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ designId }),
-  });
+): Promise<{
+  blob: Blob;
+  layers: number;
+  textLayers: number;
+  imageLayers: number;
+  shapeLayers: number;
+}> {
+  const res = await fetch(
+    `${getServerBaseUrl()}/api/integrations/canva/layer`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ designId }),
+    },
+  );
   if (!res.ok) return handleErrorResponse(res);
   const read = (key: string) => Number(res.headers.get(key) ?? 0) || 0;
   return {
@@ -1177,7 +1266,10 @@ export async function canvaPush(
 ): Promise<{ designId: string | null; url: string | null; layers: number }> {
   const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/push`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${accessToken}`,
+    },
     body: JSON.stringify(payload),
   });
   if (!res.ok) return handleErrorResponse(res);

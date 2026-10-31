@@ -57,7 +57,12 @@ export function computeCropForAspect(
   height: number,
   targetRatio: number,
 ): DerivedGeometry {
-  if (!(width > 0) || !(height > 0) || !(targetRatio > 0) || !Number.isFinite(targetRatio)) {
+  if (
+    !(width > 0) ||
+    !(height > 0) ||
+    !(targetRatio > 0) ||
+    !Number.isFinite(targetRatio)
+  ) {
     return {
       crop: { x: 0, y: 0, width: 1, height: 1 },
       width: Math.max(width, 0),

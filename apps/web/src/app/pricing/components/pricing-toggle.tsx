@@ -1,8 +1,8 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n";
 import { motion } from "framer-motion";
 import type { BillingPeriod } from "./pricing-data";
-import { useLocale } from "@/lib/i18n";
 
 interface PricingToggleProps {
   value: BillingPeriod;

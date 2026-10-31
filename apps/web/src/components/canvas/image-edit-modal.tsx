@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 /**
  * ImageEditModal — P0 圈选局部重绘 / 扩图
  *
@@ -16,13 +18,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { editImageDirect } from "@/lib/server-api";
-import { getServerBaseUrl } from "@/lib/env";
-import { useLocale } from "@/lib/i18n";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
 } from "@/lib/canvas-elements";
+import { getServerBaseUrl } from "@/lib/env";
+import { useLocale } from "@/lib/i18n";
+import { editImageDirect } from "@/lib/server-api";
 
 type SourceElement = {
   id: string;
@@ -95,14 +97,20 @@ export function ImageEditModal({
   }, [excalidrawApi, sourceElement.fileId]);
 
   const displayScale = img
-    ? Math.min(MAX_DISPLAY / img.naturalWidth, MAX_DISPLAY / img.naturalHeight, 1)
+    ? Math.min(
+        MAX_DISPLAY / img.naturalWidth,
+        MAX_DISPLAY / img.naturalHeight,
+        1,
+      )
     : 1;
   const dispW = img ? Math.round(img.naturalWidth * displayScale) : 0;
   const dispH = img ? Math.round(img.naturalHeight * displayScale) : 0;
 
   // Outpaint preview geometry (display coords)
-  const padDispW = mode === "outpaint" ? Math.round(dispW * (outpaintScale - 1) / 2) : 0;
-  const padDispH = mode === "outpaint" ? Math.round(dispH * (outpaintScale - 1) / 2) : 0;
+  const padDispW =
+    mode === "outpaint" ? Math.round((dispW * (outpaintScale - 1)) / 2) : 0;
+  const padDispH =
+    mode === "outpaint" ? Math.round((dispH * (outpaintScale - 1)) / 2) : 0;
   const canvasDispW = dispW + padDispW * 2;
   const canvasDispH = dispH + padDispH * 2;
 
@@ -120,7 +128,7 @@ export function ImageEditModal({
     const cell = 12;
     for (let y = 0; y < canvasDispH; y += cell) {
       for (let x = 0; x < canvasDispW; x += cell) {
-        ctx.fillStyle = ((x / cell + y / cell) % 2 === 0) ? "#e5e7eb" : "#f3f4f6";
+        ctx.fillStyle = (x / cell + y / cell) % 2 === 0 ? "#e5e7eb" : "#f3f4f6";
         ctx.fillRect(x, y, cell, cell);
       }
     }
@@ -143,7 +151,17 @@ export function ImageEditModal({
       ctx.strokeRect(0.5, 0.5, canvasDispW - 1, canvasDispH - 1);
       ctx.setLineDash([]);
     }
-  }, [img, dispW, dispH, canvasDispW, canvasDispH, mode, selRect, padDispW, padDispH]);
+  }, [
+    img,
+    dispW,
+    dispH,
+    canvasDispW,
+    canvasDispH,
+    mode,
+    selRect,
+    padDispW,
+    padDispH,
+  ]);
 
   const toCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -174,7 +192,10 @@ export function ImageEditModal({
     dragStartRef.current = null;
   };
 
-  const buildRequest = useCallback((): { image: string; mask?: string } | null => {
+  const buildRequest = useCallback((): {
+    image: string;
+    mask?: string;
+  } | null => {
     if (!img) return null;
     if (mode === "inpaint" || mode === "text") {
       if (!selRect || selRect.w < 8 || selRect.h < 8) return null;
@@ -228,8 +249,19 @@ export function ImageEditModal({
     mctx.fillRect(0, 0, w, h);
     mctx.clearRect(ox, oy, img.naturalWidth, img.naturalHeight);
 
-    return { image: padded.toDataURL("image/png"), mask: mask.toDataURL("image/png") };
-  }, [img, mode, selRect, outpaintScale, excalidrawApi, sourceElement.fileId, displayScale]);
+    return {
+      image: padded.toDataURL("image/png"),
+      mask: mask.toDataURL("image/png"),
+    };
+  }, [
+    img,
+    mode,
+    selRect,
+    outpaintScale,
+    excalidrawApi,
+    sourceElement.fileId,
+    displayScale,
+  ]);
 
   const canSubmit =
     !!img &&
@@ -283,10 +315,17 @@ export function ImageEditModal({
         const dataURL = await fetchAsDataURL((data as any).url);
         const fileId = generateId();
         excalidrawApi.addFiles([
-          { id: fileId, dataURL, mimeType: (data as any).mimeType ?? "image/png", created: Date.now() },
+          {
+            id: fileId,
+            dataURL,
+            mimeType: (data as any).mimeType ?? "image/png",
+            created: Date.now(),
+          },
         ]);
         const ratio =
-          (data as any).height > 0 ? (data as any).width / (data as any).height : 1;
+          (data as any).height > 0
+            ? (data as any).width / (data as any).height
+            : 1;
         const elW = sourceElement.width;
         const elH = Math.round(elW / ratio);
         const imageElement = createExcalidrawImageElement({
@@ -338,7 +377,8 @@ export function ImageEditModal({
         { id: fileId, dataURL, mimeType: result.mimeType, created: Date.now() },
       ]);
       // place below the source element, keep result aspect at similar size
-      const baseW = sourceElement.width * (mode === "outpaint" ? outpaintScale : 1);
+      const baseW =
+        sourceElement.width * (mode === "outpaint" ? outpaintScale : 1);
       const ratio = result.height > 0 ? result.width / result.height : 1;
       const elW = baseW;
       const elH = Math.round(baseW / ratio);
@@ -348,7 +388,10 @@ export function ImageEditModal({
         y: sourceElement.y + sourceElement.height + 48,
         width: elW,
         height: elH,
-        title: (mode === "text" ? replaceText.trim() : prompt.trim()).slice(0, 60),
+        title: (mode === "text" ? replaceText.trim() : prompt.trim()).slice(
+          0,
+          60,
+        ),
         source: "generated",
         storageUrl: result.url,
         sourceElementIds: [sourceElement.id],
@@ -364,20 +407,27 @@ export function ImageEditModal({
       setError(err instanceof Error ? err.message : "生成失败，请重试。");
       setLoading(false);
     }
-  }, [canSubmit, buildRequest, accessToken, prompt, replaceText, quality, excalidrawApi, sourceElement, mode, outpaintScale, onClose]);
+  }, [
+    canSubmit,
+    buildRequest,
+    accessToken,
+    prompt,
+    replaceText,
+    quality,
+    excalidrawApi,
+    sourceElement,
+    mode,
+    outpaintScale,
+    onClose,
+  ]);
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={onClose}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <div
-        className="w-[560px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="w-[560px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{t("AI 编辑图片")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            {t("AI 编辑图片")}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -389,18 +439,23 @@ export function ImageEditModal({
 
         {/* Mode tabs */}
         <div className="mb-3 flex gap-1 rounded-lg bg-muted p-1">
-          {([
-            ["inpaint", "局部重绘"],
-            ["text", "改文字"],
-            ["layer", "拆分图层"],
-            ["outpaint", "扩图"],
-            ["background", "换背景"],
-          ] as const).map(([m, label]) => (
+          {(
+            [
+              ["inpaint", "局部重绘"],
+              ["text", "改文字"],
+              ["layer", "拆分图层"],
+              ["outpaint", "扩图"],
+              ["background", "换背景"],
+            ] as const
+          ).map(([m, label]) => (
             <button
               key={m}
               type="button"
               disabled={loading}
-              onClick={() => { setMode(m); setSelRect(null); }}
+              onClick={() => {
+                setMode(m);
+                setSelRect(null);
+              }}
               className={`flex-1 rounded-md px-3 py-1.5 text-xs transition-colors ${
                 mode === m
                   ? "bg-card text-foreground shadow-sm"
@@ -417,7 +472,9 @@ export function ImageEditModal({
           <canvas
             ref={displayRef}
             className={`max-w-full rounded-lg border border-border ${
-              (mode === "inpaint" || mode === "text") ? "cursor-crosshair" : "cursor-default"
+              mode === "inpaint" || mode === "text"
+                ? "cursor-crosshair"
+                : "cursor-default"
             }`}
             style={{ touchAction: "none" }}
             onPointerDown={onPointerDown}
@@ -430,10 +487,10 @@ export function ImageEditModal({
           {mode === "layer"
             ? "一键把主体从背景中分离，生成透明背景的新图层（可单独移动/下载）"
             : mode === "text"
-            ? "框住要修改的文字（红框），在下方输入新文字——AI 会按原字体样式替换"
-            : mode === "inpaint"
-              ? "在图片上拖拽框选要重绘的区域（红框内会被重新生成）"
-              : `在原图四周扩展 ${(outpaintScale - 1) * 100}%（蓝框内的新增区域由 AI 补全）`}
+              ? "框住要修改的文字（红框），在下方输入新文字——AI 会按原字体样式替换"
+              : mode === "inpaint"
+                ? "在图片上拖拽框选要重绘的区域（红框内会被重新生成）"
+                : `在原图四周扩展 ${(outpaintScale - 1) * 100}%（蓝框内的新增区域由 AI 补全）`}
         </div>
 
         {mode === "outpaint" && (
@@ -511,7 +568,7 @@ export function ImageEditModal({
           </button>
         </div>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

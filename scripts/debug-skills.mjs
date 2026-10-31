@@ -9,11 +9,20 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
 );
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "demo@loomic.dev", password: "LookDemo2026!" }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "demo@loomic.dev",
+      password: "LookDemo2026!",
+    }),
+  },
+);
 const { access_token: token } = await login.json();
 const H = { Authorization: `Bearer ${token}`, accept: "application/json" };
 
@@ -25,5 +34,7 @@ for (const path of ["/api/workspaces/skills", "/api/skills"]) {
     const j = JSON.parse(body);
     n = Array.isArray(j) ? j.length : (j.skills ?? []).length;
   } catch {}
-  console.log(`${res.status} ${path} count=${n} ${body.slice(0, 180).replace(/\s+/g, " ")}`);
+  console.log(
+    `${res.status} ${path} count=${n} ${body.slice(0, 180).replace(/\s+/g, " ")}`,
+  );
 }

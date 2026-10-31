@@ -12,13 +12,25 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
 );
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test@loomic.dev", password: env.TEST_ACCOUNT_PASSWORD }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "test@loomic.dev",
+      password: env.TEST_ACCOUNT_PASSWORD,
+    }),
+  },
+);
 const { access_token } = await login.json();
-const H = { authorization: `Bearer ${access_token}`, "content-type": "application/json" };
+const H = {
+  authorization: `Bearer ${access_token}`,
+  "content-type": "application/json",
+};
 const base = "http://127.0.0.1:8080";
 
 const created = await fetch(`${base}/api/commissions`, {
@@ -26,7 +38,8 @@ const created = await fetch(`${base}/api/commissions`, {
   headers: H,
   body: JSON.stringify({
     name: "probe-commission",
-    prompt: "极简构图：一张米白色纸面，中央一枚深墨绿色圆形印章，右下角一行细小衬线字，大量留白",
+    prompt:
+      "极简构图：一张米白色纸面，中央一枚深墨绿色圆形印章，右下角一行细小衬线字，大量留白",
     cadence: "weekly",
     aspectRatio: "1:1",
   }),
@@ -46,8 +59,18 @@ if (run.status !== 200) {
   process.exit(0);
 }
 console.log("imageUrl:", body.imageUrl?.slice(0, 120));
-console.log("runCount:", body.commission?.runCount, "| nextRunAt:", body.commission?.nextRunAt);
+console.log(
+  "runCount:",
+  body.commission?.runCount,
+  "| nextRunAt:",
+  body.commission?.nextRunAt,
+);
 
 const head = await fetch(body.imageUrl, { method: "HEAD" });
-console.log("image HEAD →", head.status, head.headers.get("content-length"), "bytes");
+console.log(
+  "image HEAD →",
+  head.status,
+  head.headers.get("content-length"),
+  "bytes",
+);
 console.log("commissionId (delete with this):", id);

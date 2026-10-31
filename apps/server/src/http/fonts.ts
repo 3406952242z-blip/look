@@ -1,7 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { ProxyAgent, fetch as undiciFetch } from "undici";
 import type { ServerEnv } from "../config/env.js";
-import { loadFontFile, loadFontWoff2, sanitizeFamily } from "../features/fonts/font-file.js";
+import {
+  loadFontFile,
+  loadFontWoff2,
+  sanitizeFamily,
+} from "../features/fonts/font-file.js";
 
 type GoogleFontItem = {
   family: string;
@@ -40,7 +44,9 @@ async function loadGoogleFonts(apiKey: string): Promise<GoogleFontItem[]> {
     return fontsCache?.fonts ?? [];
   }
 
-  const data = (await res.json()) as { items: Array<{ family: string; category: string; variants: string[] }> };
+  const data = (await res.json()) as {
+    items: Array<{ family: string; category: string; variants: string[] }>;
+  };
   return (data.items ?? []).map((item) => ({
     family: item.family,
     category: item.category,
@@ -87,7 +93,10 @@ export function registerFontsRoutes(
    * 字体来自 Google Fonts（OFL/Apache 等开放授权），我们只做一次转取 + 缓存。
    */
   app.get("/api/fonts/file", async (request, reply) => {
-    const { family, weight } = request.query as { family?: string; weight?: string };
+    const { family, weight } = request.query as {
+      family?: string;
+      weight?: string;
+    };
     const safe = sanitizeFamily(family ?? "");
     if (!safe) {
       reply.code(400);
@@ -115,13 +124,19 @@ export function registerFontsRoutes(
    * 这里把随包的开源字体发给浏览器，画布、SVG 转曲、PSD 位图三处吃同一份文件。
    */
   app.get("/api/fonts/web", async (request, reply) => {
-    const { family, weight } = request.query as { family?: string; weight?: string };
+    const { family, weight } = request.query as {
+      family?: string;
+      weight?: string;
+    };
     const safe = sanitizeFamily(family ?? "");
     if (!safe) {
       reply.code(400);
       return { error: "family_required" };
     }
-    const font = await loadFontWoff2(safe, Number(weight ?? 400) >= 600 ? 700 : 400);
+    const font = await loadFontWoff2(
+      safe,
+      Number(weight ?? 400) >= 600 ? 700 : 400,
+    );
     if (!font) {
       reply.code(404);
       return { error: "font_unavailable", family: safe };

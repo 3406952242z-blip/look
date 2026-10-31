@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { Check, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { SectionHeader } from "@/components/landing/section-header";
 import { StaggerContainer, scaleUp } from "@/components/landing/motion";
+import { SectionHeader } from "@/components/landing/section-header";
+import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { Check, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 // ---------------------------------------------------------------------------
 // Pricing plan data
@@ -31,12 +31,7 @@ const PLANS: PricingPlan[] = [
     name: "免费版",
     price: "¥0",
     period: "永久免费",
-    features: [
-      "每月 10 次 AI 生成",
-      "基础设计模板",
-      "单项目空间",
-      "社区支持",
-    ],
+    features: ["每月 10 次 AI 生成", "基础设计模板", "单项目空间", "社区支持"],
     cta: "免费开始",
     href: "/register",
     highlighted: false,

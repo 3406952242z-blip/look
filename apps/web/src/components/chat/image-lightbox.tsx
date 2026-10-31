@@ -25,6 +25,7 @@ function LightboxBtn({
       className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
     >
       <svg
+        aria-hidden="true"
         className="h-[18px] w-[18px]"
         viewBox="0 0 24 24"
         fill="none"
@@ -208,6 +209,7 @@ export function ImageLightbox({
         className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white/80 backdrop-blur-md transition-colors hover:bg-black/60 hover:text-white"
       >
         <svg
+          aria-hidden="true"
           className="h-5 w-5"
           viewBox="0 0 24 24"
           fill="none"
@@ -246,11 +248,17 @@ export function ImageLightbox({
           <path d="M4 12h16" />
         </LightboxBtn>
         <div className="mx-1 h-4 w-px bg-white/20" />
-        <LightboxBtn title="\u9006\u65f6\u9488\u65cb\u8f6c" onClick={handleRotateCCW}>
+        <LightboxBtn
+          title="\u9006\u65f6\u9488\u65cb\u8f6c"
+          onClick={handleRotateCCW}
+        >
           <path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8" />
           <path d="M3 3v5h5" />
         </LightboxBtn>
-        <LightboxBtn title="\u987a\u65f6\u9488\u65cb\u8f6c (R)" onClick={handleRotateCW}>
+        <LightboxBtn
+          title="\u987a\u65f6\u9488\u65cb\u8f6c (R)"
+          onClick={handleRotateCW}
+        >
           <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
           <path d="M21 3v5h-5" />
         </LightboxBtn>
@@ -291,6 +299,7 @@ export const ChatImage = React.memo(function ChatImage({
         title="Image failed to load"
       >
         <svg
+          aria-hidden="true"
           className="h-5 w-5 opacity-40"
           viewBox="0 0 24 24"
           fill="none"
@@ -314,11 +323,7 @@ export const ChatImage = React.memo(function ChatImage({
         onError={() => setLoadError(true)}
       />
       {open && (
-        <ImageLightbox
-          src={src}
-          alt={alt}
-          onClose={() => setOpen(false)}
-        />
+        <ImageLightbox src={src} alt={alt} onClose={() => setOpen(false)} />
       )}
     </>
   );

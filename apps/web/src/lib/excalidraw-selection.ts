@@ -8,7 +8,9 @@
  */
 
 type SelectionApi = {
-  getAppState?: () => { selectedElementIds?: Record<string, boolean> } | undefined;
+  getAppState?: () =>
+    | { selectedElementIds?: Record<string, boolean> }
+    | undefined;
   getSceneElements?: () => unknown[];
 };
 
@@ -20,9 +22,9 @@ export function readSelectedIds(api: SelectionApi): string[] {
     .map(([id]) => id);
 }
 
-export function readSelectedElements<T extends { id: string; isDeleted?: boolean }>(
-  api: SelectionApi,
-): T[] {
+export function readSelectedElements<
+  T extends { id: string; isDeleted?: boolean },
+>(api: SelectionApi): T[] {
   const ids = new Set(readSelectedIds(api));
   if (ids.size === 0) return [];
   const scene = (api.getSceneElements?.() ?? []) as T[];

@@ -9,13 +9,25 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
 );
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test@loomic.dev", password: env.TEST_ACCOUNT_PASSWORD }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "test@loomic.dev",
+      password: env.TEST_ACCOUNT_PASSWORD,
+    }),
+  },
+);
 const { access_token } = await login.json();
-const H = { authorization: `Bearer ${access_token}`, "content-type": "application/json" };
+const H = {
+  authorization: `Bearer ${access_token}`,
+  "content-type": "application/json",
+};
 const base = "http://127.0.0.1:8080";
 
 const created = await fetch(`${base}/api/commissions`, {
@@ -29,10 +41,17 @@ const created = await fetch(`${base}/api/commissions`, {
   }),
 });
 const createdBody = await created.json();
-console.log("POST →", created.status, createdBody.commission?.name, createdBody.commission?.nextRunAt);
+console.log(
+  "POST →",
+  created.status,
+  createdBody.commission?.name,
+  createdBody.commission?.nextRunAt,
+);
 const id = createdBody.commission?.id;
 
-const listed = await fetch(`${base}/api/commissions`, { headers: H }).then((r) => r.json());
+const listed = await fetch(`${base}/api/commissions`, { headers: H }).then(
+  (r) => r.json(),
+);
 console.log("GET →", listed.commissions?.length, "rows");
 
 const patched = await fetch(`${base}/api/commissions/${id}`, {
@@ -41,7 +60,13 @@ const patched = await fetch(`${base}/api/commissions/${id}`, {
   body: JSON.stringify({ cadence: "daily", enabled: false }),
 });
 const patchedBody = await patched.json();
-console.log("PATCH →", patched.status, patchedBody.commission?.cadence, "enabled:", patchedBody.commission?.enabled);
+console.log(
+  "PATCH →",
+  patched.status,
+  patchedBody.commission?.cadence,
+  "enabled:",
+  patchedBody.commission?.enabled,
+);
 
 // A DELETE with content-type: application/json and no body is a 400 from Fastify.
 const removed = await fetch(`${base}/api/commissions/${id}`, {
@@ -50,5 +75,7 @@ const removed = await fetch(`${base}/api/commissions/${id}`, {
 });
 console.log("DELETE →", removed.status);
 
-const after = await fetch(`${base}/api/commissions`, { headers: H }).then((r) => r.json());
+const after = await fetch(`${base}/api/commissions`, { headers: H }).then((r) =>
+  r.json(),
+);
 console.log("GET after →", after.commissions?.length, "rows");

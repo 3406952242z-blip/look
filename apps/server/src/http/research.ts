@@ -4,10 +4,13 @@ import { z } from "zod";
 import { runDesignResearch } from "../agent/tools/design-research.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import {
-  ResearchServiceError,
   type ResearchService,
+  ResearchServiceError,
 } from "../features/research/research-service.js";
-import type { RequestAuthenticator, UserSupabaseClient } from "../supabase/user.js";
+import type {
+  RequestAuthenticator,
+  UserSupabaseClient,
+} from "../supabase/user.js";
 
 const connectorCreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -34,7 +37,9 @@ export async function registerResearchRoutes(
     try {
       const user = await requireUser(request, reply, options.auth);
       if (!user) return;
-      return reply.send({ connectors: await options.researchService.listConnectors(user) });
+      return reply.send({
+        connectors: await options.researchService.listConnectors(user),
+      });
     } catch (error) {
       return sendError(reply, error);
     }
@@ -61,7 +66,10 @@ export async function registerResearchRoutes(
       const user = await requireUser(request, reply, options.auth);
       if (!user) return;
       const { connectorId } = request.params as { connectorId: string };
-      await options.researchService.deleteConnector(user, z.string().uuid().parse(connectorId));
+      await options.researchService.deleteConnector(
+        user,
+        z.string().uuid().parse(connectorId),
+      );
       return reply.code(204).send();
     } catch (error) {
       return sendError(reply, error);
@@ -73,7 +81,10 @@ export async function registerResearchRoutes(
       const user = await requireUser(request, reply, options.auth);
       if (!user) return;
       const { connectorId } = request.params as { connectorId: string };
-      const result = await options.researchService.testConnector(user, z.string().uuid().parse(connectorId));
+      const result = await options.researchService.testConnector(
+        user,
+        z.string().uuid().parse(connectorId),
+      );
       return reply.code(result.ok ? 200 : 422).send(result);
     } catch (error) {
       return sendError(reply, error);
@@ -102,30 +113,48 @@ export async function registerResearchRoutes(
       const user = await requireUser(request, reply, options.auth);
       if (!user) return;
       const { reportId } = request.params as { reportId: string };
-      await options.researchService.deleteReport(user, z.string().uuid().parse(reportId));
+      await options.researchService.deleteReport(
+        user,
+        z.string().uuid().parse(reportId),
+      );
       return reply.code(204).send();
     } catch (error) {
       return sendError(reply, error);
     }
   });
 
-  app.get("/api/projects/:projectId/research-reports", async (request, reply) => {
-    try {
-      const user = await requireUser(request, reply, options.auth);
-      if (!user) return;
-      const { projectId } = request.params as { projectId: string };
-      const reports = await options.researchService.listReports(user, z.string().uuid().parse(projectId));
-      return reply.send({ reports });
-    } catch (error) {
-      return sendError(reply, error);
-    }
-  });
+  app.get(
+    "/api/projects/:projectId/research-reports",
+    async (request, reply) => {
+      try {
+        const user = await requireUser(request, reply, options.auth);
+        if (!user) return;
+        const { projectId } = request.params as { projectId: string };
+        const reports = await options.researchService.listReports(
+          user,
+          z.string().uuid().parse(projectId),
+        );
+        return reply.send({ reports });
+      } catch (error) {
+        return sendError(reply, error);
+      }
+    },
+  );
 }
 
-async function requireUser(request: Parameters<RequestAuthenticator["authenticate"]>[0], reply: FastifyReply, auth: RequestAuthenticator) {
+async function requireUser(
+  request: Parameters<RequestAuthenticator["authenticate"]>[0],
+  reply: FastifyReply,
+  auth: RequestAuthenticator,
+) {
   const user = await auth.authenticate(request);
   if (!user) {
-    reply.code(401).send({ error: { code: "unauthorized", message: "Missing or invalid bearer token." } });
+    reply.code(401).send({
+      error: {
+        code: "unauthorized",
+        message: "Missing or invalid bearer token.",
+      },
+    });
     return null;
   }
   return user;
@@ -133,10 +162,23 @@ async function requireUser(request: Parameters<RequestAuthenticator["authenticat
 
 function sendError(reply: FastifyReply, error: unknown) {
   if (error instanceof z.ZodError) {
-    return reply.code(400).send({ error: { code: "invalid_request", message: error.issues[0]?.message ?? "Invalid request." } });
+    return reply.code(400).send({
+      error: {
+        code: "invalid_request",
+        message: error.issues[0]?.message ?? "Invalid request.",
+      },
+    });
   }
   if (error instanceof ResearchServiceError) {
-    return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message } });
+    return reply
+      .code(error.statusCode)
+      .send({ error: { code: error.code, message: error.message } });
   }
-  return reply.code(500).send({ error: { code: "research_query_failed", message: error instanceof Error ? error.message : "Research request failed." } });
+  return reply.code(500).send({
+    error: {
+      code: "research_query_failed",
+      message:
+        error instanceof Error ? error.message : "Research request failed.",
+    },
+  });
 }

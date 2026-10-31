@@ -70,7 +70,9 @@ const askQuestionsSchema = z.object({
 export function createUserQuestionsTool(): StructuredTool {
   return tool(
     async (rawInput) => {
-      const questions = questionListSchema.parse(normalizeQuestions(rawInput.questions));
+      const questions = questionListSchema.parse(
+        normalizeQuestions(rawInput.questions),
+      );
       return {
         summary: `已向用户发送 ${questions.length} 个问题，等待回答。用户的回答会作为新消息返回，在此之前不要开始生成。`,
         questions,

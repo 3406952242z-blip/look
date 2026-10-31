@@ -4,11 +4,11 @@ import type { BrandKitAsset } from "@loomic/shared";
 import { Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useLocale } from "@/lib/i18n";
 import { cn } from "../../lib/utils";
 import { FontPickerDialog } from "./font-picker-dialog";
 import { InlineInput } from "./inline-input";
 import { SectionHeader } from "./section-header";
-import { useLocale } from "@/lib/i18n";
 
 interface FontSectionProps {
   fonts: BrandKitAsset[];
@@ -67,7 +67,11 @@ export function FontSection({
     setMenuOpen(false);
     const name = window.prompt("输入字体名称");
     if (!name?.trim()) return;
-    onAddFont({ family: name.trim(), variant: "regular", category: "sans-serif" });
+    onAddFont({
+      family: name.trim(),
+      variant: "regular",
+      category: "sans-serif",
+    });
   }, [onAddFont]);
 
   const handlePickerSelect = useCallback(

@@ -35,19 +35,30 @@ export function finalizeToolBlocks<T extends BlockLike>(
     const record = asRecord(block);
 
     // 有产物就说明工具实际干完了，只是完成事件没走到这里
-    const hasArtifacts = Array.isArray(record.artifacts) && record.artifacts.length > 0;
+    const hasArtifacts =
+      Array.isArray(record.artifacts) && record.artifacts.length > 0;
     if (hasArtifacts) {
-      return { ...(block as object), status: "completed", finishedBy: "artifacts" } as unknown as T;
+      return {
+        ...(block as object),
+        status: "completed",
+        finishedBy: "artifacts",
+      } as unknown as T;
     }
 
     if (terminal === "completed") {
       // run 完成了，工具却不声不响 —— 结果走了别的通道（画布更新）。
       // 标完成是对的，但留下记号，方便以后统计"有多少工具靠自己回填"。
-      return { ...(block as object), status: "completed", finishedBy: "run_completed" } as unknown as T;
+      return {
+        ...(block as object),
+        status: "completed",
+        finishedBy: "run_completed",
+      } as unknown as T;
     }
 
     const reason =
-      terminal === "canceled" ? "已取消，这个工具没跑完" : "这一轮没跑完就结束了，这个工具的结果没回来";
+      terminal === "canceled"
+        ? "已取消，这个工具没跑完"
+        : "这一轮没跑完就结束了，这个工具的结果没回来";
     return {
       ...(block as object),
       status: "failed",

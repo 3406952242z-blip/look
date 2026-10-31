@@ -10,8 +10,8 @@ type CanvasElement = Record<string, unknown>;
 
 type ImageInsertOpts = {
   canvasId: string;
-  objectPath: string;       // Storage path for oss:// marker (already uploaded by worker)
-  bucket?: string;          // Defaults to project-assets; brand assets use brand-kit-assets
+  objectPath: string; // Storage path for oss:// marker (already uploaded by worker)
+  bucket?: string; // Defaults to project-assets; brand assets use brand-kit-assets
   width: number;
   height: number;
   mimeType: string;
@@ -34,7 +34,7 @@ type ImageInsertOpts = {
 
 type VideoInsertOpts = {
   canvasId: string;
-  signedUrl: string;        // Public URL for embeddable link
+  signedUrl: string; // Public URL for embeddable link
   width: number;
   height: number;
   mimeType: string;
@@ -58,7 +58,10 @@ function scaleToFit(
 ): { width: number; height: number } {
   if (width <= maxSize && height <= maxSize) return { width, height };
   const ratio = Math.min(maxSize / width, maxSize / height);
-  return { width: Math.round(width * ratio), height: Math.round(height * ratio) };
+  return {
+    width: Math.round(width * ratio),
+    height: Math.round(height * ratio),
+  };
 }
 
 function calculateAutoPlacement(
@@ -82,7 +85,9 @@ function calculateAutoPlacement(
     );
     return {
       x: (Number(parent.x) || 0) + (Number(parent.width) || 0) + 48,
-      y: (Number(parent.y) || 0) + ((Number(parent.height) || 0) - scaled.height) / 2,
+      y:
+        (Number(parent.y) || 0) +
+        ((Number(parent.height) || 0) - scaled.height) / 2,
       width: scaled.width,
       height: scaled.height,
     };
@@ -123,8 +128,7 @@ function calculateAutoPlacement(
 
 function generateId(): string {
   return (
-    Math.random().toString(36).slice(2) +
-    Math.random().toString(36).slice(2)
+    Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
   ).slice(0, 20);
 }
 
@@ -167,7 +171,14 @@ function buildImageElement(
     customData: {
       ...(opts.title ? { title: opts.title } : {}),
       source: "generated" as const,
-      ...(opts.provenance ? { loomic: { ...opts.provenance, createdAt: opts.provenance.createdAt ?? new Date().toISOString() } } : {}),
+      ...(opts.provenance
+        ? {
+            loomic: {
+              ...opts.provenance,
+              createdAt: opts.provenance.createdAt ?? new Date().toISOString(),
+            },
+          }
+        : {}),
     },
   };
 }
@@ -206,7 +217,9 @@ function buildVideoElement(
     customData: {
       isVideo: true,
       mimeType: opts.mimeType,
-      ...(opts.durationSeconds != null ? { durationSeconds: opts.durationSeconds } : {}),
+      ...(opts.durationSeconds != null
+        ? { durationSeconds: opts.durationSeconds }
+        : {}),
       ...(opts.title ? { title: opts.title } : {}),
       ...(opts.prompt ? { prompt: opts.prompt } : {}),
     },
@@ -239,9 +252,13 @@ const VIDEO_MAX_SIZE = 800;
  * 图片任务并不总落在同一个桶里：老任务在 project-assets，新的走 workspace-assets。
  * 插入时写死任何一个都会在另一批任务上抛 "Object not found"，所以桶跟着结果走。
  */
-export function bucketFromSignedUrl(url: string | undefined): string | undefined {
+export function bucketFromSignedUrl(
+  url: string | undefined,
+): string | undefined {
   if (!url) return undefined;
-  const match = url.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\//);
+  const match = url.match(
+    /\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\//,
+  );
   return match?.[1];
 }
 
@@ -259,19 +276,24 @@ export function groupIdForRun(runId: string | undefined): string[] {
 }
 
 export async function insertImageElement(
-  client: { from: (table: string) => any; storage: { from: (bucket: string) => any } },
+  client: {
+    from: (table: string) => any;
+    storage: { from: (bucket: string) => any };
+  },
   opts: ImageInsertOpts,
   // Partial: models often send size without coordinates (or vice versa) —
   // any missing part is auto-located by calculateAutoPlacement below.
   explicitPlacement?: Partial<Placement>,
 ): Promise<InsertResult> {
   // 1. Download image from storage and convert to base64 dataURL
-  const { data: blob, error: dlError } = await client
-    .storage.from(opts.bucket ?? CANVAS_FILES_BUCKET)
+  const { data: blob, error: dlError } = await client.storage
+    .from(opts.bucket ?? CANVAS_FILES_BUCKET)
     .download(opts.objectPath);
 
   if (dlError || !blob) {
-    throw new Error(`Failed to download image from storage: ${dlError?.message ?? "no data"}`);
+    throw new Error(
+      `Failed to download image from storage: ${dlError?.message ?? "no data"}`,
+    );
   }
 
   const buffer = Buffer.from(await blob.arrayBuffer());
@@ -294,9 +316,11 @@ export async function insertImageElement(
   const EMBED_LIMIT = 400_000;
   const PRIVATE_BUCKETS = new Set(["workspace-assets"]);
   const isPrivateBucket = PRIVATE_BUCKETS.has(bucket);
-  const publicUrl = (client.storage.from(bucket) as {
-    getPublicUrl?: (path: string) => { data?: { publicUrl?: string } };
-  }).getPublicUrl?.(opts.objectPath)?.data?.publicUrl;
+  const publicUrl = (
+    client.storage.from(bucket) as {
+      getPublicUrl?: (path: string) => { data?: { publicUrl?: string } };
+    }
+  ).getPublicUrl?.(opts.objectPath)?.data?.publicUrl;
 
   let embedDataURL = false;
   let fileRef = publicUrl ?? dataURL;
@@ -307,7 +331,12 @@ export async function insertImageElement(
     } else {
       try {
         const shrunk = await sharp(buffer)
-          .resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true })
+          .resize({
+            width: 1400,
+            height: 1400,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
           .jpeg({ quality: 82 })
           .toBuffer();
         fileRef = `data:image/jpeg;base64,${shrunk.toString("base64")}`;
@@ -342,9 +371,14 @@ export async function insertImageElement(
       throw new Error(`Canvas not found: ${opts.canvasId}`);
     }
 
-    const content = (data.content as CanvasContent) ?? { elements: [], appState: {} };
-    const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
-    const files = ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
+    const content = (data.content as CanvasContent) ?? {
+      elements: [],
+      appState: {},
+    };
+    const elements: CanvasElement[] =
+      (content.elements as CanvasElement[]) ?? [];
+    const files =
+      ((content as any).files as Record<string, Record<string, unknown>>) ?? {};
 
     // 同一张图可能被插两次：agent 侧插入和 worker 兜底各来一遍，两边读到的都是旧快照。
     // 查重优先看显式记录的 objectPath —— 私有桶的图内嵌成 dataURL 后，base64 里
@@ -358,7 +392,10 @@ export async function insertImageElement(
       };
       if (entry?.objectPath) return entry.objectPath === opts.objectPath;
       const ref = String(entry?.storageUrl ?? entry?.dataURL ?? "");
-      return ref.includes(opts.objectPath) || (baseName.length > 8 && ref.includes(baseName));
+      return (
+        ref.includes(opts.objectPath) ||
+        (baseName.length > 8 && ref.includes(baseName))
+      );
     });
     if (existingFile) {
       const [existingFileId] = existingFile;
@@ -385,12 +422,14 @@ export async function insertImageElement(
     );
     const hasCanvasParent = Boolean(
       opts.provenance?.parentElementIds?.some((id) =>
-        elements.some((element) => !element.isDeleted && String(element.id) === id),
+        elements.some(
+          (element) => !element.isDeleted && String(element.id) === id,
+        ),
       ),
     );
     const placement: Placement = {
-      x: hasCanvasParent ? auto.x : explicitPlacement?.x ?? auto.x,
-      y: hasCanvasParent ? auto.y : explicitPlacement?.y ?? auto.y,
+      x: hasCanvasParent ? auto.x : (explicitPlacement?.x ?? auto.x),
+      y: hasCanvasParent ? auto.y : (explicitPlacement?.y ?? auto.y),
       width: explicitPlacement?.width ?? auto.width,
       height: explicitPlacement?.height ?? auto.height,
     };
@@ -431,10 +470,14 @@ export async function insertImageElement(
       break;
     }
 
-    const conflict: { message: string } =
-      writeError ?? { message: "revision conflict (another writer updated the canvas)" };
+    const conflict: { message: string } = writeError ?? {
+      message: "revision conflict (another writer updated the canvas)",
+    };
     lastError = conflict;
-    const retriable = /timeout|canceling statement|lock|revision conflict/i.test(conflict.message);
+    const retriable =
+      /timeout|canceling statement|lock|revision conflict/i.test(
+        conflict.message,
+      );
     if (!retriable) break;
     await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
   }
@@ -454,7 +497,10 @@ export async function insertImageElement(
  * type with a link URL — no files map entry needed.
  */
 export async function insertVideoElement(
-  client: { from: (table: string) => any; storage: { from: (bucket: string) => any } },
+  client: {
+    from: (table: string) => any;
+    storage: { from: (bucket: string) => any };
+  },
   opts: VideoInsertOpts,
   explicitPlacement?: Placement,
 ): Promise<InsertResult> {
@@ -469,13 +515,16 @@ export async function insertVideoElement(
     throw new Error(`Canvas not found: ${opts.canvasId}`);
   }
 
-  const content = (data.content as CanvasContent) ?? { elements: [], appState: {} };
+  const content = (data.content as CanvasContent) ?? {
+    elements: [],
+    appState: {},
+  };
   const elements: CanvasElement[] = (content.elements as CanvasElement[]) ?? [];
 
   // 2. Placement
-  const placement = explicitPlacement ?? calculateAutoPlacement(
-    elements, opts.width, opts.height, VIDEO_MAX_SIZE,
-  );
+  const placement =
+    explicitPlacement ??
+    calculateAutoPlacement(elements, opts.width, opts.height, VIDEO_MAX_SIZE);
 
   // 3. Build element
   const element = buildVideoElement(placement, opts);
@@ -495,6 +544,8 @@ export async function insertVideoElement(
     throw new Error(`Failed to write canvas: ${writeError.message}`);
   }
 
-  console.log(`[canvas-element-writer] video inserted canvasId=${opts.canvasId} elementId=${element.id}`);
+  console.log(
+    `[canvas-element-writer] video inserted canvasId=${opts.canvasId} elementId=${element.id}`,
+  );
   return { elementId: element.id as string };
 }

@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { useAuth } from "../../lib/auth-context";
 import { useLocale } from "@/lib/i18n";
+import { useAuth } from "../../lib/auth-context";
 import {
+  type Memory,
+  type MemoryKind,
   createMemory,
   deleteMemory,
   fetchMemories,
   updateMemory,
-  type Memory,
-  type MemoryKind,
 } from "../../lib/memories-api";
 
 /**
@@ -18,7 +18,12 @@ import {
  * 每条都能读、能改、能关、能删 —— 记忆只要不能被用户改，就不该存在。
  */
 
-const KINDS: { kind: MemoryKind; label: string; hint: string; placeholder: string }[] = [
+const KINDS: {
+  kind: MemoryKind;
+  label: string;
+  hint: string;
+  placeholder: string;
+}[] = [
   {
     kind: "background",
     label: "背景",
@@ -58,7 +63,10 @@ export function MemoriesPage() {
     content: "",
   });
   const [busy, setBusy] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string; content: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    id: string;
+    content: string;
+  } | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -81,7 +89,10 @@ export function MemoriesPage() {
     if (!token || draft.content.trim().length < 2) return;
     setBusy("new");
     try {
-      await createMemory(token, { kind: draft.kind, content: draft.content.trim() });
+      await createMemory(token, {
+        kind: draft.kind,
+        content: draft.content.trim(),
+      });
       setDraft({ kind: draft.kind, content: "" });
       await load();
     } catch (err) {
@@ -98,7 +109,9 @@ export function MemoriesPage() {
       try {
         await updateMemory(token, item.id, { enabled: !item.enabled });
         setItems((prev) =>
-          prev.map((row) => (row.id === item.id ? { ...row, enabled: !row.enabled } : row)),
+          prev.map((row) =>
+            row.id === item.id ? { ...row, enabled: !row.enabled } : row,
+          ),
         );
       } catch (err) {
         setError(err instanceof Error ? err.message : "更新失败");
@@ -113,8 +126,12 @@ export function MemoriesPage() {
     if (!token || !editing || editing.content.trim().length < 2) return;
     setBusy(editing.id);
     try {
-      const updated = await updateMemory(token, editing.id, { content: editing.content.trim() });
-      setItems((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+      const updated = await updateMemory(token, editing.id, {
+        content: editing.content.trim(),
+      });
+      setItems((prev) =>
+        prev.map((row) => (row.id === updated.id ? updated : row)),
+      );
       setEditing(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "更新失败");
@@ -146,7 +163,9 @@ export function MemoriesPage() {
       <header>
         <h1 className="text-xl font-semibold text-foreground">{t("记忆")}</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          {t("写在这里的事，每次对话都会带上，不用重复解释。随时可以改、可以关、可以删。")}
+          {t(
+            "写在这里的事，每次对话都会带上，不用重复解释。随时可以改、可以关、可以删。",
+          )}
         </p>
       </header>
 
@@ -173,7 +192,9 @@ export function MemoriesPage() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">{activeKind.hint}</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {activeKind.hint}
+        </p>
         <textarea
           value={draft.content}
           onChange={(e) => setDraft((d) => ({ ...d, content: e.target.value }))}
@@ -194,7 +215,9 @@ export function MemoriesPage() {
       </section>
 
       {loading ? (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">{t("读取中…")}</p>
+        <p className="py-8 text-center text-[13px] text-muted-foreground">
+          {t("读取中…")}
+        </p>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
           <p className="text-[13px] text-foreground">{t("还没有记忆")}</p>
@@ -209,20 +232,29 @@ export function MemoriesPage() {
             if (rows.length === 0) return null;
             return (
               <div key={kind.kind}>
-                <h2 className="mb-1.5 text-[12px] font-medium text-muted-foreground">{kind.label}</h2>
+                <h2 className="mb-1.5 text-[12px] font-medium text-muted-foreground">
+                  {kind.label}
+                </h2>
                 <ul className="flex flex-col gap-1.5">
                   {rows.map((item) => (
                     <li
                       key={item.id}
                       className={`group flex items-start gap-2 rounded-lg border px-3 py-2 ${
-                        item.enabled ? "border-border bg-card" : "border-dashed border-border opacity-60"
+                        item.enabled
+                          ? "border-border bg-card"
+                          : "border-dashed border-border opacity-60"
                       }`}
                     >
                       {editing?.id === item.id ? (
                         <>
                           <textarea
                             value={editing.content}
-                            onChange={(e) => setEditing({ id: item.id, content: e.target.value })}
+                            onChange={(e) =>
+                              setEditing({
+                                id: item.id,
+                                content: e.target.value,
+                              })
+                            }
                             rows={2}
                             className="flex-1 resize-none rounded-md border border-border bg-transparent px-2 py-1 text-[13px] outline-none"
                           />
@@ -249,11 +281,18 @@ export function MemoriesPage() {
                           </p>
                           <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                             {item.source === "conversation" && (
-                              <span className="rounded bg-muted px-1.5 py-0.5">{t("对话中记的")}</span>
+                              <span className="rounded bg-muted px-1.5 py-0.5">
+                                {t("对话中记的")}
+                              </span>
                             )}
                             <button
                               type="button"
-                              onClick={() => setEditing({ id: item.id, content: item.content })}
+                              onClick={() =>
+                                setEditing({
+                                  id: item.id,
+                                  content: item.content,
+                                })
+                              }
                               className="rounded px-1.5 py-0.5 hover:text-foreground"
                             >
                               {t("改")}

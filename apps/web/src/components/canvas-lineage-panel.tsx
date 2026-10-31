@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  type LineageElement,
   buildLineageGraph,
   getLineageParentIds,
   spreadElements,
   stackElements,
-  type LineageElement,
 } from "../lib/lineage";
 
 type Props = { api: any; open: boolean; onClose: () => void };

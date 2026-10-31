@@ -12,7 +12,11 @@ import sharp from "sharp";
  *     instead of a silent style drift.
  */
 
-export type BrandKitColor = { name: string | null; hex: string; role: string | null };
+export type BrandKitColor = {
+  name: string | null;
+  hex: string;
+  role: string | null;
+};
 
 export type BrandKitConstraints = {
   kitId: string;
@@ -69,7 +73,9 @@ export async function loadBrandKitConstraints(
     .filter((r) => r.asset_type === "font")
     .map((r) => ({
       family: String(r.text_content ?? ""),
-      weight: String((r as { metadata?: { weight?: string } }).metadata?.weight ?? "400"),
+      weight: String(
+        (r as { metadata?: { weight?: string } }).metadata?.weight ?? "400",
+      ),
       role: (r.role as string | null) ?? null,
     }))
     .filter((f) => f.family.length > 0);
@@ -111,12 +117,17 @@ export function brandPromptSuffix(constraints: BrandKitConstraints): string {
   if (constraints.fonts.length > 0) {
     lines.push(
       `- 字体风格：${constraints.fonts
-        .map((f) => `${f.family}${f.weight && f.weight !== "400" ? ` ${f.weight}` : ""}`)
+        .map(
+          (f) =>
+            `${f.family}${f.weight && f.weight !== "400" ? ` ${f.weight}` : ""}`,
+        )
         .join("、")}。字形要接近，不要换成其他风格的字体。`,
     );
   }
   if (constraints.logoUrls.length > 0) {
-    lines.push("- 品牌标志保持原样：形状、比例和内部文字都不要重绘、不要变形、不要加效果。");
+    lines.push(
+      "- 品牌标志保持原样：形状、比例和内部文字都不要重绘、不要变形、不要加效果。",
+    );
   }
   if (constraints.guidance.trim().length > 0) {
     lines.push(`- 其他要求：${constraints.guidance.trim()}`);
@@ -180,7 +191,10 @@ export async function dominantColors(
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  const buckets = new Map<string, { count: number; r: number; g: number; b: number }>();
+  const buckets = new Map<
+    string,
+    { count: number; r: number; g: number; b: number }
+  >();
   for (let i = 0; i < data.length; i += info.channels) {
     const r = data[i] ?? 0;
     const g = data[i + 1] ?? 0;
@@ -218,9 +232,17 @@ export async function checkBrandColors(
   kitColors: string[],
   threshold = 12,
 ): Promise<BrandColorCheck> {
-  const kit = kitColors.map(normalizeHex).filter((hex): hex is string => hex !== null);
+  const kit = kitColors
+    .map(normalizeHex)
+    .filter((hex): hex is string => hex !== null);
   if (kit.length === 0) {
-    return { checked: false, palette: [], closest: [], offBrand: false, note: "品牌套件没有颜色，跳过校验。" };
+    return {
+      checked: false,
+      palette: [],
+      closest: [],
+      offBrand: false,
+      note: "品牌套件没有颜色，跳过校验。",
+    };
   }
 
   const palette = await dominantColors(bytes, 6);
@@ -237,11 +259,19 @@ export async function checkBrandColors(
       const distance = deltaE76(entry.hex, candidate);
       if (distance < best.deltaE) best = { kit: candidate, deltaE: distance };
     }
-    return { image: entry.hex, kit: best.kit, deltaE: Number(best.deltaE.toFixed(1)) };
+    return {
+      image: entry.hex,
+      kit: best.kit,
+      deltaE: Number(best.deltaE.toFixed(1)),
+    };
   });
 
-  const worst = closest.reduce((acc, entry) => Math.min(acc, entry.deltaE), Number.POSITIVE_INFINITY);
-  const offBrand = chromatic.length > 0 && closest.every((entry) => entry.deltaE > threshold);
+  const worst = closest.reduce(
+    (acc, entry) => Math.min(acc, entry.deltaE),
+    Number.POSITIVE_INFINITY,
+  );
+  const offBrand =
+    chromatic.length > 0 && closest.every((entry) => entry.deltaE > threshold);
   const note = offBrand
     ? `画面主色与品牌色都不接近（最近的一对也差 ${Number.isFinite(worst) ? worst : "?"}）。`
     : `主色与品牌色的最近距离 ${Number.isFinite(worst) ? worst : "?"}，在容差内。`;

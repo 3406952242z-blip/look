@@ -1,15 +1,11 @@
 "use client";
 
-
-
 import dynamic from "next/dynamic";
 import { readSelectedElements } from "../../lib/excalidraw-selection";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-
-
 
 import type { ImageArtifact, VideoArtifact } from "@loomic/shared";
 
@@ -21,33 +17,26 @@ import { CanvasEditor } from "../../components/canvas-editor";
 
 import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
 
-
-
 import type { CanvasImageItem } from "../../components/canvas-image-picker";
 
-
-
-
-
-import { reviewCanvas, type ReviewFix } from "../../lib/canvas-review";
+import { type ReviewFix, reviewCanvas } from "../../lib/canvas-review";
 
 import { CanvasReviewPanel } from "../../components/canvas-review-panel";
 
-import { CanvasSharePanel, type CanvasBrief } from "../../components/canvas-share-panel";
+import {
+  type CanvasBrief,
+  CanvasSharePanel,
+} from "../../components/canvas-share-panel";
 
 import { ResearchReportsPanel } from "../../components/research-reports-panel";
 
 import { CanvasLineagePanel } from "../../components/canvas-lineage-panel";
-
-
 
 import { CreditHeaderButton } from "../../components/credits/credit-header-button";
 
 import { EditableProjectName } from "../../components/editable-project-name";
 
 import { LoadingScreen } from "../../components/loading-screen";
-
-
 
 import { ThemeToggle } from "../../components/theme-toggle";
 
@@ -60,25 +49,28 @@ import { useWebSocket } from "../../hooks/use-websocket";
 import { useAuth } from "../../lib/auth-context";
 
 import {
-
   insertImageOnCanvas,
-
   insertVideoOnCanvas,
-
 } from "../../lib/canvas-elements";
 
 import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
 
-import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../../lib/derive-sizes";
-import { randomId } from "../../lib/random-id";
-import { exportCanvasImagesAsZip } from "../../lib/batch-export";
-import { exportCanvasAsSvg } from "../../lib/svg-export";
-import { exportCanvasPsd, exportCanvasPsdBatch, traceCanvasElement } from "../../lib/server-api";
-import { ensureCanvasFonts } from "../../lib/canvas-fonts";
-import { CanvaImportPanel } from "../../components/canva-import-panel";
 import { useLocale } from "@/lib/i18n";
-
-
+import { CanvaImportPanel } from "../../components/canva-import-panel";
+import { exportCanvasImagesAsZip } from "../../lib/batch-export";
+import { ensureCanvasFonts } from "../../lib/canvas-fonts";
+import {
+  SIZE_PRESETS,
+  computeCropForAspect,
+  layoutDerivedPosition,
+} from "../../lib/derive-sizes";
+import { randomId } from "../../lib/random-id";
+import {
+  exportCanvasPsd,
+  exportCanvasPsdBatch,
+  traceCanvasElement,
+} from "../../lib/server-api";
+import { exportCanvasAsSvg } from "../../lib/svg-export";
 
 // The canvas route used to ship everything above the fold: chat sidebar, files and
 
@@ -87,61 +79,60 @@ import { useLocale } from "@/lib/i18n";
 // drawing surface on screen, so they load after the canvas does.
 
 const ChatSidebar = dynamic(
-
-  () => import("../../components/chat-sidebar").then((m) => ({ default: m.ChatSidebar })),
+  () =>
+    import("../../components/chat-sidebar").then((m) => ({
+      default: m.ChatSidebar,
+    })),
 
   { ssr: false },
-
 );
 
 const CanvasFilesPanel = dynamic(
-
-  () => import("../../components/canvas-files-panel").then((m) => ({ default: m.CanvasFilesPanel })),
+  () =>
+    import("../../components/canvas-files-panel").then((m) => ({
+      default: m.CanvasFilesPanel,
+    })),
 
   { ssr: false },
-
 );
 
 const CanvasLayersPanel = dynamic(
-
   () =>
-
-    import("../../components/canvas-layers-panel").then((m) => ({ default: m.CanvasLayersPanel })),
+    import("../../components/canvas-layers-panel").then((m) => ({
+      default: m.CanvasLayersPanel,
+    })),
 
   { ssr: false },
-
 );
 
 const CanvasLogoMenu = dynamic(
-
-  () => import("../../components/canvas-logo-menu").then((m) => ({ default: m.CanvasLogoMenu })),
+  () =>
+    import("../../components/canvas-logo-menu").then((m) => ({
+      default: m.CanvasLogoMenu,
+    })),
 
   { ssr: false },
-
 );
 
 const BrandKitSelector = dynamic(
-
-  () => import("../../components/brand-kit-selector").then((m) => ({ default: m.BrandKitSelector })),
+  () =>
+    import("../../components/brand-kit-selector").then((m) => ({
+      default: m.BrandKitSelector,
+    })),
 
   { ssr: false },
-
 );
 
 const ProjectStyleButton = dynamic(
-
   () =>
-
-    import("../../components/project-style-button").then((m) => ({ default: m.ProjectStyleButton })),
+    import("../../components/project-style-button").then((m) => ({
+      default: m.ProjectStyleButton,
+    })),
 
   { ssr: false },
-
 );
 
-
-
 function CanvasPageContent() {
-
   const { t } = useLocale();
 
   const searchParams = useSearchParams();
@@ -155,19 +146,14 @@ function CanvasPageContent() {
   // value must survive for the auto-send effect in ChatSidebar.
 
   const [initialPrompt] = useState(
-
     () => searchParams.get("prompt") ?? undefined,
-
   );
 
   const { user, session, loading: authLoading, signOut } = useAuth();
 
   const router = useRouter();
 
-
-
   const [canvasData, setCanvasData] = useState<{
-
     id: string;
 
     name: string;
@@ -175,15 +161,12 @@ function CanvasPageContent() {
     projectId: string;
 
     content: {
-
       elements: Record<string, unknown>[];
 
       appState: Record<string, unknown>;
 
       files: Record<string, Record<string, unknown>>;
-
     };
-
   } | null>(null);
 
   const [error, setError] = useState<string | null>(null);
@@ -203,11 +186,9 @@ function CanvasPageContent() {
   // Default chat open on desktop, closed on mobile/tablet to avoid blocking canvas
 
   const [chatOpen, setChatOpen] = useState(() => {
-
     if (typeof window === "undefined") return true;
 
     return window.innerWidth >= 1024;
-
   });
 
   const [layersOpen, setLayersOpen] = useState(false);
@@ -219,12 +200,8 @@ function CanvasPageContent() {
   const [projectName, setProjectName] = useState("Untitled");
 
   const [selectedCanvasElements, setSelectedCanvasElements] = useState<
-
     CanvasSelectedElement[]
-
   >([]);
-
-
 
   const excalidrawApiRef = useRef<any>(null);
 
@@ -238,8 +215,6 @@ function CanvasPageContent() {
 
   const [brief, setBrief] = useState<CanvasBrief>({});
 
-
-
   const signOutRef = useRef(signOut);
 
   signOutRef.current = signOut;
@@ -248,8 +223,6 @@ function CanvasPageContent() {
 
   routerRef.current = router;
 
-
-
   // Stable callbacks for panel toggles to prevent re-renders of child components
 
   const handleOpenChat = useCallback(() => setChatOpen(true), []);
@@ -257,34 +230,26 @@ function CanvasPageContent() {
   const handleToggleChat = useCallback(() => setChatOpen((v) => !v), []);
 
   const handleToggleLayers = useCallback(() => {
-
     setLayersOpen((v) => !v);
 
     setFilesOpen(false);
-
   }, []);
 
   const handleToggleFiles = useCallback(() => {
-
     setFilesOpen((v) => !v);
 
     setLayersOpen(false);
-
   }, []);
 
   const handleCloseLayers = useCallback(() => setLayersOpen(false), []);
 
   const handleCloseFiles = useCallback(() => setFilesOpen(false), []);
 
-
-
   const accessToken = session?.access_token;
 
   const accessTokenRef = useRef(accessToken);
 
   accessTokenRef.current = accessToken;
-
-
 
   const getToken = useCallback(() => accessTokenRef.current ?? null, []);
 
@@ -298,17 +263,11 @@ function CanvasPageContent() {
 
   const ws = useWebSocket(getToken);
 
-
-
   const handleApiReady = useCallback((api: any) => {
-
     excalidrawApiRef.current = api;
 
     setExcalidrawApi(api);
-
   }, []);
-
-
 
   // Stable by design: the review panel calls these inside an effect, so new
 
@@ -317,63 +276,48 @@ function CanvasPageContent() {
   // Excalidraw API through a ref instead of through state.
 
   const getReviewElements = useCallback(() => {
-
     const api = excalidrawApiRef.current;
 
     return api?.getSceneElements?.() ?? [];
-
   }, []);
 
-
-
   const getReviewBackground = useCallback(() => {
-
     const api = excalidrawApiRef.current;
 
     return api?.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
-
   }, []);
 
-
-
   const focusReviewElements = useCallback((ids: string[]) => {
-
     const api = excalidrawApiRef.current;
 
     if (!api || ids.length === 0) return;
 
     try {
-
-      const selectedElementIds = Object.fromEntries(ids.map((id) => [id, true]));
+      const selectedElementIds = Object.fromEntries(
+        ids.map((id) => [id, true]),
+      );
 
       api.updateScene?.({ appState: { selectedElementIds } });
 
       const elements = api.getSceneElements?.() ?? [];
 
-      const chosen = elements.filter((element: { id: string }) => ids.includes(element.id));
+      const chosen = elements.filter((element: { id: string }) =>
+        ids.includes(element.id),
+      );
 
       if (chosen.length > 0) {
-
         api.scrollToContent?.(chosen, { fitToViewport: true, animate: true });
-
       }
-
     } catch {
-
       // Excalidraw's API is not defensive; a failed scroll must not break the panel.
-
     }
-
   }, []);
-
-
 
   // Reviewer fixes are deterministic: apply straight to the scene, no model, and
 
   // Excalidraw's own undo history covers them.
 
   const applyReviewFix = useCallback((fix: ReviewFix) => {
-
     const api = excalidrawApiRef.current;
 
     if (!api) return;
@@ -384,50 +328,56 @@ function CanvasPageContent() {
 
     const next = current
 
-      .filter((element: { id: string }) => !(fix.kind === "delete" && targets.has(element.id)))
+      .filter(
+        (element: { id: string }) =>
+          !(fix.kind === "delete" && targets.has(element.id)),
+      )
 
-      .map((element: { id: string; x: number; y: number; width?: number; height?: number }) => {
+      .map(
+        (element: {
+          id: string;
+          x: number;
+          y: number;
+          width?: number;
+          height?: number;
+        }) => {
+          if (!targets.has(element.id)) return element;
 
-        if (!targets.has(element.id)) return element;
+          if (fix.kind === "fontSize")
+            return { ...element, fontSize: fix.value };
 
-        if (fix.kind === "fontSize") return { ...element, fontSize: fix.value };
+          if (fix.kind === "textColor")
+            return { ...element, strokeColor: fix.color };
 
-        if (fix.kind === "textColor") return { ...element, strokeColor: fix.color };
+          if (fix.kind === "alignLeft") return { ...element, x: fix.value };
 
-        if (fix.kind === "alignLeft") return { ...element, x: fix.value };
+          if (fix.kind === "nudgeInside") {
+            const width = element.width ?? 0;
 
-        if (fix.kind === "nudgeInside") {
+            const height = element.height ?? 0;
 
-          const width = element.width ?? 0;
+            const minX = fix.board.left + fix.margin;
 
-          const height = element.height ?? 0;
+            const maxX = Math.max(minX, fix.board.right - fix.margin - width);
 
-          const minX = fix.board.left + fix.margin;
+            const minY = fix.board.top + fix.margin;
 
-          const maxX = Math.max(minX, fix.board.right - fix.margin - width);
+            const maxY = Math.max(minY, fix.board.bottom - fix.margin - height);
 
-          const minY = fix.board.top + fix.margin;
+            return {
+              ...element,
 
-          const maxY = Math.max(minY, fix.board.bottom - fix.margin - height);
+              x: Math.min(Math.max(element.x, minX), maxX),
 
-          return {
+              y: Math.min(Math.max(element.y, minY), maxY),
+            };
+          }
 
-            ...element,
-
-            x: Math.min(Math.max(element.x, minX), maxX),
-
-            y: Math.min(Math.max(element.y, minY), maxY),
-
-          };
-
-        }
-
-        return element;
-
-      });
+          return element;
+        },
+      );
 
     api.updateScene?.({ elements: next });
-
   }, []);
   /**
    * 多尺寸派生：选中一张图，一键出各个投放比例。
@@ -445,10 +395,21 @@ function CanvasPageContent() {
     const api = excalidrawApiRef.current;
     if (!api) return;
     // 选中项从 appState 读（画布 API 没有 getSelection）
-    const selection = readSelectedElements<Record<string, unknown> & { id: string; type?: string }>(api);
+    const selection = readSelectedElements<
+      Record<string, unknown> & { id: string; type?: string }
+    >(api);
     const sources = selection.filter(
-      (el) => el.type === "image" && !el.isDeleted && typeof el.fileId === "string",
-    ) as Array<Record<string, unknown> & { id: string; x: number; y: number; width: number; height: number }>;
+      (el) =>
+        el.type === "image" && !el.isDeleted && typeof el.fileId === "string",
+    ) as Array<
+      Record<string, unknown> & {
+        id: string;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      }
+    >;
 
     if (sources.length === 0) {
       showDeriveHint("先在画布上选中一张图片，再点尺寸派生");
@@ -461,7 +422,11 @@ function CanvasPageContent() {
     for (const source of sources) {
       const widths: number[] = [];
       SIZE_PRESETS.forEach((preset, index) => {
-        const { crop, width, height } = computeCropForAspect(source.width, source.height, preset.ratio);
+        const { crop, width, height } = computeCropForAspect(
+          source.width,
+          source.height,
+          preset.ratio,
+        );
         const pos = layoutDerivedPosition(source, widths, index);
         widths.push(width);
         created.push({
@@ -479,7 +444,8 @@ function CanvasPageContent() {
           groupIds: [],
           boundElements: null,
           customData: {
-            ...((source.customData as Record<string, unknown> | undefined) ?? {}),
+            ...((source.customData as Record<string, unknown> | undefined) ??
+              {}),
             derivedFrom: source.id,
             derivedAspect: preset.id,
             source: "derived",
@@ -488,16 +454,17 @@ function CanvasPageContent() {
       });
     }
 
-    api.updateScene({ elements: [...scene, ...created] as never, captureUpdate: "IMMEDIATELY" });
+    api.updateScene({
+      elements: [...scene, ...created] as never,
+      captureUpdate: "IMMEDIATELY",
+    });
     showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
   }, [showDeriveHint]);
-
 
   /**
    * 导出 SVG。矢量元素是真矢量，图片以 base64 内嵌（Excalidraw 的导出语义）。
    * 会明确告诉用户这图里有几张位图 —— 否则他以为整张都能无损放大。
    */
-
 
   /**
    * 批量导出：选中的图打包成 zip；没有选中就导出画布上全部图片。
@@ -521,7 +488,9 @@ function CanvasPageContent() {
     const token = accessTokenRef.current;
     if (!token || !canvasId) return;
     const api = excalidrawApiRef.current;
-    const selected = api ? readSelectedElements<{ id: string; type?: string }>(api) : [];
+    const selected = api
+      ? readSelectedElements<{ id: string; type?: string }>(api)
+      : [];
     const image = selected.find((el) => el.type === "image");
     if (!image) {
       showDeriveHint("先选中一张图片再描摹");
@@ -529,8 +498,13 @@ function CanvasPageContent() {
     }
     setTracing(true);
     try {
-      const result = await traceCanvasElement(token, canvasId, { elementId: image.id, maxColors: 12 });
-      const url = URL.createObjectURL(new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }));
+      const result = await traceCanvasElement(token, canvasId, {
+        elementId: image.id,
+        maxColors: 12,
+      });
+      const url = URL.createObjectURL(
+        new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }),
+      );
       const link = document.createElement("a");
       link.href = url;
       link.download = `look-trace-${new Date().toISOString().slice(0, 10)}.svg`;
@@ -550,19 +524,22 @@ function CanvasPageContent() {
     }
   }, [canvasId, showDeriveHint]);
 
-
   const handleSvgExport = useCallback(async () => {
     const api = excalidrawApiRef.current;
     if (!api) return;
     try {
-      const result = await exportCanvasAsSvg(api, { fileNamePrefix: projectName || "look-canvas" });
+      const result = await exportCanvasAsSvg(api, {
+        fileNamePrefix: projectName || "look-canvas",
+      });
       if (result.bytes === 0) {
         showDeriveHint("画布是空的，没有可导出的内容");
         return;
       }
       const parts = [`${result.vectorCount} 个矢量`];
-      if (result.imageCount > 0) parts.push(`${result.imageCount} 张位图（内嵌，不会变矢量）`);
-      if (result.outlinedText > 0) parts.push(`${result.outlinedText} 段文字已转曲`);
+      if (result.imageCount > 0)
+        parts.push(`${result.imageCount} 张位图（内嵌，不会变矢量）`);
+      if (result.outlinedText > 0)
+        parts.push(`${result.outlinedText} 段文字已转曲`);
       if (result.keptText > 0) {
         // 转曲失败必须如实报：字体取不到 ≠ 没风险，这些文字在客户那儿仍会换字/丢字
         parts.push(
@@ -581,23 +558,32 @@ function CanvasPageContent() {
    * 点了会明确报数：几个文字层、几个图片层、几个元素没进去（矢量形状在 PSD 里没有等价语义）。
    */
 
-
   const handlePsdExport = useCallback(async () => {
     const token = accessTokenRef.current;
     if (!token || !canvasId) return;
     setPsdExporting(true);
     try {
-      const result = await exportCanvasPsd(token, canvasId, { compress: psdCompress });
+      const result = await exportCanvasPsd(token, canvasId, {
+        compress: psdCompress,
+      });
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = `look-${new Date().toISOString().slice(0, 10)}.psd`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      const parts = [`${result.textLayers} 个文字层`, `${result.imageLayers} 个图片层`];
-      if (result.shapeLayers > 0) parts.push(`${result.shapeLayers} 个形状层（矢量路径，可改节点）`);
-      if (result.skipped > 0) parts.push(`${result.skipped} 个矢量元素未包含（PSD 无等价可编辑语义）`);
-      if (result.missingImages > 0) parts.push(`${result.missingImages} 张图取字节失败`);
+      const parts = [
+        `${result.textLayers} 个文字层`,
+        `${result.imageLayers} 个图片层`,
+      ];
+      if (result.shapeLayers > 0)
+        parts.push(`${result.shapeLayers} 个形状层（矢量路径，可改节点）`);
+      if (result.skipped > 0)
+        parts.push(
+          `${result.skipped} 个矢量元素未包含（PSD 无等价可编辑语义）`,
+        );
+      if (result.missingImages > 0)
+        parts.push(`${result.missingImages} 张图取字节失败`);
       showDeriveHint(`已导出 PSD：${parts.join(" · ")}`);
     } catch (err) {
       console.warn("[canvas] psd export failed:", err);
@@ -613,7 +599,9 @@ function CanvasPageContent() {
     if (!token || !canvasId) return;
     setPsdBatchExporting(true);
     try {
-      const result = await exportCanvasPsdBatch(token, canvasId, { compress: psdCompress });
+      const result = await exportCanvasPsdBatch(token, canvasId, {
+        compress: psdCompress,
+      });
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement("a");
       link.href = url;
@@ -643,7 +631,9 @@ function CanvasPageContent() {
       if (result.count === 0) {
         showDeriveHint("画布上还没有可导出的图片");
       } else {
-        showDeriveHint(`已打包 ${result.count} 张（${Math.round(result.bytes / 1024)} KB）`);
+        showDeriveHint(
+          `已打包 ${result.count} 张（${Math.round(result.bytes / 1024)} KB）`,
+        );
       }
     } catch (err) {
       console.warn("[canvas] batch export failed:", err);
@@ -653,11 +643,7 @@ function CanvasPageContent() {
     }
   }, [exporting, projectName, showDeriveHint]);
 
-
-
-
   const handleImageGenerated = useCallback((artifact: ImageArtifact) => {
-
     const api = excalidrawApiRef.current;
 
     if (!api) return;
@@ -669,41 +655,26 @@ function CanvasPageContent() {
     let sourceIds: string[] = [];
 
     try {
-
       sourceIds = readSelectedElements<{ id: string }>(api).map(
-
         (el: any) => el.id as string,
-
       );
-
     } catch {
-
       /* selection may be unavailable mid-teardown */
-
     }
 
     insertImageOnCanvas(api, artifact, sourceIds).catch((err) => {
-
       console.warn("Failed to insert image on canvas:", err);
-
     });
-
   }, []);
 
-
-
   const handleVideoGenerated = useCallback((artifact: VideoArtifact) => {
-
     const api = excalidrawApiRef.current;
 
     if (!api) return;
 
     insertVideoOnCanvas(api, artifact).catch((err) => {
-
       console.warn("Failed to insert video on canvas:", err);
-
     });
-
   }, []);
   /**
    * 静默巡检：后台按固定节奏跑一次确定性检查，只在有问题时把数量挂到「巡检」按钮上。
@@ -728,8 +699,13 @@ function CanvasPageContent() {
       if (Date.now() - lastLocalEditAt.current < 5000) return;
       try {
         const elements = (excalidrawApi.getSceneElements?.() ?? []) as never[];
-        const background = excalidrawApi.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
-        const issues = reviewCanvas(elements, background, briefRef.current as never);
+        const background =
+          excalidrawApi.getAppState?.()?.viewBackgroundColor ?? "#FFFFFF";
+        const issues = reviewCanvas(
+          elements,
+          background,
+          briefRef.current as never,
+        );
         setReviewIssueCount(issues.length);
       } catch {
         // 巡检失败绝不影响画布：它只是个提示
@@ -743,19 +719,13 @@ function CanvasPageContent() {
     };
   }, [excalidrawApi, reviewOpen]);
 
-
-
-
   // 本地编辑时间戳：用来避免版本轮询把正在进行的编辑覆盖掉
 
   const lastLocalEditAt = useRef(0);
 
-
-
   // Must be defined BEFORE useJobFallbackPolling which references it
 
   const handleCanvasSync = useCallback(async () => {
-
     const api = excalidrawApiRef.current;
 
     const token = accessTokenRef.current;
@@ -772,24 +742,16 @@ function CanvasPageContent() {
     // 但改了增量合并之后，它只会造成"生成完的图落不到画布上"，所以不再拦。
 
     try {
-
       const { canvas } = await fetchCanvas(token, canvasData.id);
 
       const elements = canvas.content.elements ?? [];
 
       const files = (canvas.content as Record<string, unknown>).files as
-
         | Record<
-
             string,
-
             { id: string; dataURL: string; mimeType: string; created: number }
-
           >
-
         | undefined;
-
-
 
       // Sync files into Excalidraw. Files that were extracted to Storage come
 
@@ -800,32 +762,24 @@ function CanvasPageContent() {
       // `dataURL`, and it is just an image src, so the public URL goes there.
 
       if (files && Object.keys(files).length > 0) {
-
         const usable = Object.values(files)
 
           .map((f) => {
-
             const file = f as {
-
               storageUrl?: string;
 
               dataURL?: string;
-
             } & Record<string, unknown>;
 
             const src = file.dataURL ?? file.storageUrl;
 
             return src ? { ...file, dataURL: src } : null;
-
           })
 
           .filter((f): f is NonNullable<typeof f> => f !== null);
 
         if (usable.length > 0) api.addFiles(usable as never);
-
       }
-
-
 
       // 只增量补上"画布上没有、库里已有"的元素，绝不整场景替换。
       //
@@ -834,7 +788,9 @@ function CanvasPageContent() {
       //   · 那 6 秒里如果一直有人编辑，agent 生成的图就永远落不到画布上 ——
       //     "图出来了但画布上没有"。
       // 现在两头都不妥协：本地内容一律保留，缺的元素补进去，生成完自己就出现。
-      const currentElements = (api.getSceneElements?.() ?? []) as { id: string }[];
+      const currentElements = (api.getSceneElements?.() ?? []) as {
+        id: string;
+      }[];
       const existingIds = new Set(currentElements.map((el) => el?.id));
       const missing = (elements as { id: string }[]).filter(
         (el) => el && typeof el.id === "string" && !existingIds.has(el.id),
@@ -845,16 +801,10 @@ function CanvasPageContent() {
           captureUpdate: "IMMEDIATELY",
         });
       }
-
     } catch (err) {
-
       console.warn("Failed to sync canvas:", err);
-
     }
-
   }, [canvasData]);
-
-
 
   // Fallback polling for timed-out generation jobs.
 
@@ -865,63 +815,44 @@ function CanvasPageContent() {
   // This hook detects completion and triggers a canvas re-fetch.
 
   const { checkForTimedOutJobs } = useJobFallbackPolling({
-
     accessTokenRef,
 
     onJobSucceeded: useCallback(
-
       (_jobId: string, _jobType: string) => {
-
         // Element was inserted by backend — just refresh the canvas
 
         handleCanvasSync();
-
       },
 
       [handleCanvasSync],
-
     ),
-
   });
-
-
 
   // 兜底监听：agent / worker 直接写库后，前端靠版本号发现变化。
 
   // canvas.sync 只在 run 流式期间到达，流结束后落库的图不会通知到任何标签页。
 
   useCanvasVersionPoll({
-
     canvasId: canvasData?.id,
 
     accessToken,
 
     onChanged: handleCanvasSync,
-
   });
 
-
-
   const handleSessionChange = useCallback(
-
     (sessionId: string) => {
-
       if (!canvasId) return;
 
       // Update URL: set session param, remove prompt param to prevent re-send on refresh
 
       routerRef.current.replace(`/canvas?id=${canvasId}&session=${sessionId}`);
-
     },
 
     [canvasId],
-
   );
 
-
-
   const handleRequestCanvasImages = useCallback((): CanvasImageItem[] => {
-
     const api = excalidrawApiRef.current;
 
     if (!api) return [];
@@ -937,7 +868,6 @@ function CanvasPageContent() {
       .filter((el: any) => el.type === "image" && !el.isDeleted && el.fileId)
 
       .map((el: any) => {
-
         idx++;
 
         const file = files[el.fileId];
@@ -945,11 +875,9 @@ function CanvasPageContent() {
         const dataURL = file?.dataURL ?? "";
 
         const title =
-
           el.customData?.title || el.customData?.label || `Image ${idx}`;
 
         return {
-
           kind: "canvas-image",
 
           id: el.id,
@@ -963,14 +891,9 @@ function CanvasPageContent() {
           url: dataURL,
 
           mimeType: file?.mimeType ?? "image/png",
-
         };
-
       });
-
   }, []);
-
-
 
   // Only re-fetch when canvasId changes or on initial auth resolution.
 
@@ -980,32 +903,22 @@ function CanvasPageContent() {
 
   const userId = user?.id;
 
-
-
   useEffect(() => {
-
     if (!authLoading && !pageLoading) return;
 
     const timer = setTimeout(() => {
-
       stalledRef.current = true;
 
       setStalled(true);
-
     }, 12_000);
 
     return () => clearTimeout(timer);
-
   }, [authLoading, pageLoading]);
 
-
-
   useEffect(() => {
-
     if (authLoading) return;
 
     if (!userId) {
-
       // A session that never resolved (hung refresh) also lands here. Let the
 
       // watchdog surface it rather than silently bouncing to /login.
@@ -1013,14 +926,11 @@ function CanvasPageContent() {
       if (!stalledRef.current) routerRef.current.replace("/login");
 
       return;
-
     }
 
     const token = accessTokenRef.current;
 
     if (!canvasId || !token) return;
-
-
 
     setPageLoading(true);
 
@@ -1029,25 +939,19 @@ function CanvasPageContent() {
     // 20s is past any honest cold start, so fail loudly instead.
 
     const withTimeout = Promise.race([
-
       fetchCanvas(token, canvasId),
 
       new Promise<never>((_, reject) =>
-
         setTimeout(() => reject(new Error("canvas_load_timeout")), 20_000),
-
       ),
-
     ]);
 
     withTimeout
 
       .then((data) => {
-
         const c = data.canvas;
 
         setCanvasData({
-
           id: c.id,
 
           name: c.name,
@@ -1055,15 +959,12 @@ function CanvasPageContent() {
           projectId: c.projectId,
 
           content: {
-
             elements: c.content.elements ?? [],
 
             appState: c.content.appState ?? {},
 
             files: (c.content as any).files ?? {},
-
           },
-
         });
 
         setPageLoading(false);
@@ -1073,45 +974,32 @@ function CanvasPageContent() {
         fetchProject(token, c.projectId)
 
           .then((projectData) => {
-
             setBrandKitId(projectData.project.brand_kit_id);
 
             setProjectName(projectData.project.name ?? "Untitled");
-
           })
 
           .catch((err) =>
-
             console.warn("Failed to fetch project for brand kit:", err),
-
           );
-
       })
 
       .catch((err) => {
-
         if (err instanceof ApiAuthError) {
-
           signOutRef.current().then(() => routerRef.current.replace("/login"));
 
           return;
-
         }
 
         const detail = err instanceof Error ? err.message : String(err);
 
         setError(
-
           detail === "canvas_load_timeout"
-
             ? "读取画布超时（服务端 20 秒未返回）。"
-
             : `读取画布失败：${detail}`,
-
         );
 
         setPageLoading(false);
-
       });
 
     // Intentionally omitting accessTokenRef (stable ref) and signOutRef/routerRef
@@ -1121,134 +1009,77 @@ function CanvasPageContent() {
     // canvasId changes. Token refresh (e.g. tab switch) must NOT trigger a reload.
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-
   }, [authLoading, userId, canvasId, hasToken]);
 
-
-
   if (!canvasId) {
-
     return (
-
       <div className="flex min-h-screen items-center justify-center">
-
         <p className="text-sm text-muted-foreground">No canvas ID specified.</p>
-
       </div>
-
     );
-
   }
 
-
-
   if ((authLoading || pageLoading) && stalled) {
-
     const stage = authLoading
-
       ? "登录状态（/api/viewer 未返回）"
-
       : "画布数据（/api/canvases 未返回）";
 
     return (
-
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-
         <p className="text-base font-medium">加载停在了：{stage}</p>
 
         <div className="space-y-1 text-sm text-muted-foreground">
-
           <p>画布 ID：{canvasId ?? "（缺失）"}</p>
 
           <p>登录 token：{hasToken ? "已就绪" : "未就绪"}</p>
 
           <p>{t("已等待超过 12 秒")}</p>
-
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
-
           <button
-
             type="button"
-
             onClick={() => window.location.reload()}
-
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-
           >
-
             {t("重新加载")}
-
           </button>
 
           <button
-
             type="button"
-
             onClick={() => {
-
               setStalled(false);
 
               setPageLoading(false);
-
             }}
-
             className="rounded-lg border px-4 py-2 text-sm font-medium"
-
           >
-
             {t("先以空白画布进入")}
-
           </button>
-
         </div>
-
       </div>
-
     );
-
   }
-
-
 
   if (authLoading || pageLoading) {
-
     return <LoadingScreen />;
-
   }
 
-
-
   if (error) {
-
     return (
-
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-
         <p className="text-sm text-destructive">{error}</p>
 
         <button
-
           type="button"
-
           onClick={() => window.location.reload()}
-
           className="rounded-lg border px-4 py-2 text-sm font-medium"
-
         >
-
           {t("重新加载")}
-
         </button>
-
       </div>
-
     );
-
   }
-
-
 
   // 不要用 return null 兜底：token 失效时用户看到的是一片空白，控制台也没有任何报错。
   if (!accessToken) {
@@ -1269,36 +1100,22 @@ function CanvasPageContent() {
   }
   if (!canvasData) return null;
 
-
-
   return (
-
     <div className="flex h-screen w-screen overflow-hidden">
-
       {/* Top-left navigation bar */}
 
       <div className="absolute top-3 left-3 z-20 flex max-w-[calc(100%-7.5rem)] items-center gap-1.5">
-
         <CanvasLogoMenu
-
           accessToken={accessToken}
-
           projectId={canvasData.projectId}
-
           canvasId={canvasData.id}
-
           excalidrawApi={excalidrawApi}
-
         />
 
         <EditableProjectName
-
           accessToken={accessToken}
-
           projectId={canvasData.projectId}
-
           initialName={projectName}
-
         />
 
         {/* On phones these two drop to their own row: side by side with the
@@ -1308,109 +1125,66 @@ function CanvasPageContent() {
             "风格" button landed on a control from the other group. */}
 
         <div className="absolute left-0 top-[calc(100%+0.5rem)] flex items-center gap-1.5 sm:static sm:top-auto sm:left-auto">
-
           <BrandKitSelector
-
             accessToken={accessToken}
-
             projectId={canvasData.projectId}
-
             currentBrandKitId={brandKitId}
-
             onBrandKitChange={(kitId) => setBrandKitId(kitId)}
-
           />
 
           <ProjectStyleButton
-
             accessToken={accessToken}
-
             projectId={canvasData.projectId}
-
           />
 
           <button
-
             type="button"
-
             onClick={() => setReviewOpen((v) => !v)}
-
             aria-pressed={reviewOpen}
-
             title={t("检查字号、对比度、出血与遮挡")}
-
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-
               reviewOpen
-
                 ? "border-foreground/30 bg-muted text-foreground"
-
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-
             }`}
-
           >
-
             {t("巡检")}
             {reviewIssueCount > 0 ? ` ${reviewIssueCount}` : ""}
-
           </button>
 
           <button
-
             type="button"
-
             onClick={() => setShareOpen((v) => !v)}
-
             aria-pressed={shareOpen}
-
             title={t("生成甲方可见链接、收评论、写项目要求")}
-
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-
               shareOpen
-
                 ? "border-foreground/30 bg-muted text-foreground"
-
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-
             }`}
-
           >
-
             {t("分享")}
-
           </button>
 
           <button
-
             type="button"
-
             onClick={() => setLineageOpen((v) => !v)}
-
             aria-pressed={lineageOpen}
-
             title={t("查看生成来源、版本与父子关系")}
-
             className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-
               lineageOpen
-
                 ? "border-foreground/30 bg-muted text-foreground"
-
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-
             }`}
-
           >
-
             {t("来源")}
-
           </button>
           <button
             type="button"
             onClick={handleDeriveSizes}
-            title={t("把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）")}
+            title={t(
+              "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）",
+            )}
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
           >
             {t("派生尺寸")}
@@ -1427,14 +1201,18 @@ function CanvasPageContent() {
           <button
             type="button"
             onClick={() => void handleSvgExport()}
-            title={t("导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体")}
+            title={t(
+              "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体",
+            )}
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
           >
             {t("导出 SVG")}
           </button>
           <label
             className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
-            title={t("转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字")}
+            title={t(
+              "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字",
+            )}
           >
             <input
               type="checkbox"
@@ -1448,7 +1226,9 @@ function CanvasPageContent() {
             type="button"
             onClick={() => void handleTrace()}
             disabled={tracing}
-            title={t("把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克")}
+            title={t(
+              "把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克",
+            )}
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
           >
             {tracing ? t("描摹中…") : t("描摹")}
@@ -1465,7 +1245,9 @@ function CanvasPageContent() {
             type="button"
             onClick={() => void handlePsdExport()}
             disabled={psdExporting}
-            title={t("导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组")}
+            title={t(
+              "导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组",
+            )}
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
           >
             {psdExporting ? t("导出中…") : t("导出 PSD")}
@@ -1492,175 +1274,112 @@ function CanvasPageContent() {
             {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
           </button>
           {deriveHint && (
-            <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>
+            <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+              {deriveHint}
+            </span>
           )}
-
         </div>
-
       </div>
 
       {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
 
       <div className="flex-1 relative min-w-0 overflow-hidden">
-
         {/* Credits button — canvas area top-right, NOT chatbar */}
 
         <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-
           <ThemeToggle />
 
           <CreditHeaderButton />
-
         </div>
 
         {shareOpen && (
-
           <CanvasSharePanel
-
             canvasId={canvasData.id}
-
             accessToken={accessToken ?? ""}
-
             onClose={() => setShareOpen(false)}
-
             onBriefSaved={setBrief}
-
           />
-
         )}
 
-        <ResearchReportsPanel accessToken={accessToken} projectId={canvasData.projectId} />
+        <ResearchReportsPanel
+          accessToken={accessToken}
+          projectId={canvasData.projectId}
+        />
 
         <CanvasLineagePanel
-
           api={excalidrawApi}
-
           open={lineageOpen}
-
           onClose={() => setLineageOpen(false)}
-
         />
 
         <CanvasReviewPanel
-
           brief={brief}
-
           open={reviewOpen}
-
           onClose={() => setReviewOpen(false)}
-
           getElements={getReviewElements}
-
           getBackground={getReviewBackground}
-
           onFocusElements={focusReviewElements}
-
           onApplyFix={applyReviewFix}
-
         />
 
         <CanvasEditor
-
           key={canvasData.id}
-
-onLocalEdit={() => { lastLocalEditAt.current = Date.now(); }}
-
-                    canvasId={canvasData.id}
-
+          onLocalEdit={() => {
+            lastLocalEditAt.current = Date.now();
+          }}
+          canvasId={canvasData.id}
           projectId={canvasData.projectId}
-
           accessToken={accessToken}
-
           initialContent={canvasData.content}
-
           onApiReady={handleApiReady}
-
           ws={ws}
-
           leftPanelOpen={layersOpen || filesOpen}
-
           onSelectionChange={setSelectedCanvasElements}
-
         />
 
         <CanvasEmptyHint
-
           excalidrawApi={excalidrawApi}
-
           onOpenChat={handleOpenChat}
-
         />
 
         <CanvasBottomBar
-
           excalidrawApi={excalidrawApi}
-
           layersOpen={layersOpen}
-
           onToggleLayers={handleToggleLayers}
-
           filesOpen={filesOpen}
-
           onToggleFiles={handleToggleFiles}
-
           leftPanelOpen={layersOpen || filesOpen}
-
         />
 
         <CanvasLayersPanel
-
           excalidrawApi={excalidrawApi}
-
           open={layersOpen}
-
           onClose={handleCloseLayers}
-
         />
 
         <CanvasFilesPanel
-
           excalidrawApi={excalidrawApi}
-
           open={filesOpen}
-
           onClose={handleCloseFiles}
-
         />
-
       </div>
 
       <ChatSidebar
-
         accessToken={accessToken}
-
         canvasId={canvasData.id}
-
         open={chatOpen}
-
         onToggle={handleToggleChat}
-
         onImageGenerated={handleImageGenerated}
-
         onVideoGenerated={handleVideoGenerated}
-
         onCanvasSync={handleCanvasSync}
-
         onStreamEvent={checkForTimedOutJobs}
-
         initialPrompt={initialPrompt}
-
         initialSessionId={initialSessionId}
-
         onSessionChange={handleSessionChange}
-
         onRequestCanvasImages={handleRequestCanvasImages}
-
         currentBrandKitId={brandKitId}
-
         ws={ws}
-
         selectedCanvasElements={selectedCanvasElements}
-
       />
 
       <CanvaImportPanel
@@ -1672,24 +1391,13 @@ onLocalEdit={() => { lastLocalEditAt.current = Date.now(); }}
         onDone={(message) => showDeriveHint(message)}
       />
     </div>
-
   );
-
 }
-
-
 
 export default function CanvasPage() {
-
   return (
-
     <Suspense fallback={<LoadingScreen />}>
-
       <CanvasPageContent />
-
     </Suspense>
-
   );
-
 }
-

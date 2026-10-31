@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { useLocale } from "@/lib/i18n";
 import { getServerBaseUrl } from "../lib/env";
 import { fetchViewer } from "../lib/server-api";
 import { getSupabaseBrowserClient } from "../lib/supabase-browser";
@@ -12,7 +13,6 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
-import { useLocale } from "@/lib/i18n";
 
 const stagger = {
   hidden: {},
@@ -164,6 +164,7 @@ export function RegisterForm() {
               className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground"
             >
               <svg
+                aria-hidden="true"
                 viewBox="0 0 24 24"
                 className="h-6 w-6 text-background"
                 fill="none"
@@ -226,7 +227,9 @@ export function RegisterForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="register-password">{t("密码（至少 8 位）")}</Label>
+                <Label htmlFor="register-password">
+                  {t("密码（至少 8 位）")}
+                </Label>
                 <Input
                   id="register-password"
                   type="password"

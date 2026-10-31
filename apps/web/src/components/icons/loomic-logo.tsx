@@ -13,6 +13,7 @@ import type { SVGProps } from "react";
 export function LoomicLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -54,6 +55,7 @@ export function LoomicLogo(props: SVGProps<SVGSVGElement>) {
 export function LoomicLogoInverted(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -91,13 +93,19 @@ export function LoomicLogoInverted(props: SVGProps<SVGSVGElement>) {
 export function LookWordmark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       viewBox="0 0 186 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
       {/* mark */}
-      <g stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M14 34 V24 Q14 14 24 14 H34" />
         <path d="M66 14 H76 Q86 14 86 24 V34" />
         <path d="M86 66 V76 Q86 86 76 86 H66" />
@@ -113,7 +121,12 @@ export function LookWordmark(props: SVGProps<SVGSVGElement>) {
       <circle cx="50" cy="50" r="13" fill="currentColor" />
       <circle cx="55.5" cy="44.5" r="3.2" fill="#C9E545" />
       {/* wordmark: l o o k (geometric lowercase; second o = brand accent) */}
-      <g stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        stroke="currentColor"
+        strokeWidth="9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M108 16 V72" />
         <circle cx="131" cy="53" r="18" />
         <path d="M172 36 V72" />

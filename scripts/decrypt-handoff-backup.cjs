@@ -7,7 +7,9 @@ const crypto = require("crypto");
 
 const [, , inFile, outDir] = process.argv;
 if (!inFile || !outDir) {
-  console.error("usage: node decrypt-handoff-backup.cjs <encrypted.bin> <outDir>");
+  console.error(
+    "usage: node decrypt-handoff-backup.cjs <encrypted.bin> <outDir>",
+  );
   process.exit(1);
 }
 
@@ -16,7 +18,9 @@ if (!inFile || !outDir) {
 // never contains the secret.
 const authCode = process.env.LOOK_HANDOFF_PASSPHRASE_SOURCE;
 if (!authCode) {
-  console.error("Set LOOK_HANDOFF_PASSPHRASE_SOURCE to the passphrase source first");
+  console.error(
+    "Set LOOK_HANDOFF_PASSPHRASE_SOURCE to the passphrase source first",
+  );
   console.error("(see SECRETS_INVENTORY.md for the derivation rule).");
   process.exit(1);
 }
@@ -40,10 +44,14 @@ let count = 0;
 fs.mkdirSync(outDir, { recursive: true });
 while (off < raw.length) {
   off += 1; // marker
-  const nl = raw.readUInt32BE(off); off += 4;
-  const name = raw.subarray(off, off + nl).toString("utf8"); off += nl;
-  const bl = raw.readUInt32BE(off); off += 4;
-  const buf = raw.subarray(off, off + bl); off += bl;
+  const nl = raw.readUInt32BE(off);
+  off += 4;
+  const name = raw.subarray(off, off + nl).toString("utf8");
+  off += nl;
+  const bl = raw.readUInt32BE(off);
+  off += 4;
+  const buf = raw.subarray(off, off + bl);
+  off += bl;
   const out = path.join(outDir, name.split("/").join(path.sep));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, buf);

@@ -7,8 +7,8 @@
  * 交给 Agent 生图。
  */
 
-import { useRef, useState } from "react";
 import { ImageIcon, Sparkles, X } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -40,11 +40,21 @@ interface LogoMockupGuideProps {
   locale: "zh" | "en";
 }
 
-export function LogoMockupGuide({ onClose, onLogo, onGenerate, locale }: LogoMockupGuideProps) {
+export function LogoMockupGuide({
+  onClose,
+  onLogo,
+  onGenerate,
+  locale,
+}: LogoMockupGuideProps) {
   const zh = locale === "zh";
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
-  const [materials, setMaterials] = useState<string[]>(["mug", "card", "cap", "tote"]);
+  const [materials, setMaterials] = useState<string[]>([
+    "mug",
+    "card",
+    "cap",
+    "tote",
+  ]);
   const [style, setStyle] = useState("studio");
 
   const toggleMaterial = (id: string) => {
@@ -62,7 +72,9 @@ export function LogoMockupGuide({ onClose, onLogo, onGenerate, locale }: LogoMoc
   const composePrompt = () => {
     const matList = MATERIALS.filter((m) => materials.includes(m.id));
     const styleName = STYLES.find((s) => s.id === style);
-    const mats = (zh ? matList.map((m) => m.zh) : matList.map((m) => m.en)).join("、");
+    const mats = (
+      zh ? matList.map((m) => m.zh) : matList.map((m) => m.en)
+    ).join("、");
     const prompt = zh
       ? `把我上传的 logo 应用到以下物料上：${mats}。风格：${styleName?.zh}。要求：logo 保持原始比例与配色，印刷/贴附效果自然真实（有材质与光影细节）；整体色调协调克制，浅色干净背景，多物体错落摆放构图，商业产品摄影质感，柔和棚拍光，浅景深。`
       : `Apply my uploaded logo onto these items: ${mats}. Style: ${styleName?.en}. Requirements: keep the logo's exact proportions and colours; make the print/application look natural and realistic with material and lighting detail; cohesive restrained palette, clean light background, items arranged in a loose editorial composition, commercial product photography, soft studio light, shallow depth of field.`;
@@ -106,7 +118,9 @@ export function LogoMockupGuide({ onClose, onLogo, onGenerate, locale }: LogoMoc
           </>
         ) : (
           <span className="text-muted-foreground">
-            {zh ? "① 上传你的 logo（PNG/SVG，透明底最佳）" : "① Upload your logo (PNG/SVG, transparent preferred)"}
+            {zh
+              ? "① 上传你的 logo（PNG/SVG，透明底最佳）"
+              : "① Upload your logo (PNG/SVG, transparent preferred)"}
           </span>
         )}
         <input

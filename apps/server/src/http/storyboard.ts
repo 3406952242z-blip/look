@@ -1,6 +1,6 @@
+import { execFile } from "node:child_process";
 // P2 动态分镜：脚本 → LLM 拆分镜表 → 逐镜预览图 → ffmpeg 拼带字幕预览片
 import { randomUUID } from "node:crypto";
-import { execFile } from "node:child_process";
 import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,16 +14,16 @@ import {
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
 
-import type { UploadService } from "../features/uploads/upload-service.js";
+import { loadServerEnv } from "../config/env.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
-import type { RequestAuthenticator } from "../supabase/user.js";
-import type { AuthenticatedUser } from "../supabase/user.js";
+import type { UploadService } from "../features/uploads/upload-service.js";
 import { generateImage } from "../generation/image-generation.js";
 import {
   firstAvailableImageModelId,
   resolveImageProviderName,
 } from "../generation/providers/registry.js";
-import { loadServerEnv } from "../config/env.js";
+import type { RequestAuthenticator } from "../supabase/user.js";
+import type { AuthenticatedUser } from "../supabase/user.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -75,19 +75,25 @@ async function splitScriptIntoShots(
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT.replace("{N}", String(maxShots)) },
+        {
+          role: "system",
+          content: SYSTEM_PROMPT.replace("{N}", String(maxShots)),
+        },
         { role: "user", content: script },
       ],
       temperature: 0.4,
     }),
   });
   if (!res.ok) {
-    throw new Error(`Script split failed: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+    throw new Error(
+      `Script split failed: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`,
+    );
   }
   const body = (await res.json()) as any;
   const text: string = body?.choices?.[0]?.message?.content ?? "";
   const match = text.match(/\[[\s\S]*\]/);
-  if (!match) throw new Error(`Model did not return a shot list: ${text.slice(0, 200)}`);
+  if (!match)
+    throw new Error(`Model did not return a shot list: ${text.slice(0, 200)}`);
   const parsed = JSON.parse(match[0]) as Array<Partial<StoryboardShot>>;
   return parsed.slice(0, maxShots).map((s, i) => ({
     shot: i + 1,
@@ -107,7 +113,8 @@ async function renderShotImage(visual: string): Promise<Buffer> {
     quality: "standard",
   });
   const res = await fetch(result.url);
-  if (!res.ok) throw new Error(`Failed to fetch shot image: HTTP ${res.status}`);
+  if (!res.ok)
+    throw new Error(`Failed to fetch shot image: HTTP ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
 
@@ -128,33 +135,58 @@ async function assembleVideo(
       await writeFile(txtPath, s.dialogue || " ", "utf8");
       const segPath = join(dir, `seg-${s.shot}.mp4`);
       const draw = s.dialogue
-        ? ",drawtext=fontfile=msyh.ttc:textfile=" + `sub-${s.shot}.txt` + ":fontsize=42:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h-140:box=1:boxcolor=black@0.45:boxborderw=14"
+        ? ",drawtext=fontfile=msyh.ttc:textfile=" +
+          `sub-${s.shot}.txt` +
+          ":fontsize=42:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h-140:box=1:boxcolor=black@0.45:boxborderw=14"
         : "";
-      await execFileAsync("ffmpeg", [
-        "-y",
-        "-loop", "1",
-        "-i", s.imagePath,
-        "-t", String(s.duration),
-        "-vf", `scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080${draw}`,
-        "-c:v", "libx264",
-        "-pix_fmt", "yuv420p",
-        "-r", "30",
-        "-an",
-        segPath,
-      ], { cwd: dir });
+      await execFileAsync(
+        "ffmpeg",
+        [
+          "-y",
+          "-loop",
+          "1",
+          "-i",
+          s.imagePath,
+          "-t",
+          String(s.duration),
+          "-vf",
+          `scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080${draw}`,
+          "-c:v",
+          "libx264",
+          "-pix_fmt",
+          "yuv420p",
+          "-r",
+          "30",
+          "-an",
+          segPath,
+        ],
+        { cwd: dir },
+      );
       segPaths.push(segPath);
     }
     const listPath = join(dir, "list.txt");
-    await writeFile(listPath, segPaths.map((p) => `file '${p.replace(/\\/g, "/")}'`).join("\n"), "utf8");
+    await writeFile(
+      listPath,
+      segPaths.map((p) => `file '${p.replace(/\\/g, "/")}'`).join("\n"),
+      "utf8",
+    );
     const outPath = join(dir, "storyboard-preview.mp4");
-    await execFileAsync("ffmpeg", [
-      "-y",
-      "-f", "concat",
-      "-safe", "0",
-      "-i", listPath,
-      "-c", "copy",
-      outPath,
-    ], { cwd: dir });
+    await execFileAsync(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        listPath,
+        "-c",
+        "copy",
+        outPath,
+      ],
+      { cwd: dir },
+    );
     return await readFile(outPath);
   } finally {
     void rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -191,13 +223,16 @@ async function processStoryboardJob(
           fileName: `storyboard-${job.id}-shot${i + 1}.png`,
           fileBuffer: buf,
           mimeType: "image/png",
-          workspaceId: (await deps.viewerService.ensureViewer(user)).workspace.id,
+          workspaceId: (await deps.viewerService.ensureViewer(user)).workspace
+            .id,
         });
         job.shots[i]!.imageUrl = uploaded.url;
       }
 
       job.phase = "ffmpeg 拼接带字幕预览片…";
-      const videoBuf = await assembleVideo(shots as Array<StoryboardShot & { imagePath: string }>);
+      const videoBuf = await assembleVideo(
+        shots as Array<StoryboardShot & { imagePath: string }>,
+      );
       const uploadedVideo = await deps.uploadService.uploadFile(user, {
         bucket: "project-assets",
         fileName: `storyboard-${job.id}-preview.mp4`,
@@ -231,7 +266,10 @@ export async function registerStoryboardRoutes(
     if (!user) {
       return reply.code(401).send(
         unauthenticatedErrorResponseSchema.parse({
-          error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+          error: {
+            code: "unauthorized",
+            message: "Missing or invalid bearer token.",
+          },
         }),
       );
     }
@@ -264,7 +302,10 @@ export async function registerStoryboardRoutes(
     if (!user) {
       return reply.code(401).send(
         unauthenticatedErrorResponseSchema.parse({
-          error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+          error: {
+            code: "unauthorized",
+            message: "Missing or invalid bearer token.",
+          },
         }),
       );
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 /**
  * PitchDeckDialog — P2 演示稿生成
  *
@@ -11,9 +13,9 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { createDeck } from "@/lib/server-api";
 import { getServerBaseUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
+import { createDeck } from "@/lib/server-api";
 
 function esc(s: string): string {
   return s
@@ -48,14 +50,19 @@ export function PitchDeckDialog({
 
       // Collect images (with titles) and text elements, sorted by canvas position.
       const images = elements
-        .filter((e) => e.type === "image" && e.fileId && files[e.fileId]?.dataURL)
+        .filter(
+          (e) => e.type === "image" && e.fileId && files[e.fileId]?.dataURL,
+        )
         .sort((a, b) => a.x - b.x || a.y - b.y)
         .map((e) => ({
           dataUrl: files[e.fileId].dataURL as string,
           title: (e.customData?.title as string | undefined) ?? "",
         }));
       const texts = elements
-        .filter((e) => e.type === "text" && typeof e.text === "string" && e.text.trim())
+        .filter(
+          (e) =>
+            e.type === "text" && typeof e.text === "string" && e.text.trim(),
+        )
         .sort((a, b) => a.y - b.y || a.x - b.x)
         .map((e) => e.text.trim() as string);
 
@@ -126,16 +133,12 @@ export function PitchDeckDialog({
   }, [title, loading, excalidrawApi, accessToken]);
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={() => !loading && onClose()}
-    >
-      <div
-        className="w-[520px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="w-[520px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{t("演示稿（Pitch Deck）")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            {t("演示稿（Pitch Deck）")}
+          </h3>
           <button
             type="button"
             onClick={() => !loading && onClose()}
@@ -148,7 +151,9 @@ export function PitchDeckDialog({
         {!deckUrl ? (
           <>
             <p className="mb-3 text-xs text-muted-foreground">
-              {t("把画布上的图片和文字按位置顺序组装成一个可直接打开的网页 Deck。")}
+              {t(
+                "把画布上的图片和文字按位置顺序组装成一个可直接打开的网页 Deck。",
+              )}
             </p>
             <input
               value={title}
@@ -201,7 +206,7 @@ export function PitchDeckDialog({
           </>
         )}
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

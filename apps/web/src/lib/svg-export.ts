@@ -1,6 +1,6 @@
 import { getServerBaseUrl } from "./env";
-import { outlineSvgText, type OutlineFontSource } from "./svg-outline";
 import { readSelectedIds } from "./excalidraw-selection";
+import { type OutlineFontSource, outlineSvgText } from "./svg-outline";
 
 /**
  * 导出 SVG。
@@ -33,7 +33,15 @@ export type SvgExportResult = {
   keptFonts: string[];
 };
 
-const VECTOR_TYPES = new Set(["rectangle", "ellipse", "diamond", "line", "arrow", "text", "freedraw"]);
+const VECTOR_TYPES = new Set([
+  "rectangle",
+  "ellipse",
+  "diamond",
+  "line",
+  "arrow",
+  "text",
+  "freedraw",
+]);
 
 export function countByKind(
   elements: { type?: string; isDeleted?: boolean }[],
@@ -48,9 +56,14 @@ export function countByKind(
   return { vectorCount, imageCount };
 }
 
-export function countTextElements(elements: { type?: string; isDeleted?: boolean; text?: string }[]): number {
+export function countTextElements(
+  elements: { type?: string; isDeleted?: boolean; text?: string }[],
+): number {
   return elements.filter(
-    (element) => !element.isDeleted && element.type === "text" && (element.text ?? "").trim().length > 0,
+    (element) =>
+      !element.isDeleted &&
+      element.type === "text" &&
+      (element.text ?? "").trim().length > 0,
   ).length;
 }
 
@@ -84,11 +97,24 @@ export async function exportCanvasAsSvg(
     fontUrl?: OutlineFontSource;
   } = {},
 ): Promise<SvgExportResult> {
-  const scene = (api.getSceneElements?.() ?? []) as { id: string; type?: string; isDeleted?: boolean }[];
+  const scene = (api.getSceneElements?.() ?? []) as {
+    id: string;
+    type?: string;
+    isDeleted?: boolean;
+  }[];
   const selectionIds = readSelectedIds(api);
   const chosen = pickSvgElements(scene, selectionIds);
   if (chosen.length === 0) {
-    return { bytes: 0, fileName: "", vectorCount: 0, imageCount: 0, textCount: 0, outlinedText: 0, keptText: 0, keptFonts: [] };
+    return {
+      bytes: 0,
+      fileName: "",
+      vectorCount: 0,
+      imageCount: 0,
+      textCount: 0,
+      outlinedText: 0,
+      keptText: 0,
+      keptFonts: [],
+    };
   }
 
   const { exportToSvg } = await import("@excalidraw/excalidraw");
@@ -96,7 +122,8 @@ export async function exportCanvasAsSvg(
     elements: chosen as never,
     appState: {
       exportBackground: true,
-      viewBackgroundColor: api.getAppState?.()?.viewBackgroundColor ?? "#ffffff",
+      viewBackgroundColor:
+        api.getAppState?.()?.viewBackgroundColor ?? "#ffffff",
     } as never,
     files: (api.getFiles?.() ?? {}) as never,
     exportPadding: 8,
@@ -110,7 +137,10 @@ export async function exportCanvasAsSvg(
   let keptFonts: string[] = [];
 
   if (options.outlineText !== false && textCount > 0) {
-    const result = await outlineSvgText(markup, options.fontUrl ?? defaultFontUrl);
+    const result = await outlineSvgText(
+      markup,
+      options.fontUrl ?? defaultFontUrl,
+    );
     markup = result.markup;
     outlinedText = result.outlined;
     keptText = result.kept;
@@ -128,7 +158,16 @@ export async function exportCanvasAsSvg(
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
-  return { bytes: blob.size, fileName, vectorCount, imageCount, textCount, outlinedText, keptText, keptFonts };
+  return {
+    bytes: blob.size,
+    fileName,
+    vectorCount,
+    imageCount,
+    textCount,
+    outlinedText,
+    keptText,
+    keptFonts,
+  };
 }
 
 /** 默认字体来源：本服务代取 Google Fonts 的 TTF（浏览器拿到的是 woff2，解析不了） */

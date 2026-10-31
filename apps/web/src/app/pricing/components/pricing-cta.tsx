@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { fadeInUp } from "./pricing-data";
 import { useLocale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { fadeInUp } from "./pricing-data";
 
 export function PricingCTA() {
   const { t } = useLocale();

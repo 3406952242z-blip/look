@@ -1,6 +1,6 @@
-import type { GeneratedImage, ImageGenerateParams } from "./types.js";
-import { getImageProvider } from "./providers/registry.js";
 import { OpenAIImageProvider } from "./providers/openai-image.js";
+import { getImageProvider } from "./providers/registry.js";
+import type { GeneratedImage, ImageGenerateParams } from "./types.js";
 import { GenerationError } from "./utils.js";
 
 /**

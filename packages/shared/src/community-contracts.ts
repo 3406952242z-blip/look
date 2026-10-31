@@ -24,14 +24,27 @@ export const publicWorkSchema = z.object({
 });
 export type PublicWork = z.infer<typeof publicWorkSchema>;
 
-export const communityProfileUpdateRequestSchema = z.object({
-  displayName: z.string().trim().min(1).max(100).optional(),
-  bio: z.string().trim().max(2000).optional(),
-  avatarUrl: z.string().url().nullable().optional(),
-  publicSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{2,39}$/).nullable().optional(),
-  isPublic: z.boolean().optional(),
-}).refine((value) => Object.keys(value).length > 0, "At least one field is required");
-export type CommunityProfileUpdateRequest = z.infer<typeof communityProfileUpdateRequestSchema>;
+export const communityProfileUpdateRequestSchema = z
+  .object({
+    displayName: z.string().trim().min(1).max(100).optional(),
+    bio: z.string().trim().max(2000).optional(),
+    avatarUrl: z.string().url().nullable().optional(),
+    publicSlug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9][a-z0-9-]{2,39}$/)
+      .nullable()
+      .optional(),
+    isPublic: z.boolean().optional(),
+  })
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "At least one field is required",
+  );
+export type CommunityProfileUpdateRequest = z.infer<
+  typeof communityProfileUpdateRequestSchema
+>;
 
 export const publicWorkRequestSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -45,7 +58,9 @@ export type PublicWorkRequest = z.infer<typeof publicWorkRequestSchema>;
 export const inspirationCaptureRequestSchema = z.object({
   url: z.string().url().max(2000),
 });
-export type InspirationCaptureRequest = z.infer<typeof inspirationCaptureRequestSchema>;
+export type InspirationCaptureRequest = z.infer<
+  typeof inspirationCaptureRequestSchema
+>;
 
 export const inspirationItemSchema = z.object({
   id: z.string().min(1),

@@ -8,9 +8,17 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const buildId = (await readFile(path.join(process.cwd(), ".next", "BUILD_ID"), "utf8")).trim();
-    return Response.json({ buildId }, { headers: { "cache-control": "no-store" } });
+    const buildId = (
+      await readFile(path.join(process.cwd(), ".next", "BUILD_ID"), "utf8")
+    ).trim();
+    return Response.json(
+      { buildId },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch {
-    return Response.json({ buildId: null }, { headers: { "cache-control": "no-store" } });
+    return Response.json(
+      { buildId: null },
+      { headers: { "cache-control": "no-store" } },
+    );
   }
 }

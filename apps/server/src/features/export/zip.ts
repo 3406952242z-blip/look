@@ -32,7 +32,10 @@ export function crc32(buffer: Buffer): number {
 function dosDateTime(date: Date): { time: number; date: number } {
   const year = Math.max(1980, date.getFullYear());
   return {
-    time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
+    time:
+      (date.getHours() << 11) |
+      (date.getMinutes() << 5) |
+      Math.floor(date.getSeconds() / 2),
     date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate(),
   };
 }
@@ -59,7 +62,13 @@ export function dedupeNames(entries: ZipEntry[]): ZipEntry[] {
   });
 }
 
-type HeaderCommon = { nameLength: number; crc: number; size: number; time: number; date: number };
+type HeaderCommon = {
+  nameLength: number;
+  crc: number;
+  size: number;
+  time: number;
+  date: number;
+};
 
 function localHeader(entry: HeaderCommon): Buffer {
   const header = Buffer.alloc(30);
@@ -108,10 +117,19 @@ export function createZip(entries: ZipEntry[]): Buffer {
     const nameBuffer = Buffer.from(entry.name, "utf8");
     const { time, date } = dosDateTime(entry.modified ?? new Date());
     const crc = crc32(entry.data);
-    const common = { nameLength: nameBuffer.length, crc, size: entry.data.length, time, date };
+    const common = {
+      nameLength: nameBuffer.length,
+      crc,
+      size: entry.data.length,
+      time,
+      date,
+    };
 
     parts.push(localHeader(common), nameBuffer, entry.data);
-    centrals.push(centralHeader({ ...common, localOffset: offset }), nameBuffer);
+    centrals.push(
+      centralHeader({ ...common, localOffset: offset }),
+      nameBuffer,
+    );
     offset += 30 + nameBuffer.length + entry.data.length;
   }
 

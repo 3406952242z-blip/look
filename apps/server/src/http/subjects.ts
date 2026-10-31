@@ -7,8 +7,8 @@ import {
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
 
-import type { UploadService } from "../features/uploads/upload-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
+import type { UploadService } from "../features/uploads/upload-service.js";
 import type {
   AuthenticatedUser,
   RequestAuthenticator,
@@ -23,12 +23,20 @@ const createSubjectSchema = z.object({
   imageDataUrl: z.string().startsWith("data:"),
 });
 
-function dataUrlToBuffer(dataUrl: string): { buffer: Buffer; mimeType: string; ext: string } {
+function dataUrlToBuffer(dataUrl: string): {
+  buffer: Buffer;
+  mimeType: string;
+  ext: string;
+} {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
   if (!match) throw new Error("Invalid data URL");
   const mimeType = match[1]!;
   const ext =
-    mimeType === "image/webp" ? "webp" : mimeType === "image/jpeg" ? "jpg" : "png";
+    mimeType === "image/webp"
+      ? "webp"
+      : mimeType === "image/jpeg"
+        ? "jpg"
+        : "png";
   return { buffer: Buffer.from(match[2]!, "base64"), mimeType, ext };
 }
 
@@ -46,16 +54,24 @@ export async function registerSubjectsRoutes(
     if (!user) {
       return reply.code(401).send(
         unauthenticatedErrorResponseSchema.parse({
-          error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+          error: {
+            code: "unauthorized",
+            message: "Missing or invalid bearer token.",
+          },
         }),
       );
     }
     try {
       const viewer = await options.viewerService.ensureViewer(user);
-      const rows = await listSubjectsWithUrl(user, viewer.workspace.id, options);
+      const rows = await listSubjectsWithUrl(
+        user,
+        viewer.workspace.id,
+        options,
+      );
       return reply.code(200).send({ subjects: rows });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to list subjects.";
+      const message =
+        error instanceof Error ? error.message : "Failed to list subjects.";
       return reply.code(500).send(
         applicationErrorResponseSchema.parse({
           error: { code: "subject_query_failed", message },
@@ -73,7 +89,10 @@ export async function registerSubjectsRoutes(
       if (!user) {
         return reply.code(401).send(
           unauthenticatedErrorResponseSchema.parse({
-            error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+            error: {
+              code: "unauthorized",
+              message: "Missing or invalid bearer token.",
+            },
           }),
         );
       }
@@ -83,7 +102,10 @@ export async function registerSubjectsRoutes(
       } catch {
         return reply.code(400).send(
           applicationErrorResponseSchema.parse({
-            error: { code: "invalid_request", message: "Invalid request body." },
+            error: {
+              code: "invalid_request",
+              message: "Invalid request body.",
+            },
           }),
         );
       }
@@ -98,16 +120,22 @@ export async function registerSubjectsRoutes(
           mimeType,
           workspaceId: viewer.workspace.id,
         });
-        const row = await insertSubjectRow(user.accessToken, user.id, viewer.workspace.id, {
-          name: payload.name,
-          category: payload.category ?? "other",
-          assetId: result.asset.id,
-        });
+        const row = await insertSubjectRow(
+          user.accessToken,
+          user.id,
+          viewer.workspace.id,
+          {
+            name: payload.name,
+            category: payload.category ?? "other",
+            assetId: result.asset.id,
+          },
+        );
         return reply.code(201).send({
           subject: { ...row, url: result.url },
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to create subject.";
+        const message =
+          error instanceof Error ? error.message : "Failed to create subject.";
         return reply.code(500).send(
           applicationErrorResponseSchema.parse({
             error: { code: "subject_create_failed", message },
@@ -123,7 +151,10 @@ export async function registerSubjectsRoutes(
     if (!user) {
       return reply.code(401).send(
         unauthenticatedErrorResponseSchema.parse({
-          error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+          error: {
+            code: "unauthorized",
+            message: "Missing or invalid bearer token.",
+          },
         }),
       );
     }
@@ -132,7 +163,8 @@ export async function registerSubjectsRoutes(
       await deleteSubjectRow(user.accessToken, user.id, id);
       return reply.code(200).send({ ok: true });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to delete subject.";
+      const message =
+        error instanceof Error ? error.message : "Failed to delete subject.";
       return reply.code(500).send(
         applicationErrorResponseSchema.parse({
           error: { code: "subject_delete_failed", message },
@@ -142,10 +174,10 @@ export async function registerSubjectsRoutes(
   });
 }
 
+import { loadServerEnv } from "../config/env.js";
 // The route handlers don't carry a raw user client, so subjects resolve one
 // lazily from the shared supabase user-client factory (env-driven).
 import { createUserSupabaseClientFactory } from "../supabase/user.js";
-import { loadServerEnv } from "../config/env.js";
 
 const getUserClient = (() => {
   let factory: ((token: string) => any) | null = null;
@@ -177,7 +209,11 @@ async function insertSubjectRow(
   return data;
 }
 
-async function deleteSubjectRow(accessToken: string, userId: string, id: string) {
+async function deleteSubjectRow(
+  accessToken: string,
+  userId: string,
+  id: string,
+) {
   const client = getUserClient(accessToken);
   const { error } = await client
     .from("subject_assets")

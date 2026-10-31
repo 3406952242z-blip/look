@@ -1,10 +1,16 @@
 import type { CanvasContent, CanvasDetail, Json } from "@loomic/shared";
 
-import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.js";
+import type {
+  AuthenticatedUser,
+  UserSupabaseClient,
+} from "../../supabase/user.js";
 
 export class CanvasServiceError extends Error {
   readonly statusCode: number;
-  readonly code: "canvas_not_found" | "canvas_save_failed" | "canvas_query_failed";
+  readonly code:
+    | "canvas_not_found"
+    | "canvas_save_failed"
+    | "canvas_query_failed";
 
   constructor(
     code: "canvas_not_found" | "canvas_save_failed" | "canvas_query_failed",
@@ -56,10 +62,17 @@ export function createCanvasService(options: {
         .single();
 
       if (error || !data) {
-        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+        throw new CanvasServiceError(
+          "canvas_not_found",
+          "Canvas not found.",
+          404,
+        );
       }
 
-      const content = (data.content as CanvasContent) ?? { elements: [], appState: {} };
+      const content = (data.content as CanvasContent) ?? {
+        elements: [],
+        appState: {},
+      };
 
       // Resolve OSS-stored files back to base64 dataURLs for the frontend
       const resolvedContent = await resolveFilesFromStorage(client, content);
@@ -86,7 +99,12 @@ export function createCanvasService(options: {
       const workspaceId = await resolveCanvasWorkspaceId(client, canvasId);
 
       // Extract base64 files to Storage, replacing dataURLs with oss:// markers
-      const leanContent = await extractFilesToStorage(client, canvasId, workspaceId, content);
+      const leanContent = await extractFilesToStorage(
+        client,
+        canvasId,
+        workspaceId,
+        content,
+      );
 
       // 0 行更新不算 error：画布被删、id 打错、或用别人的画布（RLS 过滤掉）时
       // 以前一律回 200 {ok:true}，前端据此清掉 dirty 标记 → 编辑静默丢失。
@@ -97,10 +115,18 @@ export function createCanvasService(options: {
           .eq("id", canvasId)
           .maybeSingle();
         if (error) {
-          throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
+          throw new CanvasServiceError(
+            "canvas_query_failed",
+            "Unable to read canvas version.",
+            500,
+          );
         }
         if (!data) {
-          throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+          throw new CanvasServiceError(
+            "canvas_not_found",
+            "Canvas not found.",
+            404,
+          );
         }
         return {
           revision: data.revision as number,
@@ -131,17 +157,23 @@ export function createCanvasService(options: {
             .map((el) => el.id)
             .filter((id): id is string => typeof id === "string"),
         );
-        const orphaned = ((server.elements ?? []) as Record<string, unknown>[]).filter((el) => {
+        const orphaned = (
+          (server.elements ?? []) as Record<string, unknown>[]
+        ).filter((el) => {
           const id = el?.id;
           if (typeof id !== "string" || clientIds.has(id)) return false;
-          const custom = (el as { customData?: { source?: string } }).customData;
+          const custom = (el as { customData?: { source?: string } })
+            .customData;
           return custom?.source === "generated";
         });
         if (orphaned.length === 0) return { content: fromClient, restored: 0 };
         return {
           content: {
             ...fromClient,
-            elements: [...((fromClient.elements ?? []) as unknown[]), ...orphaned] as CanvasContent["elements"],
+            elements: [
+              ...((fromClient.elements ?? []) as unknown[]),
+              ...orphaned,
+            ] as CanvasContent["elements"],
           } as CanvasContent,
           restored: orphaned.length,
         };
@@ -154,7 +186,9 @@ export function createCanvasService(options: {
       if (merged) {
         console.warn(
           `[canvas] save would have dropped ${firstMerge.restored} generated element(s) — restored them` +
-            (typeof baseRevision === "number" ? ` (client base ${baseRevision}, current ${current.revision})` : ""),
+            (typeof baseRevision === "number"
+              ? ` (client base ${baseRevision}, current ${current.revision})`
+              : ""),
         );
       }
 
@@ -184,10 +218,18 @@ export function createCanvasService(options: {
       }
 
       if (error) {
-        throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas.", 500);
+        throw new CanvasServiceError(
+          "canvas_save_failed",
+          "Unable to save canvas.",
+          500,
+        );
       }
       if (!rows || rows.length === 0) {
-        throw new CanvasServiceError("canvas_save_failed", "Unable to save canvas (conflict).", 409);
+        throw new CanvasServiceError(
+          "canvas_save_failed",
+          "Unable to save canvas (conflict).",
+          409,
+        );
       }
 
       return { merged, revision: current.revision + 1 };
@@ -202,15 +244,24 @@ export function createCanvasService(options: {
         .eq("id", canvasId)
         .maybeSingle();
       if (error) {
-        throw new CanvasServiceError("canvas_query_failed", "Unable to read canvas version.", 500);
+        throw new CanvasServiceError(
+          "canvas_query_failed",
+          "Unable to read canvas version.",
+          500,
+        );
       }
       if (!data) {
-        throw new CanvasServiceError("canvas_not_found", "Canvas not found.", 404);
+        throw new CanvasServiceError(
+          "canvas_not_found",
+          "Canvas not found.",
+          404,
+        );
       }
-      return { updatedAt: (data as { updated_at?: string | null }).updated_at ?? null };
+      return {
+        updatedAt: (data as { updated_at?: string | null }).updated_at ?? null,
+      };
     },
   };
-
 }
 
 // ---------------------------------------------------------------------------
@@ -298,7 +349,12 @@ async function resolveFilesFromStorage(
 
   // Separate OSS files from inline files
   const updatedFiles: CanvasFileRecord = {};
-  const ossEntries: Array<{ fileId: string; fileData: Record<string, unknown>; bucket: string; objectPath: string }> = [];
+  const ossEntries: Array<{
+    fileId: string;
+    fileData: Record<string, unknown>;
+    bucket: string;
+    objectPath: string;
+  }> = [];
 
   for (const [fileId, fileData] of Object.entries(files)) {
     const dataURL = fileData.dataURL as string | undefined;
@@ -360,7 +416,9 @@ async function resolveCanvasWorkspaceId(
     .eq("id", canvasId)
     .maybeSingle();
 
-  const embedded = (data as { projects?: { workspace_id?: string } | null } | null)?.projects;
+  const embedded = (
+    data as { projects?: { workspace_id?: string } | null } | null
+  )?.projects;
   return embedded?.workspace_id ?? null;
 }
 
@@ -382,11 +440,17 @@ function parseDataURL(dataURL: string): { buffer: Buffer; mimeType: string } {
 
 function mimeToExt(mimeType: string): string {
   switch (mimeType) {
-    case "image/png": return "png";
-    case "image/jpeg": return "jpg";
-    case "image/webp": return "webp";
-    case "image/svg+xml": return "svg";
-    case "image/gif": return "gif";
-    default: return "bin";
+    case "image/png":
+      return "png";
+    case "image/jpeg":
+      return "jpg";
+    case "image/webp":
+      return "webp";
+    case "image/svg+xml":
+      return "svg";
+    case "image/gif":
+      return "gif";
+    default:
+      return "bin";
   }
 }

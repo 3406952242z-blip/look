@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createZip, crc32, dedupeNames } from "./zip.js";
+import { crc32, createZip, dedupeNames } from "./zip.js";
 
 describe("crc32", () => {
   it("标准测试向量", () => {

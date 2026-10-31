@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useState } from "react";
 
 interface CanvasSelectionBadgeProps {
   api: any;
@@ -23,7 +23,10 @@ type Badge = {
  * semantic title, exact canvas size and an "AI生成" chip pinned above the
  * selection box (viewport coords). Pure overlay — pointer-events-none.
  */
-export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps) {
+export function CanvasSelectionBadge({
+  api,
+  version,
+}: CanvasSelectionBadgeProps) {
   const { t } = useLocale();
   const [badge, setBadge] = useState<Badge | null>(null);
 
@@ -46,7 +49,9 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
       const title = (cd.title as string | undefined)?.trim();
       const dims = `${Math.round(el.width)} × ${Math.round(el.height)}`;
       const isAI =
-        cd.source === "generated" || !!cd.sourceElementIds?.length || !!cd.loomic?.parentElementIds?.length;
+        cd.source === "generated" ||
+        !!cd.sourceElementIds?.length ||
+        !!cd.loomic?.parentElementIds?.length;
       const vx = (el.x + (app?.scrollX ?? 0)) * zoom + (app?.offsetLeft ?? 0);
       const vy =
         (el.y + (app?.scrollY ?? 0)) * zoom + (app?.offsetTop ?? 0) - 30;
@@ -60,7 +65,7 @@ export function CanvasSelectionBadge({ api, version }: CanvasSelectionBadgeProps
         title: title || "",
         dims,
         isAI,
-        model: rawModel ? rawModel.split("/").pop() ?? rawModel : "",
+        model: rawModel ? (rawModel.split("/").pop() ?? rawModel) : "",
       });
     } catch {
       /* mid-teardown */

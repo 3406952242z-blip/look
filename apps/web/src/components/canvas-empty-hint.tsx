@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useRef, useState } from "react";
 
 type CanvasEmptyHintProps = {
   excalidrawApi: any;
@@ -85,6 +85,7 @@ export function CanvasEmptyHint({
       {/* TapNow-style hint pill */}
       <div className="flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm font-medium text-foreground/80 shadow-card backdrop-blur-lg">
         <svg
+          aria-hidden="true"
           className="h-[18px] w-[18px]"
           viewBox="0 0 24 24"
           fill="none"

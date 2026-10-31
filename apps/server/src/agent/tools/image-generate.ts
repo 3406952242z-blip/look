@@ -11,10 +11,10 @@ import {
 } from "../../features/brand-kit/brand-enforcement.js";
 import { generateImage } from "../../generation/image-generation.js";
 import {
+  type AvailableModel,
   getAvailableImageModels,
   getDefaultImageModelId,
   resolveImageProviderName,
-  type AvailableModel,
 } from "../../generation/providers/registry.js";
 
 const DEFAULT_MODEL = "black-forest-labs/flux-kontext-pro";
@@ -28,11 +28,12 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
   // IMAGE_DEFAULT_MODEL wins (so the default can move without a code change), then the
   // historical constant, then whatever the first provider offers.
   const envDefault = getDefaultImageModelId();
-  const defaultModel = envDefault && modelIds.includes(envDefault)
-    ? envDefault
-    : modelIds.includes(DEFAULT_MODEL)
-      ? DEFAULT_MODEL
-      : modelIds[0] ?? DEFAULT_MODEL;
+  const defaultModel =
+    envDefault && modelIds.includes(envDefault)
+      ? envDefault
+      : modelIds.includes(DEFAULT_MODEL)
+        ? DEFAULT_MODEL
+        : (modelIds[0] ?? DEFAULT_MODEL);
 
   const modelDescription = models.length
     ? `Model to use. Available:\n${models.map((m) => `- ${m.id}: ${m.displayName} — ${m.description}`).join("\n")}`
@@ -60,7 +61,9 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
       .string()
       .optional()
       .default("1:1")
-      .describe("Aspect ratio (e.g. 1:1, 16:9, 9:16, 4:3, 3:4, 4:5, 5:4, 2:3, 3:2). Provider auto-normalizes unsupported ratios to nearest match."),
+      .describe(
+        "Aspect ratio (e.g. 1:1, 16:9, 9:16, 4:3, 3:4, 4:5, 5:4, 2:3, 3:2). Provider auto-normalizes unsupported ratios to nearest match.",
+      ),
     quality: z
       .enum(["standard", "hd", "ultra"])
       .optional()
@@ -71,15 +74,14 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
     outputFormat: z
       .enum(["png", "jpg", "webp"])
       .optional()
-      .describe("Output image format. PNG for transparency, JPG for photos, WebP for web."),
+      .describe(
+        "Output image format. PNG for transparency, JPG for photos, WebP for web.",
+      ),
     // 模型有时把它写成单个字符串、或数组里套数组；严格 z.array(z.string())
     // 会直接抛 ToolInputParsingException，整轮 run 判失败（用户只看到"处理遇到问题"）。
     // 这里收下三种形态，统一在 runImageGenerate 里摊平。
     inputImages: z
-      .union([
-        z.string(),
-        z.array(z.union([z.string(), z.array(z.string())])),
-      ])
+      .union([z.string(), z.array(z.union([z.string(), z.array(z.string())]))])
       .optional()
       .describe(
         "Reference image URLs for editing/transformation. Google models accept up to 14, Flux models accept 1. Imagen 4 and Recraft V3 are text-only.",
@@ -87,7 +89,9 @@ function buildImageGenerateSchema(models: AvailableModel[]) {
     parentElementIds: z
       .array(z.string().min(1))
       .optional()
-      .describe("Canvas element IDs or reference asset IDs that informed this generation."),
+      .describe(
+        "Canvas element IDs or reference asset IDs that informed this generation.",
+      ),
     placementX: z
       .number()
       .optional()
@@ -223,9 +227,17 @@ export async function resolveCanvasImageRefs(
     return refs.filter((ref) => /^(https?:|data:)/.test(ref));
   }
 
-  const { data } = await client.from("canvases").select("content").eq("id", canvasId).single();
+  const { data } = await client
+    .from("canvases")
+    .select("content")
+    .eq("id", canvasId)
+    .single();
   const content = (data?.content ?? {}) as {
-    elements?: Array<{ id?: string; fileId?: string | null; isDeleted?: boolean }>;
+    elements?: Array<{
+      id?: string;
+      fileId?: string | null;
+      isDeleted?: boolean;
+    }>;
     files?: Record<string, { dataURL?: string; storageUrl?: string }>;
   };
   const elements = content.elements ?? [];
@@ -250,16 +262,17 @@ export async function runImageGenerate(
 ): Promise<ImageGenerateResult> {
   const t0 = Date.now();
   const lap = (label: string, extra?: Record<string, unknown>) => {
-    console.log(`[generate_image] ${label} +${Date.now() - t0}ms`, extra ? JSON.stringify(extra) : "");
+    console.log(
+      `[generate_image] ${label} +${Date.now() - t0}ms`,
+      extra ? JSON.stringify(extra) : "",
+    );
   };
 
   // Resolve assetId references in inputImages to base64 data URIs
   if (input.inputImages?.length && attachmentMap) {
     input = {
       ...input,
-      inputImages: input.inputImages.map((ref) =>
-        attachmentMap[ref] ?? ref,
-      ),
+      inputImages: input.inputImages.map((ref) => attachmentMap[ref] ?? ref),
     };
   }
 
@@ -267,21 +280,28 @@ export async function runImageGenerate(
   // Agent may pass canvas element IDs or unresolved assetIds that aren't
   // in the attachmentMap. These would cause Replicate 422 errors.
   if (input.inputImages?.length) {
-    const validImages = input.inputImages.filter((img) =>
-      img.startsWith("http://") || img.startsWith("https://") || img.startsWith("data:"),
+    const validImages = input.inputImages.filter(
+      (img) =>
+        img.startsWith("http://") ||
+        img.startsWith("https://") ||
+        img.startsWith("data:"),
     );
     if (validImages.length !== input.inputImages.length) {
       lap("filtered_invalid_refs", {
         before: input.inputImages.length,
         after: validImages.length,
-        dropped: input.inputImages.filter((img) =>
-          !img.startsWith("http://") && !img.startsWith("https://") && !img.startsWith("data:"),
+        dropped: input.inputImages.filter(
+          (img) =>
+            !img.startsWith("http://") &&
+            !img.startsWith("https://") &&
+            !img.startsWith("data:"),
         ),
       });
     }
-    input = validImages.length > 0
-      ? { ...input, inputImages: validImages }
-      : { ...input, inputImages: [] };
+    input =
+      validImages.length > 0
+        ? { ...input, inputImages: validImages }
+        : { ...input, inputImages: [] };
   }
 
   // Job mode: submit to PGMQ and wait for worker to complete.
@@ -294,7 +314,13 @@ export async function runImageGenerate(
 
     const submitOnce = async (): Promise<
       | { ok: true; result: ImageGenerateResult }
-      | { ok: false; error: string; jobId?: string; safety?: boolean; timeout?: boolean }
+      | {
+          ok: false;
+          error: string;
+          jobId?: string;
+          safety?: boolean;
+          timeout?: boolean;
+        }
     > => {
       try {
         const jobResult = await submitImageJob({
@@ -304,11 +330,15 @@ export async function runImageGenerate(
           aspectRatio: input.aspectRatio ?? "1:1",
           ...(input.quality ? { quality: input.quality } : {}),
           ...(input.inputImages ? { inputImages: input.inputImages } : {}),
-          ...(input.parentElementIds ? { parentElementIds: input.parentElementIds } : {}),
+          ...(input.parentElementIds
+            ? { parentElementIds: input.parentElementIds }
+            : {}),
         });
 
         if (jobResult.error) {
-          const isSafety = /safety system|rejected by the safety/i.test(jobResult.error);
+          const isSafety = /safety system|rejected by the safety/i.test(
+            jobResult.error,
+          );
           return {
             ok: false,
             error: jobResult.error,
@@ -323,9 +353,13 @@ export async function runImageGenerate(
           title: input.title,
           model: input.model,
           prompt: input.prompt,
-          ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+          ...(input.parentElementIds?.length
+            ? { parentElementIds: input.parentElementIds }
+            : {}),
           createdAt: new Date().toISOString(),
-          ...(jobResult.elementId != null ? { elementId: jobResult.elementId } : {}),
+          ...(jobResult.elementId != null
+            ? { elementId: jobResult.elementId }
+            : {}),
           imageUrl: jobResult.imageUrl ?? "",
           mimeType: jobResult.mimeType ?? "image/png",
           ...(jobResult.width != null ? { width: jobResult.width } : {}),
@@ -341,13 +375,15 @@ export async function runImageGenerate(
         }
         return { ok: true, result };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
+        const message =
+          error instanceof Error ? error.message : "Unknown error";
         return { ok: false, error: message };
       }
     };
 
     const results: ImageGenerateResult[] = [];
-    let lastError: { error: string; jobId?: string; timeout?: boolean } | null = null;
+    let lastError: { error: string; jobId?: string; timeout?: boolean } | null =
+      null;
 
     for (let index = 0; index < count; index++) {
       lap("job_submit", { model: input.model, index, count });
@@ -400,7 +436,9 @@ export async function runImageGenerate(
       ...first,
       summary:
         `Generated ${results.length} of ${requested} images via ${input.model}` +
-        (short ? `（有 ${requested - results.length} 张没出成，可用同样的描述补跑）` : "，已按同一次生成成组放在画布上。"),
+        (short
+          ? `（有 ${requested - results.length} 张没出成，可用同样的描述补跑）`
+          : "，已按同一次生成成组放在画布上。"),
       images: results,
     };
   }
@@ -414,7 +452,9 @@ export async function runImageGenerate(
       model: input.model,
       ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
       ...(input.quality ? { quality: input.quality as any } : {}),
-      ...(input.outputFormat ? { outputFormat: input.outputFormat as any } : {}),
+      ...(input.outputFormat
+        ? { outputFormat: input.outputFormat as any }
+        : {}),
       ...(input.inputImages?.length ? { inputImages: input.inputImages } : {}),
     });
     lap("direct_generate_done", { width: result.width, height: result.height });
@@ -422,7 +462,11 @@ export async function runImageGenerate(
     let imageUrl = result.url;
     if (persistImage) {
       try {
-        imageUrl = await persistImage(result.url, result.mimeType, input.prompt);
+        imageUrl = await persistImage(
+          result.url,
+          result.mimeType,
+          input.prompt,
+        );
         lap("persist_image_done");
       } catch {
         // Fall back to ephemeral URL if upload fails
@@ -438,7 +482,9 @@ export async function runImageGenerate(
       height: result.height,
       model: input.model,
       prompt: input.prompt,
-      ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+      ...(input.parentElementIds?.length
+        ? { parentElementIds: input.parentElementIds }
+        : {}),
       createdAt: new Date().toISOString(),
     };
     if (input.placementX != null && input.placementY != null) {
@@ -476,30 +522,37 @@ export function createImageGenerateTool(deps?: {
 
   return tool(
     async (input: ImageGenerateInput, config) => {
-      const attachmentMap =
-        (config as any)?.configurable?.user_attachment_map as
-          Record<string, string> | undefined;
-      const configuredParentElementIds = (config as any)?.configurable?.parent_element_ids as
-        | string[]
-        | undefined;
-      const inputWithLineage = configuredParentElementIds?.length && !input.parentElementIds?.length
-        ? { ...input, parentElementIds: configuredParentElementIds }
-        : input;
+      const attachmentMap = (config as any)?.configurable
+        ?.user_attachment_map as Record<string, string> | undefined;
+      const configuredParentElementIds = (config as any)?.configurable
+        ?.parent_element_ids as string[] | undefined;
+      const inputWithLineage =
+        configuredParentElementIds?.length && !input.parentElementIds?.length
+          ? { ...input, parentElementIds: configuredParentElementIds }
+          : input;
 
       // Brand kit is applied here, not left to the model's memory: colours and fonts
       // go into the prompt, logos become reference images.
       let kitColors: string[] = [];
       let prepared = inputWithLineage;
-      const accessToken = (config as any)?.configurable?.access_token as string | undefined;
+      const accessToken = (config as any)?.configurable?.access_token as
+        | string
+        | undefined;
       if (deps?.brandKitId && deps.createUserClient && accessToken) {
         try {
           const client = deps.createUserClient(accessToken);
-          const constraints = await loadBrandKitConstraints(client, deps.brandKitId);
+          const constraints = await loadBrandKitConstraints(
+            client,
+            deps.brandKitId,
+          );
           if (constraints) {
             kitColors = constraints.colors.map((color) => color.hex);
             const logos = constraints.logoUrls.slice(0, 3);
             const existing = (input.inputImages ?? []).filter(Boolean);
-            const merged = [...logos, ...existing.filter((url) => !logos.includes(url))];
+            const merged = [
+              ...logos,
+              ...existing.filter((url) => !logos.includes(url)),
+            ];
             prepared = {
               ...inputWithLineage,
               prompt: `${input.prompt}\n\n${brandPromptSuffix(constraints)}`,
@@ -526,8 +579,13 @@ export function createImageGenerateTool(deps?: {
         walk(value);
         return out.length > 0 ? out : undefined;
       };
-      const normalizedRefs = flattenRefs((prepared as { inputImages?: unknown }).inputImages);
-      prepared = { ...prepared, ...(normalizedRefs ? { inputImages: normalizedRefs } : {}) };
+      const normalizedRefs = flattenRefs(
+        (prepared as { inputImages?: unknown }).inputImages,
+      );
+      prepared = {
+        ...prepared,
+        ...(normalizedRefs ? { inputImages: normalizedRefs } : {}),
+      };
 
       // 先把 assetId（用户上传的参考图）换成 dataURL，再解析画布元素 id —— 顺序不能反。
       // resolveCanvasImageRefs 只保留 http:/data: 开头的字符串，assetId 既不是元素 id
@@ -535,16 +593,29 @@ export function createImageGenerateTool(deps?: {
       if (prepared.inputImages?.length && attachmentMap) {
         prepared = {
           ...prepared,
-          inputImages: prepared.inputImages.map((ref) => attachmentMap[ref] ?? ref),
+          inputImages: prepared.inputImages.map(
+            (ref) => attachmentMap[ref] ?? ref,
+          ),
         };
       }
 
       // 再把元素 id 换成真图：不然下游会当非法 URL 全丢掉，系列图就散了。
-      const canvasId = (config as any)?.configurable?.canvas_id as string | undefined;
-      if (canvasId && prepared.inputImages?.length && deps?.createUserClient && accessToken) {
+      const canvasId = (config as any)?.configurable?.canvas_id as
+        | string
+        | undefined;
+      if (
+        canvasId &&
+        prepared.inputImages?.length &&
+        deps?.createUserClient &&
+        accessToken
+      ) {
         try {
           const client = deps.createUserClient(accessToken);
-          const resolved = await resolveCanvasImageRefs(client, canvasId, prepared.inputImages);
+          const resolved = await resolveCanvasImageRefs(
+            client,
+            canvasId,
+            prepared.inputImages,
+          );
           prepared = {
             ...prepared,
             inputImages: [...new Set(resolved)],

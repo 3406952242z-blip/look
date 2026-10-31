@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { uploadFile } from "../lib/server-api";
 import { randomId } from "../lib/random-id";
+import { uploadFile } from "../lib/server-api";
 
 export type ImageAttachmentState = {
   id: string;
@@ -34,7 +34,12 @@ export type ReadyAttachment = {
 };
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const ALLOWED_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
 
 export function useImageAttachments(accessToken: string, projectId?: string) {
   const [attachments, setAttachments] = useState<ImageAttachmentState[]>([]);
@@ -99,7 +104,12 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
             setAttachments((prev) =>
               prev.map((a) =>
                 a.id === id
-                  ? { ...a, uploading: false, assetId: res.asset.id, url: res.url }
+                  ? {
+                      ...a,
+                      uploading: false,
+                      assetId: res.asset.id,
+                      url: res.url,
+                    }
                   : a,
               ),
             );
@@ -109,7 +119,12 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
             setAttachments((prev) =>
               prev.map((a) =>
                 a.id === id
-                  ? { ...a, uploading: false, error: err instanceof Error ? err.message : "Upload failed" }
+                  ? {
+                      ...a,
+                      uploading: false,
+                      error:
+                        err instanceof Error ? err.message : "Upload failed",
+                    }
                   : a,
               ),
             );
@@ -162,7 +177,12 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
           setAttachments((prev) =>
             prev.map((a) =>
               a.id === id
-                ? { ...a, uploading: false, assetId: res.asset.id, url: res.url }
+                ? {
+                    ...a,
+                    uploading: false,
+                    assetId: res.asset.id,
+                    url: res.url,
+                  }
                 : a,
             ),
           );
@@ -172,7 +192,11 @@ export function useImageAttachments(accessToken: string, projectId?: string) {
           setAttachments((prev) =>
             prev.map((a) =>
               a.id === id
-                ? { ...a, uploading: false, error: err instanceof Error ? err.message : "Upload failed" }
+                ? {
+                    ...a,
+                    uploading: false,
+                    error: err instanceof Error ? err.message : "Upload failed",
+                  }
                 : a,
             ),
           );

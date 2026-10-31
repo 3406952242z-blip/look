@@ -1,4 +1,7 @@
-import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.js";
+import type {
+  AuthenticatedUser,
+  UserSupabaseClient,
+} from "../../supabase/user.js";
 
 /**
  * Memory: four kinds of things worth not re-explaining every session.
@@ -14,7 +17,12 @@ import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.
 export type MemoryKind = "background" | "aesthetic" | "collab" | "asset";
 export type MemoryScope = "global" | "project";
 
-export const MEMORY_KINDS: MemoryKind[] = ["background", "aesthetic", "collab", "asset"];
+export const MEMORY_KINDS: MemoryKind[] = [
+  "background",
+  "aesthetic",
+  "collab",
+  "asset",
+];
 
 export const MEMORY_KIND_LABEL: Record<MemoryKind, string> = {
   background: "背景",
@@ -98,7 +106,8 @@ export function createMemoryService(options: {
         .select("*")
         .order("updated_at", { ascending: false })
         .limit(LIMIT);
-      if (error) throw new MemoryError("memory_query_failed", "读取记忆失败。", 500);
+      if (error)
+        throw new MemoryError("memory_query_failed", "读取记忆失败。", 500);
       return (data as Row[]).map(mapRow);
     },
 
@@ -116,8 +125,10 @@ export function createMemoryService(options: {
         throw new MemoryError("invalid_kind", "记忆类型无效。");
       }
       const content = input.content.trim();
-      if (content.length < 2) throw new MemoryError("content_too_short", "记忆内容太短。");
-      if (content.length > 600) throw new MemoryError("content_too_long", "一条记忆不要超过 600 字。");
+      if (content.length < 2)
+        throw new MemoryError("content_too_short", "记忆内容太短。");
+      if (content.length > 600)
+        throw new MemoryError("content_too_long", "一条记忆不要超过 600 字。");
 
       const client = options.createUserClient(user.accessToken) as unknown as {
         from: (table: string) => any;
@@ -134,26 +145,35 @@ export function createMemoryService(options: {
         })
         .select("*")
         .single();
-      if (error || !data) throw new MemoryError("memory_create_failed", "保存记忆失败。", 500);
+      if (error || !data)
+        throw new MemoryError("memory_create_failed", "保存记忆失败。", 500);
       return mapRow(data as Row);
     },
 
     async update(
       user: AuthenticatedUser,
       id: string,
-      patch: { content?: string | undefined; kind?: string | undefined; enabled?: boolean | undefined },
+      patch: {
+        content?: string | undefined;
+        kind?: string | undefined;
+        enabled?: boolean | undefined;
+      },
     ): Promise<Memory> {
       const client = options.createUserClient(user.accessToken) as unknown as {
         from: (table: string) => any;
       };
-      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const update: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
       if (patch.content !== undefined) {
         const content = patch.content.trim();
-        if (content.length < 2) throw new MemoryError("content_too_short", "记忆内容太短。");
+        if (content.length < 2)
+          throw new MemoryError("content_too_short", "记忆内容太短。");
         update.content = content;
       }
       if (patch.kind !== undefined) {
-        if (!VALID_KINDS.has(patch.kind)) throw new MemoryError("invalid_kind", "记忆类型无效。");
+        if (!VALID_KINDS.has(patch.kind))
+          throw new MemoryError("invalid_kind", "记忆类型无效。");
         update.kind = patch.kind;
       }
       if (patch.enabled !== undefined) update.enabled = patch.enabled;
@@ -164,7 +184,8 @@ export function createMemoryService(options: {
         .eq("id", id)
         .select("*")
         .single();
-      if (error || !data) throw new MemoryError("memory_update_failed", "更新记忆失败。", 500);
+      if (error || !data)
+        throw new MemoryError("memory_update_failed", "更新记忆失败。", 500);
       return mapRow(data as Row);
     },
 
@@ -172,8 +193,12 @@ export function createMemoryService(options: {
       const client = options.createUserClient(user.accessToken) as unknown as {
         from: (table: string) => any;
       };
-      const { error } = await client.from("agent_memories").delete().eq("id", id);
-      if (error) throw new MemoryError("memory_delete_failed", "删除记忆失败。", 500);
+      const { error } = await client
+        .from("agent_memories")
+        .delete()
+        .eq("id", id);
+      if (error)
+        throw new MemoryError("memory_delete_failed", "删除记忆失败。", 500);
     },
   };
 }
@@ -184,10 +209,15 @@ export type MemoryService = ReturnType<typeof createMemoryService>;
  * The block injected into the system prompt. Only enabled rows, project memories only
  * when they belong to the project in hand.
  */
-export function renderMemories(entries: Memory[], projectId?: string | null): string {
+export function renderMemories(
+  entries: Memory[],
+  projectId?: string | null,
+): string {
   const relevant = entries.filter(
     (entry) =>
-      entry.enabled && (entry.scope === "global" || (projectId != null && entry.projectId === projectId)),
+      entry.enabled &&
+      (entry.scope === "global" ||
+        (projectId != null && entry.projectId === projectId)),
   );
   if (relevant.length === 0) return "";
 

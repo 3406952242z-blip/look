@@ -15,7 +15,9 @@ import { useEffect } from "react";
 const RELOAD_FLAG = "look:chunk-reload";
 
 function isChunkError(message: string): boolean {
-  return /Loading chunk [\w-]+ failed|ChunkLoadError|Loading CSS chunk/i.test(message);
+  return /Loading chunk [\w-]+ failed|ChunkLoadError|Loading CSS chunk/i.test(
+    message,
+  );
 }
 
 export function ChunkLoadRecovery() {
@@ -39,7 +41,8 @@ export function ChunkLoadRecovery() {
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason = event?.reason;
-      const message = typeof reason === "string" ? reason : (reason?.message ?? "");
+      const message =
+        typeof reason === "string" ? reason : (reason?.message ?? "");
       if (isChunkError(message)) reloadOnce(message);
     };
     // 重载成功后清掉标记，下次部署还能量一次

@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useAuth } from "../../lib/auth-context";
 import { useLocale } from "@/lib/i18n";
+import { useAuth } from "../../lib/auth-context";
 import {
+  type Commission,
+  type CommissionCadence,
+  type CommissionRun,
   createCommission,
   deleteCommission,
   fetchCommissionRuns,
@@ -12,9 +15,6 @@ import {
   runCommission,
   testCommission,
   updateCommission,
-  type Commission,
-  type CommissionCadence,
-  type CommissionRun,
 } from "../../lib/commissions-api";
 
 /**
@@ -66,9 +66,12 @@ export function CommissionsPage() {
   useEffect(() => {
     const t = tokenRef.current;
     if (!t) return;
-    void fetch(`${process.env.NEXT_PUBLIC_SERVER_BASE_URL ?? ""}/api/projects`, {
-      headers: { authorization: `Bearer ${t}` },
-    })
+    void fetch(
+      `${process.env.NEXT_PUBLIC_SERVER_BASE_URL ?? ""}/api/projects`,
+      {
+        headers: { authorization: `Bearer ${t}` },
+      },
+    )
       .then((r) => (r.ok ? r.json() : { projects: [] }))
       .then((body: { projects?: { id: string; name: string }[] }) =>
         setProjects(body.projects ?? []),
@@ -100,7 +103,12 @@ export function CommissionsPage() {
 
   const handleCreate = useCallback(async () => {
     const token = tokenRef.current;
-    if (!token || form.name.trim().length === 0 || form.prompt.trim().length < 4) return;
+    if (
+      !token ||
+      form.name.trim().length === 0 ||
+      form.prompt.trim().length < 4
+    )
+      return;
     setCreating(false);
     try {
       await createCommission(token, {
@@ -110,7 +118,13 @@ export function CommissionsPage() {
         aspectRatio: form.aspectRatio,
         projectId: form.projectId || null,
       });
-      setForm({ name: "", prompt: "", cadence: "weekly", aspectRatio: "1:1", projectId: "" });
+      setForm({
+        name: "",
+        prompt: "",
+        cadence: "weekly",
+        aspectRatio: "1:1",
+        projectId: "",
+      });
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "创建失败");
@@ -183,30 +197,31 @@ export function CommissionsPage() {
     [load],
   );
 
-  const handleDelete = useCallback(
-    async (id: string) => {
-      const token = tokenRef.current;
-      if (!token) return;
-      setBusyId(id);
-      try {
-        await deleteCommission(token, id);
-        setItems((prev) => prev.filter((item) => item.id !== id));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "删除失败");
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [],
-  );
+  const handleDelete = useCallback(async (id: string) => {
+    const token = tokenRef.current;
+    if (!token) return;
+    setBusyId(id);
+    try {
+      await deleteCommission(token, id);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "删除失败");
+    } finally {
+      setBusyId(null);
+    }
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 md:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">{t("设计委托")}</h1>
+          <h1 className="text-xl font-semibold text-foreground">
+            {t("设计委托")}
+          </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {t("写一次提示词，按节奏自动出图。到点由后台执行，结果留在卡片上。")}
+            {t(
+              "写一次提示词，按节奏自动出图。到点由后台执行，结果留在卡片上。",
+            )}
           </p>
         </div>
         <button
@@ -228,20 +243,29 @@ export function CommissionsPage() {
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="grid gap-3 md:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">{t("名称")}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t("名称")}
+              </span>
               <input
                 value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
                 placeholder={t("每周品牌海报")}
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">{t("节奏")}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t("节奏")}
+              </span>
               <select
                 value={form.cadence}
                 onChange={(e) =>
-                  setForm((f) => ({ ...f, cadence: e.target.value as CommissionCadence }))
+                  setForm((f) => ({
+                    ...f,
+                    cadence: e.target.value as CommissionCadence,
+                  }))
                 }
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
@@ -252,20 +276,30 @@ export function CommissionsPage() {
               </select>
             </label>
             <label className="flex flex-col gap-1 md:col-span-2">
-              <span className="text-[11px] text-muted-foreground">{t("提示词")}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t("提示词")}
+              </span>
               <textarea
                 value={form.prompt}
-                onChange={(e) => setForm((f) => ({ ...f, prompt: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, prompt: e.target.value }))
+                }
                 rows={3}
-                placeholder={t("极简品牌海报，大量留白，单一几何主视觉，深色背景金色线条")}
+                placeholder={t(
+                  "极简品牌海报，大量留白，单一几何主视觉，深色背景金色线条",
+                )}
                 className="resize-none rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">{t("结果存到项目（可选）")}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t("结果存到项目（可选）")}
+              </span>
               <select
                 value={form.projectId}
-                onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, projectId: e.target.value }))
+                }
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
                 <option value="">{t("只留在委托记录里")}</option>
@@ -277,10 +311,14 @@ export function CommissionsPage() {
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">{t("画幅")}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t("画幅")}
+              </span>
               <select
                 value={form.aspectRatio}
-                onChange={(e) => setForm((f) => ({ ...f, aspectRatio: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, aspectRatio: e.target.value }))
+                }
                 className="rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] outline-none focus:border-foreground/30"
               >
                 {["1:1", "4:5", "3:4", "16:9"].map((ratio) => (
@@ -295,7 +333,9 @@ export function CommissionsPage() {
             <button
               type="button"
               onClick={handleCreate}
-              disabled={form.name.trim().length === 0 || form.prompt.trim().length < 4}
+              disabled={
+                form.name.trim().length === 0 || form.prompt.trim().length < 4
+              }
               className="rounded-lg bg-foreground px-3 py-1.5 text-[13px] font-medium text-background disabled:opacity-40"
             >
               {t("创建")}
@@ -305,7 +345,9 @@ export function CommissionsPage() {
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-[13px] text-muted-foreground">{t("读取中…")}</p>
+        <p className="py-10 text-center text-[13px] text-muted-foreground">
+          {t("读取中…")}
+        </p>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
           <p className="text-[13px] text-foreground">{t("还没有委托")}</p>
@@ -341,7 +383,9 @@ export function CommissionsPage() {
               </div>
               <div className="flex flex-1 flex-col gap-1.5 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-[13px] font-semibold text-foreground">{item.name}</h2>
+                  <h2 className="text-[13px] font-semibold text-foreground">
+                    {item.name}
+                  </h2>
                   <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
                     {CADENCE_LABEL[item.cadence]} · {item.aspectRatio}
                   </span>
@@ -350,7 +394,9 @@ export function CommissionsPage() {
                   {item.prompt}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {item.enabled ? `下次 ${formatDate(item.nextRunAt)}` : "已暂停"}
+                  {item.enabled
+                    ? `下次 ${formatDate(item.nextRunAt)}`
+                    : "已暂停"}
                   {item.runCount > 0 ? ` · 已出 ${item.runCount} 张` : ""}
                 </p>
                 {item.lastError && (
@@ -371,7 +417,10 @@ export function CommissionsPage() {
                 {(runs[item.id]?.length ?? 0) > 0 && (
                   <ul className="mt-1 flex flex-col gap-0.5">
                     {(runs[item.id] ?? []).slice(0, 4).map((run) => (
-                      <li key={run.id} className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                      <li
+                        key={run.id}
+                        className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground"
+                      >
                         <span
                           className={
                             run.status === "ok"
@@ -381,13 +430,31 @@ export function CommissionsPage() {
                                 : "text-red-600 dark:text-red-400"
                           }
                         >
-                          {run.status === "ok" ? "成功" : run.status === "test" ? "试跑" : "失败"}
+                          {run.status === "ok"
+                            ? "成功"
+                            : run.status === "test"
+                              ? "试跑"
+                              : "失败"}
                         </span>
-                        <span>{new Date(run.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
-                        {run.durationMs != null && <span>{(run.durationMs / 1000).toFixed(0)}s</span>}
+                        <span>
+                          {new Date(run.createdAt).toLocaleString("zh-CN", {
+                            month: "numeric",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                        {run.durationMs != null && (
+                          <span>{(run.durationMs / 1000).toFixed(0)}s</span>
+                        )}
                         {run.canvasId && <span>{t("已进画布")}</span>}
                         {run.imageUrl && (
-                          <a href={run.imageUrl} target="_blank" rel="noreferrer" className="underline decoration-dotted">
+                          <a
+                            href={run.imageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline decoration-dotted"
+                          >
                             {t("看图")}
                           </a>
                         )}

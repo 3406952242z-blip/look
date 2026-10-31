@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 
-
-import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.js";
+import type {
+  AuthenticatedUser,
+  UserSupabaseClient,
+} from "../../supabase/user.js";
 
 /**
  * Share links and element-level comments.
@@ -70,7 +72,9 @@ async function publicCanvasContent(raw: unknown): Promise<unknown> {
   };
   const elements = content.elements ?? [];
   const used = new Set(
-    elements.map((element) => element.fileId).filter((id): id is string => typeof id === "string"),
+    elements
+      .map((element) => element.fileId)
+      .filter((id): id is string => typeof id === "string"),
   );
   const files = Object.fromEntries(
     Object.entries(content.files ?? {}).filter(([id]) => used.has(id)),
@@ -87,14 +91,20 @@ export function createShareService(options: {
 }) {
   return {
     /** Creates (or returns the existing live) share link for a canvas. */
-    async create(user: AuthenticatedUser, canvasId: string): Promise<SharePayload> {
-      const client = options.createUserClient(user.accessToken) as unknown as AdminClient;
+    async create(
+      user: AuthenticatedUser,
+      canvasId: string,
+    ): Promise<SharePayload> {
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
       const { data: canvas } = await client
         .from("canvases")
         .select("id")
         .eq("id", canvasId)
         .maybeSingle();
-      if (!canvas) throw new ShareError("canvas_not_found", "画布不存在或无权访问。", 404);
+      if (!canvas)
+        throw new ShareError("canvas_not_found", "画布不存在或无权访问。", 404);
 
       const { data: existing } = await client
         .from("canvas_shares")
@@ -149,12 +159,15 @@ export function createShareService(options: {
     },
 
     async revoke(user: AuthenticatedUser, canvasId: string): Promise<void> {
-      const client = options.createUserClient(user.accessToken) as unknown as AdminClient;
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
       const { error } = await client
         .from("canvas_shares")
         .update({ revoked: true })
         .eq("canvas_id", canvasId);
-      if (error) throw new ShareError("share_revoke_failed", "撤回分享链接失败。", 500);
+      if (error)
+        throw new ShareError("share_revoke_failed", "撤回分享链接失败。", 500);
     },
 
     /** Public read: token is the credential. */
@@ -185,27 +198,32 @@ export function createShareService(options: {
           .maybeSingle(),
         options.adminClient
           .from("canvas_comments")
-          .select("id, element_id, x, y, author_name, body, resolved, created_at")
+          .select(
+            "id, element_id, x, y, author_name, body, resolved, created_at",
+          )
           .eq("canvas_id", share.canvas_id)
           .order("created_at", { ascending: true }),
       ]);
-      if (!canvas) throw new ShareError("canvas_not_found", "画布不存在。", 404);
+      if (!canvas)
+        throw new ShareError("canvas_not_found", "画布不存在。", 404);
 
       return {
         canvasId: canvas.id as string,
         name: (canvas.name as string) ?? "未命名",
         content: await publicCanvasContent(canvas.content),
         allowComments: share.allow_comments as boolean,
-        comments: ((comments ?? []) as {
-          id: string;
-          element_id: string | null;
-          x: number | null;
-          y: number | null;
-          author_name: string;
-          body: string;
-          resolved: boolean;
-          created_at: string;
-        }[]).map((row) => ({
+        comments: (
+          (comments ?? []) as {
+            id: string;
+            element_id: string | null;
+            x: number | null;
+            y: number | null;
+            author_name: string;
+            body: string;
+            resolved: boolean;
+            created_at: string;
+          }[]
+        ).map((row) => ({
           id: row.id,
           elementId: row.element_id,
           x: row.x,
@@ -221,7 +239,13 @@ export function createShareService(options: {
     /** Public write, gated by the token and the share's comment flag. */
     async commentByToken(
       shareToken: string,
-      input: { body: string; authorName?: string; elementId?: string | null; x?: number; y?: number },
+      input: {
+        body: string;
+        authorName?: string;
+        elementId?: string | null;
+        x?: number;
+        y?: number;
+      },
     ): Promise<PublicComment> {
       const { data: share } = await options.adminClient
         .from("canvas_shares")
@@ -236,8 +260,10 @@ export function createShareService(options: {
       }
 
       const body = input.body.trim();
-      if (body.length < 1) throw new ShareError("empty_comment", "评论不能为空。");
-      if (body.length > 1000) throw new ShareError("comment_too_long", "评论不要超过 1000 字。");
+      if (body.length < 1)
+        throw new ShareError("empty_comment", "评论不能为空。");
+      if (body.length > 1000)
+        throw new ShareError("comment_too_long", "评论不要超过 1000 字。");
 
       const { data, error } = await options.adminClient
         .from("canvas_comments")
@@ -252,7 +278,8 @@ export function createShareService(options: {
         })
         .select("id, element_id, x, y, author_name, body, resolved, created_at")
         .single();
-      if (error || !data) throw new ShareError("comment_create_failed", "评论发送失败。", 500);
+      if (error || !data)
+        throw new ShareError("comment_create_failed", "评论发送失败。", 500);
       return {
         id: data.id as string,
         elementId: data.element_id as string | null,
@@ -266,24 +293,32 @@ export function createShareService(options: {
     },
 
     /** Owner-side list (same rows, but without needing the token). */
-    async listComments(user: AuthenticatedUser, canvasId: string): Promise<PublicComment[]> {
-      const client = options.createUserClient(user.accessToken) as unknown as AdminClient;
+    async listComments(
+      user: AuthenticatedUser,
+      canvasId: string,
+    ): Promise<PublicComment[]> {
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
       const { data, error } = await client
         .from("canvas_comments")
         .select("id, element_id, x, y, author_name, body, resolved, created_at")
         .eq("canvas_id", canvasId)
         .order("created_at", { ascending: true });
-      if (error) throw new ShareError("comments_query_failed", "读取评论失败。", 500);
-      return ((data ?? []) as {
-        id: string;
-        element_id: string | null;
-        x: number | null;
-        y: number | null;
-        author_name: string;
-        body: string;
-        resolved: boolean;
-        created_at: string;
-      }[]).map((row) => ({
+      if (error)
+        throw new ShareError("comments_query_failed", "读取评论失败。", 500);
+      return (
+        (data ?? []) as {
+          id: string;
+          element_id: string | null;
+          x: number | null;
+          y: number | null;
+          author_name: string;
+          body: string;
+          resolved: boolean;
+          created_at: string;
+        }[]
+      ).map((row) => ({
         id: row.id,
         elementId: row.element_id,
         x: row.x,
@@ -295,14 +330,21 @@ export function createShareService(options: {
       }));
     },
 
-    async resolveComment(user: AuthenticatedUser, canvasId: string, commentId: string): Promise<void> {
-      const client = options.createUserClient(user.accessToken) as unknown as AdminClient;
+    async resolveComment(
+      user: AuthenticatedUser,
+      canvasId: string,
+      commentId: string,
+    ): Promise<void> {
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
       const { error } = await client
         .from("canvas_comments")
         .update({ resolved: true })
         .eq("id", commentId)
         .eq("canvas_id", canvasId);
-      if (error) throw new ShareError("comment_resolve_failed", "标记失败。", 500);
+      if (error)
+        throw new ShareError("comment_resolve_failed", "标记失败。", 500);
     },
 
     async updateBrief(
@@ -310,10 +352,15 @@ export function createShareService(options: {
       canvasId: string,
       brief: CanvasBriefInput,
     ): Promise<CanvasBrief> {
-      const client = options.createUserClient(user.accessToken) as unknown as AdminClient;
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
       const clean: CanvasBrief = {};
       if (Array.isArray(brief.requiredText)) {
-        clean.requiredText = brief.requiredText.map((s) => s.trim()).filter(Boolean).slice(0, 12);
+        clean.requiredText = brief.requiredText
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 12);
       }
       if (Array.isArray(brief.brandColors)) {
         clean.brandColors = brief.brandColors
@@ -322,12 +369,20 @@ export function createShareService(options: {
           .slice(0, 8);
       }
       if (Array.isArray(brief.forbiddenText)) {
-        clean.forbiddenText = brief.forbiddenText.map((s) => s.trim()).filter(Boolean).slice(0, 12);
+        clean.forbiddenText = brief.forbiddenText
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 12);
       }
-      if (typeof brief.targetSize === "string") clean.targetSize = brief.targetSize.trim().slice(0, 40);
+      if (typeof brief.targetSize === "string")
+        clean.targetSize = brief.targetSize.trim().slice(0, 40);
 
-      const { error } = await client.from("canvases").update({ brief: clean }).eq("id", canvasId);
-      if (error) throw new ShareError("brief_update_failed", "保存项目要求失败。", 500);
+      const { error } = await client
+        .from("canvases")
+        .update({ brief: clean })
+        .eq("id", canvasId);
+      if (error)
+        throw new ShareError("brief_update_failed", "保存项目要求失败。", 500);
       return clean;
     },
   };

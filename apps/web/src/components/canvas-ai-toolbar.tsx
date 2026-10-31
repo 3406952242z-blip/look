@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { readSelectedElements, readSelectedIds } from "../lib/excalidraw-selection";
+import {
+  readSelectedElements,
+  readSelectedIds,
+} from "../lib/excalidraw-selection";
 
-import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
-import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
-import { saveTemplateFromSelection } from "./canvas/canvas-templates";
 import { useLocale } from "@/lib/i18n";
+import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
+import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
+import { saveTemplateFromSelection } from "./canvas/canvas-templates";
 
 type CanvasAIToolbarProps = {
   accessToken: string;
@@ -49,7 +52,9 @@ export function CanvasAIToolbar({
     a.click();
     URL.revokeObjectURL(a.href);
     setTemplateToast(
-      selectedIds.length ? `已下载选中的 ${selected.length} 个元素` : "已下载整张画布",
+      selectedIds.length
+        ? `已下载选中的 ${selected.length} 个元素`
+        : "已下载整张画布",
     );
     window.setTimeout(() => setTemplateToast(null), 2400);
   }, [excalidrawApi]);
@@ -86,10 +91,9 @@ export function CanvasAIToolbar({
   return (
     <>
       {/* AI toolbar buttons — top-right, below the nav bar */}
-      <div
-        className="absolute top-3 right-3 z-20 flex gap-0.5 rounded-xl p-1 bg-card/75 backdrop-blur-lg border border-border shadow-card"
-      >
+      <div className="absolute top-3 right-3 z-20 flex gap-0.5 rounded-xl p-1 bg-card/75 backdrop-blur-lg border border-border shadow-card">
         <button
+          type="button"
           onClick={() =>
             setActivePanel(activePanel === "image" ? null : "image")
           }
@@ -101,6 +105,7 @@ export function CanvasAIToolbar({
           title="AI Image"
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
@@ -113,11 +118,13 @@ export function CanvasAIToolbar({
           </svg>
         </button>
         <button
+          type="button"
           onClick={handleCreateVideoGenerator}
           className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title="AI Video"
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
@@ -130,11 +137,13 @@ export function CanvasAIToolbar({
           </svg>
         </button>
         <button
+          type="button"
           onClick={handleSaveTemplate}
           className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title={t("把选中元素存为模板")}
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
@@ -150,11 +159,13 @@ export function CanvasAIToolbar({
           </svg>
         </button>
         <button
+          type="button"
           onClick={handleDownload}
           className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title={t("下载：选中则导出选中元素，未选中导出整张画布 (PNG)")}
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"

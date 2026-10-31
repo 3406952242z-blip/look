@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useLocale } from "@/lib/i18n";
 import type { ToolBlock } from "@loomic/shared";
 import { ChatImage } from "./image-lightbox";
-import { useLocale } from "@/lib/i18n";
 import {
   formatModelDisplayName,
   formatOutputPreview,
@@ -33,6 +33,7 @@ function ToolIcon({
     case "eye":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -46,6 +47,7 @@ function ToolIcon({
     case "image":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -58,6 +60,7 @@ function ToolIcon({
     case "video":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -70,6 +73,7 @@ function ToolIcon({
     case "palette":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -82,6 +86,7 @@ function ToolIcon({
     case "search":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -94,6 +99,7 @@ function ToolIcon({
     case "brush":
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -106,6 +112,7 @@ function ToolIcon({
     default:
       return (
         <svg
+          aria-hidden="true"
           className={cls}
           viewBox="0 0 24 24"
           fill="none"
@@ -163,7 +170,9 @@ export const ToolBlockView = React.memo(function ToolBlockView({
   const config = getToolConfig(block.toolName);
   // 有图就等于完成：图片可能已经落到画布上，而"完成"事件因为断流/超时没到 ——
   // 那不该继续显示"生成中"，否则用户看到成品了、卡片还在转。
-  const imageArtifactEarly = block.artifacts?.find((a: { type: string }) => a.type === "image");
+  const imageArtifactEarly = block.artifacts?.find(
+    (a: { type: string }) => a.type === "image",
+  );
   const isStaleRunning = stale && block.status === "running";
   const isCompleted =
     block.status === "completed" ||
@@ -178,23 +187,22 @@ export const ToolBlockView = React.memo(function ToolBlockView({
       ? block.outputSummary
       : config.label;
 
-  const previewLines = hasOutput
-    ? formatOutputPreview(block.output!)
-    : [];
+  const previewLines = hasOutput ? formatOutputPreview(block.output!) : [];
   const showCard =
-    config.showCard &&
-    isCompleted &&
-    (block.outputSummary || hasOutput);
+    config.showCard && isCompleted && (block.outputSummary || hasOutput);
 
   // Extract artifacts for generate_image / generate_video inline preview
-  const imageArtifact = block.artifacts?.find((a: { type: string }) => a.type === "image");
+  const imageArtifact = block.artifacts?.find(
+    (a: { type: string }) => a.type === "image",
+  );
   const isImageTool = block.toolName === "generate_image";
   const isVideoTool = block.toolName === "generate_video";
   const isMediaTool = isImageTool || isVideoTool;
   const mediaError =
     isMediaTool && isCompleted && !imageArtifact
-      ? ((block.output as Record<string, unknown> | undefined)
-          ?.error as string | undefined)
+      ? ((block.output as Record<string, unknown> | undefined)?.error as
+          | string
+          | undefined)
       : undefined;
   const inputData = block.input as Record<string, unknown> | undefined;
   const modelName = inputData?.model as string | undefined;
@@ -216,27 +224,28 @@ export const ToolBlockView = React.memo(function ToolBlockView({
       {/* Layer 1: Status line — hidden for image generation: the card
           itself carries title + model info, so no tool-call row is shown. */}
       {!isImageTool && (
-      <div
-        data-testid="tool-status-line"
-        className="flex items-center gap-1.5 text-[12px] text-muted-foreground"
-      >
-        {block.status === "running" ? (
-          <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
-        ) : (
-          <svg
-            className="h-3.5 w-3.5 text-muted-foreground"
-            viewBox="0 0 16 16"
-            fill="currentColor"
-          >
-            <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z" />
-          </svg>
-        )}
-        <span className="font-medium text-muted-foreground truncate">
-          {isMediaTool && modelName
-            ? formatModelDisplayName(modelName)
-            : config.label}
-        </span>
-      </div>
+        <div
+          data-testid="tool-status-line"
+          className="flex items-center gap-1.5 text-[12px] text-muted-foreground"
+        >
+          {block.status === "running" ? (
+            <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
+          ) : (
+            <svg
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-muted-foreground"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+            >
+              <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z" />
+            </svg>
+          )}
+          <span className="font-medium text-muted-foreground truncate">
+            {isMediaTool && modelName
+              ? formatModelDisplayName(modelName)
+              : config.label}
+          </span>
+        </div>
       )}
 
       {/* Layer 2a: Media generation shimmer placeholder */}
@@ -250,10 +259,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
 
       {/* Layer 2b-err: Media generation failed */}
       {isMediaTool && isCompleted && !imageArtifact && mediaError && (
-        <MediaErrorCard
-          isVideoTool={isVideoTool}
-          error={mediaError}
-        />
+        <MediaErrorCard isVideoTool={isVideoTool} error={mediaError} />
       )}
 
       {/* Layer 2a: 图片还在生成 —— 必须有个明确的卡片。
@@ -293,7 +299,14 @@ export const ToolBlockView = React.memo(function ToolBlockView({
               onClick={() => router.push(`/canvas?id=${canvasId}`)}
               className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
-              <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <svg
+                aria-hidden="true"
+                className="h-3 w-3"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              >
                 <rect x="2" y="2" width="12" height="12" rx="2" />
                 <path d="M6 6h4v4H6z" />
               </svg>
@@ -334,6 +347,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
               className="mt-2 flex items-center gap-0.5 text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <svg
+                aria-hidden="true"
                 className="h-3 w-3"
                 viewBox="0 0 16 16"
                 fill="currentColor"
@@ -383,6 +397,7 @@ const MediaShimmer = React.memo(function MediaShimmer({
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-muted">
           {isVideoTool ? (
             <svg
+              aria-hidden="true"
               className="h-10 w-10 text-muted-foreground/50"
               viewBox="0 0 24 24"
               fill="none"
@@ -393,6 +408,7 @@ const MediaShimmer = React.memo(function MediaShimmer({
             </svg>
           ) : (
             <svg
+              aria-hidden="true"
               className="h-10 w-10 text-muted-foreground/50"
               viewBox="0 0 24 24"
               fill="currentColor"
@@ -414,7 +430,9 @@ const MediaShimmer = React.memo(function MediaShimmer({
       </div>
       <div className="px-3 py-2">
         <div className="text-[12px] font-medium text-muted-foreground/70">
-          {isVideoTool ? "\u89c6\u9891\u751f\u6210\u4e2d..." : "\u56fe\u7247\u751f\u6210\u4e2d..."}
+          {isVideoTool
+            ? "\u89c6\u9891\u751f\u6210\u4e2d..."
+            : "\u56fe\u7247\u751f\u6210\u4e2d..."}
         </div>
         {modelName && (
           <div className="mt-0.5 text-[11px] text-muted-foreground truncate">
@@ -442,6 +460,7 @@ const MediaErrorCard = React.memo(function MediaErrorCard({
       <div className="flex items-start gap-2.5">
         <div className="mt-0.5 shrink-0 rounded-lg bg-destructive/10 p-1.5 text-destructive">
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
@@ -453,7 +472,9 @@ const MediaErrorCard = React.memo(function MediaErrorCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold text-foreground">
-            {isVideoTool ? "\u89c6\u9891\u751f\u6210\u5931\u8d25" : "\u56fe\u7247\u751f\u6210\u5931\u8d25"}
+            {isVideoTool
+              ? "\u89c6\u9891\u751f\u6210\u5931\u8d25"
+              : "\u56fe\u7247\u751f\u6210\u5931\u8d25"}
           </div>
           <div className="mt-0.5 text-[12px] text-muted-foreground line-clamp-2">
             {error}
@@ -521,6 +542,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
             title="\u4e0b\u8f7d\u56fe\u7247"
           >
             <svg
+              aria-hidden="true"
               className="h-3.5 w-3.5"
               viewBox="0 0 16 16"
               fill="currentColor"
@@ -618,6 +640,7 @@ function ToolDetailPanel({
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           >
             <svg
+              aria-hidden="true"
               className="h-4 w-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -641,6 +664,7 @@ function ToolDetailPanel({
                 aria-expanded={inputExpanded}
               >
                 <svg
+                  aria-hidden="true"
                   className={`h-3 w-3 transition-transform duration-200 ${inputExpanded ? "rotate-90" : ""}`}
                   viewBox="0 0 16 16"
                   fill="currentColor"
@@ -690,15 +714,20 @@ function ToolDetailPanel({
                 {t("附件")}
               </div>
               <div className="flex flex-wrap gap-2">
-                {block.artifacts.map((artifact: { type: string; url: string; title?: string | undefined }) =>
-                  artifact.type === "image" ? (
-                    <ChatImage
-                      key={artifact.url}
-                      src={artifact.url}
-                      alt={artifact.title ?? "Generated image"}
-                      className="max-w-[200px] rounded-lg border border-border"
-                    />
-                  ) : null,
+                {block.artifacts.map(
+                  (artifact: {
+                    type: string;
+                    url: string;
+                    title?: string | undefined;
+                  }) =>
+                    artifact.type === "image" ? (
+                      <ChatImage
+                        key={artifact.url}
+                        src={artifact.url}
+                        alt={artifact.title ?? "Generated image"}
+                        className="max-w-[200px] rounded-lg border border-border"
+                      />
+                    ) : null,
                 )}
               </div>
             </div>

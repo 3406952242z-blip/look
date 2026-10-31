@@ -6,14 +6,20 @@
  * 每张卡片直观填写：API 地址 + Key + 模型名。key 只写不读（保存后不回传）。
  */
 
-import { useEffect, useState } from "react";
-import { Box, Film, ImageIcon, KeyRound, Loader2, Music, Save, Sparkles } from "lucide-react";
-
 import {
-  fetchUserApiConfig,
-  saveUserApiConfig,
-} from "@/lib/server-api";
+  Box,
+  Film,
+  ImageIcon,
+  KeyRound,
+  Loader2,
+  Music,
+  Save,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
 import { useLocale } from "@/lib/i18n";
+import { fetchUserApiConfig, saveUserApiConfig } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
 interface MyApiSectionProps {
@@ -74,8 +80,8 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
         agentModel: agentModel.trim(),
       };
       // empty key input = keep existing server-side
-      if (imageApiKey.trim()) payload["imageApiKey"] = imageApiKey.trim();
-      if (agentApiKey.trim()) payload["agentApiKey"] = agentApiKey.trim();
+      if (imageApiKey.trim()) payload.imageApiKey = imageApiKey.trim();
+      if (agentApiKey.trim()) payload.agentApiKey = agentApiKey.trim();
       await saveUserApiConfig(accessToken, payload);
       if (imageApiKey.trim()) setImageConfigured(true);
       if (agentApiKey.trim()) setAgentConfigured(true);
@@ -103,7 +109,11 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
   };
 
   if (loading) {
-    return <div className="text-sm text-muted-foreground">{zh ? "加载中…" : "Loading…"}</div>;
+    return (
+      <div className="text-sm text-muted-foreground">
+        {zh ? "加载中…" : "Loading…"}
+      </div>
+    );
   }
 
   return (
@@ -122,30 +132,102 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
         <ApiCard
           icon={<Sparkles className="size-4" />}
           title={zh ? "Agent 大脑" : "Agent brain"}
-          hint={zh ? "对话与创作主模型（OpenAI 兼容 Chat Completions）" : "Chat & creation model (OpenAI-compatible chat completions)"}
+          hint={
+            zh
+              ? "对话与创作主模型（OpenAI 兼容 Chat Completions）"
+              : "Chat & creation model (OpenAI-compatible chat completions)"
+          }
           configured={agentConfigured}
           fields={[
-            { label: zh ? "API 地址" : "Base URL", value: agentBaseUrl, onChange: setAgentBaseUrl, placeholder: "https://api.openai.com/v1" },
-            { label: "API Key", value: agentApiKey, onChange: setAgentApiKey, placeholder: agentConfigured ? (zh ? "已配置（输入新值可覆盖）" : "Configured (type to overwrite)") : "sk-...", type: "password" },
-            { label: zh ? "模型名" : "Model", value: agentModel, onChange: setAgentModel, placeholder: "gpt-4o / qwen3.8-max" },
+            {
+              label: zh ? "API 地址" : "Base URL",
+              value: agentBaseUrl,
+              onChange: setAgentBaseUrl,
+              placeholder: "https://api.openai.com/v1",
+            },
+            {
+              label: "API Key",
+              value: agentApiKey,
+              onChange: setAgentApiKey,
+              placeholder: agentConfigured
+                ? zh
+                  ? "已配置（输入新值可覆盖）"
+                  : "Configured (type to overwrite)"
+                : "sk-...",
+              type: "password",
+            },
+            {
+              label: zh ? "模型名" : "Model",
+              value: agentModel,
+              onChange: setAgentModel,
+              placeholder: "gpt-4o / qwen3.8-max",
+            },
           ]}
         />
         <ApiCard
           icon={<ImageIcon className="size-4" />}
           title={zh ? "图片生成" : "Image generation"}
-          hint={zh ? "文生图 / 图编辑（OpenAI Images 兼容）" : "Text-to-image / image edit (OpenAI Images compatible)"}
+          hint={
+            zh
+              ? "文生图 / 图编辑（OpenAI Images 兼容）"
+              : "Text-to-image / image edit (OpenAI Images compatible)"
+          }
           configured={imageConfigured}
           onClear={imageConfigured ? handleClearImageKey : undefined}
           clearLabel={zh ? "清除 Key" : "Clear key"}
           fields={[
-            { label: zh ? "API 地址" : "Base URL", value: imageBaseUrl, onChange: setImageBaseUrl, placeholder: "https://api.openai.com/v1" },
-            { label: "API Key", value: imageApiKey, onChange: setImageApiKey, placeholder: imageConfigured ? (zh ? "已配置（输入新值可覆盖）" : "Configured (type to overwrite)") : "sk-...", type: "password" },
-            { label: zh ? "模型名" : "Model", value: imageModel, onChange: setImageModel, placeholder: "gpt-image-2" },
+            {
+              label: zh ? "API 地址" : "Base URL",
+              value: imageBaseUrl,
+              onChange: setImageBaseUrl,
+              placeholder: "https://api.openai.com/v1",
+            },
+            {
+              label: "API Key",
+              value: imageApiKey,
+              onChange: setImageApiKey,
+              placeholder: imageConfigured
+                ? zh
+                  ? "已配置（输入新值可覆盖）"
+                  : "Configured (type to overwrite)"
+                : "sk-...",
+              type: "password",
+            },
+            {
+              label: zh ? "模型名" : "Model",
+              value: imageModel,
+              onChange: setImageModel,
+              placeholder: "gpt-image-2",
+            },
           ]}
         />
-        <ComingSoonCard icon={<Film className="size-4" />} title={zh ? "视频生成" : "Video"} desc={zh ? "接入 Sora / Veo / 可灵等视频模型，即将开放" : "Sora / Veo / Kling video models — coming soon"} />
-        <ComingSoonCard icon={<Box className="size-4" />} title={zh ? "3D 建模" : "3D modeling"} desc={zh ? "文本 / 图片生成 3D 资产，即将开放" : "Text/image to 3D assets — coming soon"} />
-        <ComingSoonCard icon={<Music className="size-4" />} title={zh ? "音频生成" : "Audio"} desc={zh ? "语音合成与音乐生成，即将开放" : "TTS & music generation — coming soon"} />
+        <ComingSoonCard
+          icon={<Film className="size-4" />}
+          title={zh ? "视频生成" : "Video"}
+          desc={
+            zh
+              ? "接入 Sora / Veo / 可灵等视频模型，即将开放"
+              : "Sora / Veo / Kling video models — coming soon"
+          }
+        />
+        <ComingSoonCard
+          icon={<Box className="size-4" />}
+          title={zh ? "3D 建模" : "3D modeling"}
+          desc={
+            zh
+              ? "文本 / 图片生成 3D 资产，即将开放"
+              : "Text/image to 3D assets — coming soon"
+          }
+        />
+        <ComingSoonCard
+          icon={<Music className="size-4" />}
+          title={zh ? "音频生成" : "Audio"}
+          desc={
+            zh
+              ? "语音合成与音乐生成，即将开放"
+              : "TTS & music generation — coming soon"
+          }
+        />
       </div>
 
       {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
@@ -157,10 +239,18 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
           disabled={saving}
           className="flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
-          {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+          {saving ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Save className="size-4" />
+          )}
           {zh ? "保存配置" : "Save"}
         </button>
-        {saved && <span className="text-xs text-green-600">{zh ? "已保存" : "Saved"}</span>}
+        {saved && (
+          <span className="text-xs text-green-600">
+            {zh ? "已保存" : "Saved"}
+          </span>
+        )}
       </div>
     </section>
   );
@@ -183,7 +273,13 @@ function ApiCard({
   title: string;
   hint: string;
   configured: boolean;
-  fields: Array<{ label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string }>;
+  fields: Array<{
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+    type?: string;
+  }>;
   onClear?: (() => void) | undefined;
   clearLabel?: string | undefined;
 }) {
@@ -195,7 +291,9 @@ function ApiCard({
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-[10px] font-medium",
-            configured ? "bg-green-500/10 text-green-600" : "bg-muted text-muted-foreground",
+            configured
+              ? "bg-green-500/10 text-green-600"
+              : "bg-muted text-muted-foreground",
           )}
         >
           {configured ? "✓" : "—"}
@@ -220,14 +318,22 @@ function ApiCard({
   );
 }
 
-function ComingSoonCard({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+function ComingSoonCard({
+  icon,
+  title,
+  desc,
+}: { icon: React.ReactNode; title: string; desc: string }) {
   const { t } = useLocale();
   return (
     <div className="rounded-lg border border-dashed bg-background/20 p-3 opacity-60">
       <div className="mb-1 flex items-center gap-2">
         <span className="text-muted-foreground">{icon}</span>
-        <span className="text-sm font-medium text-muted-foreground">{title}</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t("即将支持")}</span>
+        <span className="text-sm font-medium text-muted-foreground">
+          {title}
+        </span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+          {t("即将支持")}
+        </span>
       </div>
       <p className="text-[11px] text-muted-foreground">{desc}</p>
     </div>

@@ -17,19 +17,24 @@ const admin = {
 };
 
 const keepName = process.argv[2] ?? null;
-const rows = await fetch(`${rest}/design_commissions?select=id,name,last_image_url,run_count`, {
-  headers: admin,
-}).then((r) => r.json());
+const rows = await fetch(
+  `${rest}/design_commissions?select=id,name,last_image_url,run_count`,
+  {
+    headers: admin,
+  },
+).then((r) => r.json());
 
 for (const row of rows) {
-  const blob = typeof row.last_image_url === "string" && row.last_image_url.startsWith("data:");
+  const blob =
+    typeof row.last_image_url === "string" &&
+    row.last_image_url.startsWith("data:");
   const probe = row.name.startsWith("probe-") || row.name === "每周品牌海报";
   if (blob || (probe && row.name !== keepName)) {
     const res = await fetch(`${rest}/design_commissions?id=eq.${row.id}`, {
       method: "DELETE",
       headers: admin,
     });
-    const deleted = res.ok ? (await res.json()) : [];
+    const deleted = res.ok ? await res.json() : [];
     console.log(
       `deleted ${row.name} (blob=${blob}, runs=${row.run_count}) → ${res.status} rows=${deleted.length}`,
     );
@@ -38,11 +43,18 @@ for (const row of rows) {
   }
 }
 
-const after = await fetch(`${rest}/design_commissions?select=name,last_image_url`, {
-  headers: admin,
-}).then((r) => r.json());
+const after = await fetch(
+  `${rest}/design_commissions?select=name,last_image_url`,
+  {
+    headers: admin,
+  },
+).then((r) => r.json());
 console.log(
   "remaining:",
-  after.map((r) => `${r.name}[${String(r.last_image_url).startsWith("data:") ? "blob" : "url"}]`).join(", ") ||
-    "(none)",
+  after
+    .map(
+      (r) =>
+        `${r.name}[${String(r.last_image_url).startsWith("data:") ? "blob" : "url"}]`,
+    )
+    .join(", ") || "(none)",
 );

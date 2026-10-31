@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/ui/modal";
+
 /**
  * StoryboardDialog — P2 动态分镜
  *
@@ -10,13 +12,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  getStoryboard,
-  startStoryboard,
-  type StoryboardStatus,
-} from "@/lib/server-api";
 import { insertVideoOnCanvas } from "@/lib/canvas-elements";
 import { useLocale } from "@/lib/i18n";
+import {
+  type StoryboardStatus,
+  getStoryboard,
+  startStoryboard,
+} from "@/lib/server-api";
 
 export function StoryboardDialog({
   accessToken,
@@ -89,16 +91,12 @@ export function StoryboardDialog({
   }, [status, excalidrawApi, onClose]);
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-      onClick={() => !running && onClose()}
-    >
-      <div
-        className="w-[640px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal open onClose={onClose}>
+      <div className="w-[640px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{t("动态分镜")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            {t("动态分镜")}
+          </h3>
           <button
             type="button"
             onClick={() => !running && onClose()}
@@ -109,14 +107,18 @@ export function StoryboardDialog({
         </div>
 
         <p className="mb-2 text-xs text-muted-foreground">
-          {t("粘贴脚本（可分段）→ 自动拆分镜表 → 逐镜出预览图 → 拼成带字幕预览片落画布。")}
+          {t(
+            "粘贴脚本（可分段）→ 自动拆分镜表 → 逐镜出预览图 → 拼成带字幕预览片落画布。",
+          )}
         </p>
 
         <textarea
           value={script}
           onChange={(e) => setScript(e.target.value)}
           disabled={running}
-          placeholder={"示例：\n一辆复古红色汽车停在雪山下的木屋前，晨光洒落。\n车主走向车辆，抚摸车顶，微笑。\n汽车驶过海岸公路，海浪拍岸。"}
+          placeholder={
+            "示例：\n一辆复古红色汽车停在雪山下的木屋前，晨光洒落。\n车主走向车辆，抚摸车顶，微笑。\n汽车驶过海岸公路，海浪拍岸。"
+          }
           className="mb-2 h-28 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
         />
 
@@ -142,11 +144,17 @@ export function StoryboardDialog({
                     <td className="max-w-[120px] px-2 py-1 text-muted-foreground">
                       {s.dialogue || "—"}
                     </td>
-                    <td className="px-2 py-1 text-muted-foreground">{s.duration}s</td>
+                    <td className="px-2 py-1 text-muted-foreground">
+                      {s.duration}s
+                    </td>
                     <td className="px-2 py-1">
                       {s.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.imageUrl} alt="" className="h-8 w-14 rounded object-cover" />
+                        <img
+                          src={s.imageUrl}
+                          alt=""
+                          className="h-8 w-14 rounded object-cover"
+                        />
                       ) : (
                         <span className="text-muted-foreground">…</span>
                       )}
@@ -199,7 +207,7 @@ export function StoryboardDialog({
           </div>
         </div>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

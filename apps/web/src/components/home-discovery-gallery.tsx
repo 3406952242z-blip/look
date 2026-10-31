@@ -105,7 +105,9 @@ export function HomeDiscoveryGallery({
       <div className="mb-5 flex flex-col gap-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-medium text-foreground">{t("灵感发现")}</h2>
+            <h2 className="text-lg font-medium text-foreground">
+              {t("灵感发现")}
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {t(
                 "点击卡片会把案例的完整提示词填进输入框，你可以直接改、补充细节或原样发送。",

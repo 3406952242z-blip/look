@@ -7,11 +7,11 @@ import {
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
 
-import type { UploadService } from "../features/uploads/upload-service.js";
-import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
-import type { RequestAuthenticator } from "../supabase/user.js";
-import { createAdminSupabaseClient } from "../supabase/admin.js";
 import { loadServerEnv } from "../config/env.js";
+import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
+import type { UploadService } from "../features/uploads/upload-service.js";
+import { createAdminSupabaseClient } from "../supabase/admin.js";
+import type { RequestAuthenticator } from "../supabase/user.js";
 
 const createDeckSchema = z.object({
   name: z.string().min(1).max(160),
@@ -35,7 +35,10 @@ export async function registerDeckRoutes(
       if (!user) {
         return reply.code(401).send(
           unauthenticatedErrorResponseSchema.parse({
-            error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+            error: {
+              code: "unauthorized",
+              message: "Missing or invalid bearer token.",
+            },
           }),
         );
       }
@@ -45,7 +48,10 @@ export async function registerDeckRoutes(
       } catch {
         return reply.code(400).send(
           applicationErrorResponseSchema.parse({
-            error: { code: "invalid_request", message: "Invalid request body." },
+            error: {
+              code: "invalid_request",
+              message: "Invalid request body.",
+            },
           }),
         );
       }
@@ -59,9 +65,14 @@ export async function registerDeckRoutes(
           mimeType: "text/html",
           workspaceId: viewer.workspace.id,
         });
-        return reply.code(201).send({ url: result.url, assetId: result.asset.id, path: result.asset.objectPath });
+        return reply.code(201).send({
+          url: result.url,
+          assetId: result.asset.id,
+          path: result.asset.objectPath,
+        });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to save deck.";
+        const message =
+          error instanceof Error ? error.message : "Failed to save deck.";
         return reply.code(500).send(
           applicationErrorResponseSchema.parse({
             error: { code: "deck_create_failed", message },
@@ -92,14 +103,21 @@ export async function registerDeckRoutes(
         .select("object_path, bucket, workspace_id")
         .eq("id", id)
         .maybeSingle();
-      if (!error && row && row.workspace_id && row.workspace_id !== viewer.workspace.id) {
+      if (
+        !error &&
+        row &&
+        row.workspace_id &&
+        row.workspace_id !== viewer.workspace.id
+      ) {
         return reply.code(404).send({ error: "deck not found" });
       }
-      if (error || !row) return reply.code(404).send({ error: "deck not found" });
+      if (error || !row)
+        return reply.code(404).send({ error: "deck not found" });
       const { data: blob, error: dlError } = await admin.storage
         .from(row.bucket)
         .download(row.object_path);
-      if (dlError || !blob) return reply.code(404).send({ error: "deck blob not found" });
+      if (dlError || !blob)
+        return reply.code(404).send({ error: "deck blob not found" });
       return reply
         .header("Content-Type", "text/html; charset=utf-8")
         .header("Content-Security-Policy", "sandbox allow-scripts")

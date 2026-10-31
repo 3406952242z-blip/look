@@ -1,12 +1,10 @@
 import { writePsdBuffer } from "ag-psd";
 
-import { rasterizeTextLayer, type TextRaster } from "./text-raster.js";
+import { type TextRaster, rasterizeTextLayer } from "./text-raster.js";
 
 import { PNG } from "pngjs";
 
-import {
-  decodeJpeg,
-} from "./raster.js";
+import { decodeJpeg } from "./raster.js";
 
 /**
  * 分层 PSD 导出。
@@ -52,22 +50,65 @@ export type CanvasFileRecord = Record<
 export type ShapeKind = "rectangle" | "ellipse" | "diamond";
 
 export type PlannedLayer =
-  | { kind: "shape"; id: string; name: string; shape: ShapeKind; color: string; left: number; top: number; right: number; bottom: number; width: number; height: number }
-  | { kind: "text"; id: string; name: string; text: string; fontSize: number; color: string; font: string; left: number; top: number; right: number; bottom: number }
-  | { kind: "image"; id: string; name: string; fileId: string; left: number; top: number; right: number; bottom: number }
+  | {
+      kind: "shape";
+      id: string;
+      name: string;
+      shape: ShapeKind;
+      color: string;
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+      width: number;
+      height: number;
+    }
+  | {
+      kind: "text";
+      id: string;
+      name: string;
+      text: string;
+      fontSize: number;
+      color: string;
+      font: string;
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }
+  | {
+      kind: "image";
+      id: string;
+      name: string;
+      fileId: string;
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }
   | { kind: "group"; id: string; name: string; childIds: string[] };
 
 export type PlanResult = {
   layers: PlannedLayer[];
   skipped: Record<string, number>;
-  bounds: { left: number; top: number; right: number; bottom: number; width: number; height: number };
+  bounds: {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    width: number;
+    height: number;
+  };
 };
 
 const PADDING = 40;
 const MAX_SIDE = 8000;
 
 /** Excalidraw 的 fontFamily 是数字枚举，PSD 里要的是字体名 */
-export function psdFontName(fontFamily: number | undefined, text: string): string {
+export function psdFontName(
+  fontFamily: number | undefined,
+  text: string,
+): string {
   const hasCjk = /[\u3400-\u9fff\u3040-\u30ff]/.test(text);
   if (hasCjk) return "MicrosoftYaHei";
   switch (fontFamily) {
@@ -80,7 +121,10 @@ export function psdFontName(fontFamily: number | undefined, text: string): strin
   }
 }
 
-function hexToRgb(color: string | undefined, fallback = { r: 20, g: 20, b: 20 }): { r: number; g: number; b: number } {
+function hexToRgb(
+  color: string | undefined,
+  fallback = { r: 20, g: 20, b: 20 },
+): { r: number; g: number; b: number } {
   if (!color) return fallback;
   const match = /^#?([0-9a-f]{6})$/i.exec(color.trim());
   if (!match) return fallback;
@@ -110,9 +154,16 @@ export function planLayers(elements: PsdElement[]): PlanResult {
   const live = elements.filter((el) => !el.isDeleted);
   const skipped: Record<string, number> = {};
   const drawable = live.filter((el) => {
-    const isText = el.type === "text" && typeof el.text === "string" && el.text.trim().length > 0;
-    const isImage = el.type === "image" && typeof el.fileId === "string" && el.fileId.length > 0;
-    const isShape = el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond";
+    const isText =
+      el.type === "text" &&
+      typeof el.text === "string" &&
+      el.text.trim().length > 0;
+    const isImage =
+      el.type === "image" &&
+      typeof el.fileId === "string" &&
+      el.fileId.length > 0;
+    const isShape =
+      el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond";
     if (isText || isImage || isShape) return true;
     const key = el.type ?? "unknown";
     skipped[key] = (skipped[key] ?? 0) + 1;
@@ -120,7 +171,11 @@ export function planLayers(elements: PsdElement[]): PlanResult {
   });
 
   if (drawable.length === 0) {
-    return { layers: [], skipped, bounds: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } };
+    return {
+      layers: [],
+      skipped,
+      bounds: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 },
+    };
   }
 
   let left = Number.POSITIVE_INFINITY;
@@ -157,7 +212,11 @@ export function planLayers(elements: PsdElement[]): PlanResult {
     };
     const name = labelFor(el, index);
     let layer: PlannedLayer;
-    if (el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond") {
+    if (
+      el.type === "rectangle" ||
+      el.type === "ellipse" ||
+      el.type === "diamond"
+    ) {
       // 形状走矢量路径层：PS 里是可以用直接选择工具改节点的路径，不是烧好的像素。
       // 填充色优先用元素的背景色（Excalidraw 里"有填充"就是这个），否则用描边色。
       layer = {
@@ -165,7 +224,10 @@ export function planLayers(elements: PsdElement[]): PlanResult {
         id: el.id,
         name,
         shape: el.type,
-        color: el.backgroundColor && el.backgroundColor !== "transparent" ? el.backgroundColor : (el.strokeColor ?? "#333333"),
+        color:
+          el.backgroundColor && el.backgroundColor !== "transparent"
+            ? el.backgroundColor
+            : (el.strokeColor ?? "#333333"),
         left: box.left,
         top: box.top,
         right: box.right,
@@ -185,7 +247,13 @@ export function planLayers(elements: PsdElement[]): PlanResult {
         ...box,
       };
     } else {
-      layer = { kind: "image", id: el.id, name, fileId: el.fileId as string, ...box };
+      layer = {
+        kind: "image",
+        id: el.id,
+        name,
+        fileId: el.fileId as string,
+        ...box,
+      };
     }
     const group = runGroupId(el);
     if (group) {
@@ -207,11 +275,17 @@ export function planLayers(elements: PsdElement[]): PlanResult {
     layers.push(...children);
   }
 
-  return { layers, skipped, bounds: { left, top, right, bottom, width, height } };
+  return {
+    layers,
+    skipped,
+    bounds: { left, top, right, bottom, width, height },
+  };
 }
 
 /** 从 canvas content 的 files 表里取出图片字节 */
-export function decodeCanvasFile(file: CanvasFileRecord[string] | undefined): { width: number; height: number; data: Uint8ClampedArray } | null {
+export function decodeCanvasFile(
+  file: CanvasFileRecord[string] | undefined,
+): { width: number; height: number; data: Uint8ClampedArray } | null {
   if (!file) return null;
   let bytes: Buffer | null = null;
   if (file.dataURL?.startsWith("data:")) {
@@ -239,12 +313,15 @@ export function decodeRaster(
   }
   try {
     const png = PNG.sync.read(bytes);
-    return { width: png.width, height: png.height, data: new Uint8ClampedArray(png.data) };
+    return {
+      width: png.width,
+      height: png.height,
+      data: new Uint8ClampedArray(png.data),
+    };
   } catch {
     return null;
   }
 }
-
 
 const KAPPA = 0.5522847498307936;
 
@@ -252,7 +329,10 @@ const KAPPA = 0.5522847498307936;
 export function shapePath(shape: ShapeKind, width: number, height: number) {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
-  const knot = (x: number, y: number) => ({ linked: true, points: [x, y, x, y, x, y] });
+  const knot = (x: number, y: number) => ({
+    linked: true,
+    points: [x, y, x, y, x, y],
+  });
 
   if (shape === "ellipse") {
     const kx = (w / 2) * KAPPA;
@@ -392,7 +472,12 @@ export async function buildPsd(input: {
     }
     if (planned.kind === "shape") {
       shapeLayers += 1;
-      const local = { left: planned.left, top: planned.top, right: planned.right, bottom: planned.bottom };
+      const local = {
+        left: planned.left,
+        top: planned.top,
+        right: planned.right,
+        bottom: planned.bottom,
+      };
       const width = Math.max(1, planned.right - planned.left);
       const height = Math.max(1, planned.bottom - planned.top);
       children.push({
@@ -427,7 +512,10 @@ export async function buildPsd(input: {
     groups += 1;
     const members: (Record<string, unknown> | null)[] = planned.childIds
       .map((id) => byId.get(id))
-      .filter((layer): layer is PlannedLayer => Boolean(layer) && layer!.kind !== "group")
+      .filter(
+        (layer): layer is PlannedLayer =>
+          Boolean(layer) && layer!.kind !== "group",
+      )
       .reverse()
       .map((layer) => {
         if (layer.kind === "text") {
@@ -472,21 +560,22 @@ export async function buildPsd(input: {
   }
 
   const buffer = Buffer.from(
-    writePsdBuffer({
-      width,
-      height,
-      children: [
-        ...children,
-        {
-          name: "背景",
-          imageData: solidFill(width, height, input.background),
-          left: 0,
-          top: 0,
-          right: width,
-          bottom: height,
-        },
-      ],
-    } as never,
+    writePsdBuffer(
+      {
+        width,
+        height,
+        children: [
+          ...children,
+          {
+            name: "背景",
+            imageData: solidFill(width, height, input.background),
+            left: 0,
+            top: 0,
+            right: width,
+            bottom: height,
+          },
+        ],
+      } as never,
       input.compress === true ? { compress: true } : {},
     ),
   );
@@ -505,8 +594,16 @@ export async function buildPsd(input: {
   };
 }
 
-function solidFill(width: number, height: number, background: string | undefined) {
-  const { r, g, b } = hexToRgb(background ?? "#ffffff", { r: 255, g: 255, b: 255 });
+function solidFill(
+  width: number,
+  height: number,
+  background: string | undefined,
+) {
+  const { r, g, b } = hexToRgb(background ?? "#ffffff", {
+    r: 255,
+    g: 255,
+    b: 255,
+  });
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = r;

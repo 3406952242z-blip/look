@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useState } from "react";
 
 /**
  * Full-screen loading screen with the animated look "framing eye".
@@ -14,7 +14,12 @@ export function LoadingScreen() {
   // stale bundle, a dead API or an auth that never resolved. After a few seconds
   // this reports the running build, whether the API answers, and lets the user
   // reload — which turns a screenshot into a diagnosis.
-  const [probe, setProbe] = useState<{ build: string; api: string; session: string; viewer: string } | null>(null);
+  const [probe, setProbe] = useState<{
+    build: string;
+    api: string;
+    session: string;
+    viewer: string;
+  } | null>(null);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -43,10 +48,15 @@ export function LoadingScreen() {
       let session = "none";
       let viewer = "-";
       try {
-        const key = Object.keys(localStorage).find((k) => k.includes("auth-token"));
+        const key = Object.keys(localStorage).find((k) =>
+          k.includes("auth-token"),
+        );
         const raw = key ? localStorage.getItem(key) : null;
         if (raw) {
-          const parsed = JSON.parse(raw) as { access_token?: string; expires_at?: number };
+          const parsed = JSON.parse(raw) as {
+            access_token?: string;
+            expires_at?: number;
+          };
           const token = parsed.access_token;
           session = token ? `yes(len=${token.length})` : "empty";
           if (token) {
@@ -77,6 +87,7 @@ export function LoadingScreen() {
       <div className="flex flex-col items-center gap-5">
         <div className="animate-logo-float">
           <svg
+            aria-hidden="true"
             viewBox="0 0 100 100"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -103,9 +114,21 @@ export function LoadingScreen() {
               <circle cx="67" cy="50" r="2.2" />
             </g>
             {/* iris ring */}
-            <circle cx="50" cy="50" r="24" stroke="currentColor" strokeWidth="2.5" />
+            <circle
+              cx="50"
+              cy="50"
+              r="24"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            />
             {/* pupil — the "lens breathing" of the loading state */}
-            <circle cx="50" cy="50" r="13" fill="currentColor" className="animate-pulse" />
+            <circle
+              cx="50"
+              cy="50"
+              r="13"
+              fill="currentColor"
+              className="animate-pulse"
+            />
             <circle cx="55.5" cy="44.5" r="3.2" fill="#C9E545" />
           </svg>
         </div>
@@ -126,8 +149,15 @@ export function LoadingScreen() {
               const errs = (w.__errors as string[] | undefined) ?? [];
               return (
                 <>
-                  auth {boot ? `loading=${String(boot.loading)} user=${String(boot.hasUser)} stored=${String(boot.stored)}` : "provider 未上报"}
-                  {errs.length > 0 && <div className="mt-1 break-words text-red-500/80">err: {errs[0]?.slice(0, 120)}</div>}
+                  auth{" "}
+                  {boot
+                    ? `loading=${String(boot.loading)} user=${String(boot.hasUser)} stored=${String(boot.stored)}`
+                    : "provider 未上报"}
+                  {errs.length > 0 && (
+                    <div className="mt-1 break-words text-red-500/80">
+                      err: {errs[0]?.slice(0, 120)}
+                    </div>
+                  )}
                 </>
               );
             })()}

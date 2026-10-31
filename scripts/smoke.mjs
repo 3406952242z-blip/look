@@ -25,14 +25,21 @@ function envFile(path) {
   return out;
 }
 
-const env = envFile(new URL("../.env.local", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+const env = envFile(
+  new URL("../.env.local", import.meta.url).pathname.replace(
+    /^\/([A-Za-z]:)/,
+    "$1",
+  ),
+);
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY;
 const EMAIL = process.argv[3] ?? env.TEST_ACCOUNT_EMAIL ?? "demo@loomic.dev";
 const PASSWORD = process.argv[4] ?? env.TEST_ACCOUNT_PASSWORD;
 
 if (!PASSWORD) {
-  console.error("no password: pass it as argv[4] or set TEST_ACCOUNT_PASSWORD in .env.local");
+  console.error(
+    "no password: pass it as argv[4] or set TEST_ACCOUNT_PASSWORD in .env.local",
+  );
   process.exit(2);
 }
 
@@ -43,7 +50,9 @@ const login = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
 });
 const session = await login.json();
 if (login.status !== 200) {
-  console.error(`LOGIN FAILED ${login.status}: ${JSON.stringify(session).slice(0, 200)}`);
+  console.error(
+    `LOGIN FAILED ${login.status}: ${JSON.stringify(session).slice(0, 200)}`,
+  );
   process.exit(2);
 }
 const token = session.access_token;
@@ -63,7 +72,12 @@ async function call(method, path, body) {
   } catch {
     /* keep raw */
   }
-  return { status: res.status, ms: Date.now() - started, body: parsed, raw: text.slice(0, 160) };
+  return {
+    status: res.status,
+    ms: Date.now() - started,
+    body: parsed,
+    raw: text.slice(0, 160),
+  };
 }
 
 const checks = [
@@ -97,7 +111,9 @@ for (const [method, path] of checks) {
 
 // Detail endpoints need a real id, so derive them from the list responses.
 const projects = results.find((r) => r.path === "/api/projects")?.body;
-const firstProjectId = Array.isArray(projects) ? projects[0]?.id : projects?.projects?.[0]?.id;
+const firstProjectId = Array.isArray(projects)
+  ? projects[0]?.id
+  : projects?.projects?.[0]?.id;
 if (firstProjectId) {
   const r = await call("GET", `/api/projects/${firstProjectId}`);
   results.push({ path: `/api/projects/:id`, ...r });
@@ -115,7 +131,11 @@ console.log(`\n${EMAIL} @ ${BASE}\n`);
 for (const r of results) {
   const mark = r.status === 200 ? "PASS" : "FAIL";
   const detail = r.status === 200 ? "" : ` ${r.raw.replace(/\s+/g, " ")}`;
-  console.log(`${mark.padEnd(5)} ${String(r.status).padEnd(4)} ${String(r.ms).padStart(5)}ms  ${r.path}${detail}`);
+  console.log(
+    `${mark.padEnd(5)} ${String(r.status).padEnd(4)} ${String(r.ms).padStart(5)}ms  ${r.path}${detail}`,
+  );
 }
-console.log(`\n${results.length - bad.length}/${results.length} pass, ${bad.length} fail`);
+console.log(
+  `\n${results.length - bad.length}/${results.length} pass, ${bad.length} fail`,
+);
 process.exit(bad.length === 0 ? 0 : 1);

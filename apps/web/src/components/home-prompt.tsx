@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import type { HomeExampleSelection } from "@/lib/home-example-seeds";
+import { useLocale } from "@/lib/i18n";
 import { useAgentModel } from "../hooks/use-agent-model";
 import type {
   ImageAttachmentState,
@@ -23,7 +24,6 @@ import { useVideoModelPreference } from "../hooks/use-video-model-preference";
 import { AgentModelSelector } from "./agent-model-selector";
 import { ImageAttachmentBar } from "./image-attachment-bar";
 import { ImageModelPreferencePopover } from "./image-model-preference";
-import { useLocale } from "@/lib/i18n";
 
 export type HomePromptHandle = {
   /** Programmatically set the textarea value (e.g. from an example pill). */

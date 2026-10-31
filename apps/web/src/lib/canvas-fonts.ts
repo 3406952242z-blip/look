@@ -19,25 +19,51 @@ type Rule = { family: string; file: string; range: string; note: string };
 
 const RULES: Rule[] = [
   { family: "Excalifont", file: "Virgil", range: LATIN, note: "手绘体拉丁" },
-  { family: "Virgil", file: "Virgil", range: LATIN, note: "手绘体拉丁（旧名）" },
-  { family: "Helvetica", file: "Helvetica", range: LATIN, note: "→ Liberation Sans（度量兼容）" },
-  { family: "Cascadia Code", file: "Cascadia Code", range: LATIN, note: "等宽" },
-  { family: "CascadiaCode-Regular", file: "Cascadia Code", range: LATIN, note: "等宽（PSD 字体名）" },
+  {
+    family: "Virgil",
+    file: "Virgil",
+    range: LATIN,
+    note: "手绘体拉丁（旧名）",
+  },
+  {
+    family: "Helvetica",
+    file: "Helvetica",
+    range: LATIN,
+    note: "→ Liberation Sans（度量兼容）",
+  },
+  {
+    family: "Cascadia Code",
+    file: "Cascadia Code",
+    range: LATIN,
+    note: "等宽",
+  },
+  {
+    family: "CascadiaCode-Regular",
+    file: "Cascadia Code",
+    range: LATIN,
+    note: "等宽（PSD 字体名）",
+  },
   // 中文：画布上中文会落到这个兜底字族，只抢 CJK 区段，emoji 不受影响
   { family: "Excalifont", file: "Noto Sans SC", range: CJK, note: "中文" },
   { family: "Virgil", file: "Noto Sans SC", range: CJK, note: "中文" },
   { family: "Helvetica", file: "Noto Sans SC", range: CJK, note: "中文" },
   { family: "Cascadia Code", file: "Noto Sans SC", range: CJK, note: "中文" },
-  { family: "Segoe UI Emoji", file: "Noto Sans SC", range: CJK, note: "中文兜底" },
+  {
+    family: "Segoe UI Emoji",
+    file: "Noto Sans SC",
+    range: CJK,
+    note: "中文兜底",
+  },
 ];
 
 const STYLE_ID = "look-canvas-fonts";
 
 export function canvasFontStylesheet(baseUrl = getServerBaseUrl()): string {
   return RULES.map(
-    (rule) => `@font-face{font-family:"${rule.family}";src:url("${baseUrl}/api/fonts/web?family=${encodeURIComponent(
-      rule.file,
-    )}") format("woff2");font-display:swap;unicode-range:${rule.range};}`,
+    (rule) =>
+      `@font-face{font-family:"${rule.family}";src:url("${baseUrl}/api/fonts/web?family=${encodeURIComponent(
+        rule.file,
+      )}") format("woff2");font-display:swap;unicode-range:${rule.range};}`,
   ).join("\n");
 }
 

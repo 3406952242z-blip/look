@@ -62,13 +62,25 @@ function imageSize(params: ImageGenerateParams): string {
 async function dataUrlToMaskFile(dataUrl: string) {
   const comma = dataUrl.indexOf(",");
   if (comma < 0 || !dataUrl.startsWith("data:")) {
-    throw new GenerationError("openai", "invalid_mask", "Mask must be a data URL");
+    throw new GenerationError(
+      "openai",
+      "invalid_mask",
+      "Mask must be a data URL",
+    );
   }
   const mime = dataUrl.slice(5, comma).split(";")[0] || "image/png";
-  const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
-  return toFile(Buffer.from(dataUrl.slice(comma + 1), "base64"), `mask.${ext}`, {
-    type: mime,
-  });
+  const ext = mime.includes("png")
+    ? "png"
+    : mime.includes("webp")
+      ? "webp"
+      : "jpg";
+  return toFile(
+    Buffer.from(dataUrl.slice(comma + 1), "base64"),
+    `mask.${ext}`,
+    {
+      type: mime,
+    },
+  );
 }
 
 export class OpenAIImageProvider implements ImageProvider {
@@ -129,9 +141,10 @@ export class OpenAIImageProvider implements ImageProvider {
       messages: [{ role: "user", content }],
     });
     const text = response.choices?.[0]?.message?.content ?? "";
-    const match = typeof text === "string"
-      ? text.match(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+/)
-      : null;
+    const match =
+      typeof text === "string"
+        ? text.match(/data:image\/[a-zA-Z]+;base64,[A-Za-z0-9+/=]+/)
+        : null;
     if (!match) {
       throw new GenerationError(
         this.name,
@@ -143,7 +156,11 @@ export class OpenAIImageProvider implements ImageProvider {
     const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
     const metadata = await sharp(Buffer.from(b64, "base64")).metadata();
     if (!metadata.width || !metadata.height) {
-      throw new GenerationError(this.name, "no_output", "Image data without dimensions");
+      throw new GenerationError(
+        this.name,
+        "no_output",
+        "Image data without dimensions",
+      );
     }
     return {
       url: dataUrl,
@@ -240,8 +257,10 @@ export class OpenAIImageProvider implements ImageProvider {
       };
     } catch (error) {
       if (error instanceof GenerationError) throw error;
-      const raw = error instanceof Error ? error.message : "Unknown OpenAI error";
-      const isSafety = /safety system|rejected by the safety|content policy/i.test(raw);
+      const raw =
+        error instanceof Error ? error.message : "Unknown OpenAI error";
+      const isSafety =
+        /safety system|rejected by the safety|content policy/i.test(raw);
       throw new GenerationError(
         "openai",
         isSafety ? "safety_filter" : "api_error",

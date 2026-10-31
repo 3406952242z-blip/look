@@ -1,7 +1,11 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { buildPsd, type CanvasFileRecord, type PsdElement } from "../features/export/psd-export.js";
-import { createZip } from "../features/export/zip.js";
+import {
+  type CanvasFileRecord,
+  type PsdElement,
+  buildPsd,
+} from "../features/export/psd-export.js";
 import { traceImage } from "../features/export/vector-trace.js";
+import { createZip } from "../features/export/zip.js";
 
 import {
   applicationErrorResponseSchema,
@@ -12,8 +16,8 @@ import {
 } from "@loomic/shared";
 
 import {
-  CanvasServiceError,
   type CanvasService,
+  CanvasServiceError,
 } from "../features/canvas/canvas-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
@@ -34,9 +38,7 @@ export async function registerCanvasRoutes(
           user,
           request.params.canvasId,
         );
-        return reply
-          .code(200)
-          .send(canvasGetResponseSchema.parse({ canvas }));
+        return reply.code(200).send(canvasGetResponseSchema.parse({ canvas }));
       } catch (error) {
         return sendCanvasError(error, reply);
       }
@@ -55,7 +57,10 @@ export async function registerCanvasRoutes(
       try {
         const user = await options.auth.authenticate(request);
         if (!user) return sendUnauthorized(reply);
-        const canvas = await options.canvasService.getCanvas(user, request.params.canvasId);
+        const canvas = await options.canvasService.getCanvas(
+          user,
+          request.params.canvasId,
+        );
         const content = (canvas?.content ?? {}) as {
           elements?: PsdElement[];
           files?: CanvasFileRecord;
@@ -65,7 +70,8 @@ export async function registerCanvasRoutes(
         const compress = query.compress === "1" || query.compress === "true";
 
         const images = (content.elements ?? []).filter(
-          (element) => !element.isDeleted && element.type === "image" && element.fileId,
+          (element) =>
+            !element.isDeleted && element.type === "image" && element.fileId,
         );
         const entries: { name: string; data: Buffer }[] = [];
         let skipped = 0;
@@ -97,7 +103,10 @@ export async function registerCanvasRoutes(
         const zip = createZip(entries);
         reply
           .header("content-type", "application/zip")
-          .header("content-disposition", `attachment; filename="look-psd-${request.params.canvasId.slice(0, 8)}.zip"`)
+          .header(
+            "content-disposition",
+            `attachment; filename="look-psd-${request.params.canvasId.slice(0, 8)}.zip"`,
+          )
           .header("x-file-count", String(entries.length))
           .header("x-skipped-elements", String(skipped));
         return reply.send(zip);
@@ -122,7 +131,10 @@ export async function registerCanvasRoutes(
       try {
         const user = await options.auth.authenticate(request);
         if (!user) return sendUnauthorized(reply);
-        const canvas = await options.canvasService.getCanvas(user, request.params.canvasId);
+        const canvas = await options.canvasService.getCanvas(
+          user,
+          request.params.canvasId,
+        );
         const content = (canvas?.content ?? {}) as {
           elements?: PsdElement[];
           files?: CanvasFileRecord;
@@ -130,7 +142,8 @@ export async function registerCanvasRoutes(
         };
         const query = request.query as { compress?: string; element?: string };
         const compress = query.compress === "1" || query.compress === "true";
-        const onlyElement = typeof query.element === "string" ? query.element : undefined;
+        const onlyElement =
+          typeof query.element === "string" ? query.element : undefined;
 
         // 单张导出：把该元素移到原点，PSD 尺寸就等于这张图本身 —— 交付时不必再裁切
         const elements = onlyElement
@@ -153,14 +166,23 @@ export async function registerCanvasRoutes(
             message: "画布上没有可导出为 PSD 的内容（文字或图片）。",
           });
         }
-        const skippedTotal = Object.values(result.skipped).reduce((a, b) => a + b, 0);
+        const skippedTotal = Object.values(result.skipped).reduce(
+          (a, b) => a + b,
+          0,
+        );
         reply
           .header("content-type", "image/vnd.adobe.photoshop")
-          .header("content-disposition", `attachment; filename="look-${request.params.canvasId.slice(0, 8)}.psd"`)
-          .header("x-layer-count", String(result.textLayers + result.imageLayers + result.shapeLayers))
+          .header(
+            "content-disposition",
+            `attachment; filename="look-${request.params.canvasId.slice(0, 8)}.psd"`,
+          )
+          .header(
+            "x-layer-count",
+            String(result.textLayers + result.imageLayers + result.shapeLayers),
+          )
           .header("x-shape-layers", String(result.shapeLayers))
           .header("x-text-layers", String(result.textLayers))
-        .header("x-text-rasters", String(result.textRasters))
+          .header("x-text-rasters", String(result.textRasters))
           .header("x-image-layers", String(result.imageLayers))
           .header("x-skipped-elements", String(skippedTotal))
           .header("x-missing-images", String(result.missingImages));
@@ -214,15 +236,13 @@ export async function registerCanvasRoutes(
           { canvasId: request.params.canvasId, bodyBytes: bodySize },
           "canvas.save OK",
         );
-        return reply
-          .code(200)
-          .send(
-            canvasSaveResponseSchema.parse({
-              ok: true,
-              merged: saveResult.merged,
-              revision: saveResult.revision,
-            }),
-          );
+        return reply.code(200).send(
+          canvasSaveResponseSchema.parse({
+            ok: true,
+            merged: saveResult.merged,
+            revision: saveResult.revision,
+          }),
+        );
       } catch (error) {
         request.log.error(
           { canvasId: request.params.canvasId, err: error },
@@ -240,47 +260,57 @@ export async function registerCanvasRoutes(
   app.post<{ Params: { canvasId: string } }>(
     "/api/canvases/:canvasId/trace",
     async (request, reply) => {
-    const canvasId = request.params.canvasId;
-    const body = (request.body ?? {}) as { elementId?: string; maxColors?: number; binary?: boolean };
-    const user = await options.auth.authenticate(request);
-    if (!user) return sendUnauthorized(reply);
-    const canvas = await options.canvasService.getCanvas(user, canvasId);
-    const content = (canvas?.content ?? {}) as {
-      elements?: Record<string, unknown>[];
-      files?: Record<string, { dataURL?: string; mimeType?: string }>;
-    };
-    const elements = (content.elements ?? []).filter((el) => !el.isDeleted);
-    const target = body.elementId
-      ? elements.find((el) => el.id === body.elementId)
-      : elements.filter((el) => el.type === "image").at(-1);
-    if (!target || target.type !== "image") {
-      reply.code(404);
-      return { error: "no_image_selected" };
-    }
-    const file = content.files?.[String(target.fileId ?? "")];
-    if (!file?.dataURL?.startsWith("data:")) {
-      reply.code(404);
-      return { error: "missing_image_bytes" };
-    }
-    const comma = file.dataURL.indexOf(",");
-    const bytes = Buffer.from(comma > 0 ? file.dataURL.slice(comma + 1) : "", "base64");
-    if (bytes.length === 0) {
-      reply.code(404);
-      return { error: "missing_image_bytes" };
-    }
-    try {
-      const result = traceImage(bytes, file.mimeType, { maxColors: body.maxColors, binary: body.binary });
-      reply
-        .header("x-trace-bytes", String(result.bytes))
-        .header("x-trace-colors", String(result.colors))
-        .header("x-trace-paths", String(result.paths))
-        .header("content-type", "image/svg+xml; charset=utf-8");
-      return reply.send(result.svg);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "trace_failed";
-      reply.code(message === "unsupported_image" ? 415 : 500);
-      return { error: message };
-    }
+      const canvasId = request.params.canvasId;
+      const body = (request.body ?? {}) as {
+        elementId?: string;
+        maxColors?: number;
+        binary?: boolean;
+      };
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthorized(reply);
+      const canvas = await options.canvasService.getCanvas(user, canvasId);
+      const content = (canvas?.content ?? {}) as {
+        elements?: Record<string, unknown>[];
+        files?: Record<string, { dataURL?: string; mimeType?: string }>;
+      };
+      const elements = (content.elements ?? []).filter((el) => !el.isDeleted);
+      const target = body.elementId
+        ? elements.find((el) => el.id === body.elementId)
+        : elements.filter((el) => el.type === "image").at(-1);
+      if (!target || target.type !== "image") {
+        reply.code(404);
+        return { error: "no_image_selected" };
+      }
+      const file = content.files?.[String(target.fileId ?? "")];
+      if (!file?.dataURL?.startsWith("data:")) {
+        reply.code(404);
+        return { error: "missing_image_bytes" };
+      }
+      const comma = file.dataURL.indexOf(",");
+      const bytes = Buffer.from(
+        comma > 0 ? file.dataURL.slice(comma + 1) : "",
+        "base64",
+      );
+      if (bytes.length === 0) {
+        reply.code(404);
+        return { error: "missing_image_bytes" };
+      }
+      try {
+        const result = traceImage(bytes, file.mimeType, {
+          maxColors: body.maxColors,
+          binary: body.binary,
+        });
+        reply
+          .header("x-trace-bytes", String(result.bytes))
+          .header("x-trace-colors", String(result.colors))
+          .header("x-trace-paths", String(result.paths))
+          .header("content-type", "image/svg+xml; charset=utf-8");
+        return reply.send(result.svg);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "trace_failed";
+        reply.code(message === "unsupported_image" ? 415 : 500);
+        return { error: message };
+      }
     },
   );
 }
@@ -334,5 +364,4 @@ function isZodError(
     "issues" in error &&
     Array.isArray(error.issues)
   );
-
 }

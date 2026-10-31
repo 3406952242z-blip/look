@@ -7,8 +7,8 @@
  * 客户验收通常是「把这批图发我」，一张张右键另存是最没价值的时间消耗。
  */
 
-import { createZipBlob, type ZipEntry } from "./zip";
 import { readSelectedIds } from "./excalidraw-selection";
+import { type ZipEntry, createZipBlob } from "./zip";
 
 export type CanvasImageLike = {
   id: string;
@@ -28,9 +28,18 @@ export type ExportTarget = {
 const ILLEGAL = /[\\/:*?"<>|\r\n\t]+/g;
 
 /** 文件名清理：去掉路径分隔符与 Windows 保留字符，控制长度，空名回退到序号 */
-export function sanitizeFileName(raw: string | undefined, index: number): string {
-  const cleaned = (raw ?? "").replace(ILLEGAL, "-").replace(/\s+/g, " ").trim().slice(0, 60);
-  return cleaned.length > 0 ? cleaned : `image-${String(index + 1).padStart(2, "0")}`;
+export function sanitizeFileName(
+  raw: string | undefined,
+  index: number,
+): string {
+  const cleaned = (raw ?? "")
+    .replace(ILLEGAL, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  return cleaned.length > 0
+    ? cleaned
+    : `image-${String(index + 1).padStart(2, "0")}`;
 }
 
 /**
@@ -45,7 +54,11 @@ export function pickExportTargets(
 ): ExportTarget[] {
   const selected = new Set(selectionIds);
   const usable = scene.filter(
-    (el) => el.type === "image" && !el.isDeleted && typeof el.fileId === "string" && el.fileId.length > 0,
+    (el) =>
+      el.type === "image" &&
+      !el.isDeleted &&
+      typeof el.fileId === "string" &&
+      el.fileId.length > 0,
   );
 
   const candidates = usable.some((el) => selected.has(el.id))
@@ -72,21 +85,30 @@ export function pickExportTargets(
 }
 
 /** 给导出的文件补上扩展名，并保证包内不重名 */
-export function assignFileNames(targets: ExportTarget[], extension = "png"): string[] {
+export function assignFileNames(
+  targets: ExportTarget[],
+  extension = "png",
+): string[] {
   const used = new Set<string>();
-  return targets.map((target, index) => {
-    let name = `${target.baseName}.${extension}`;
-    let counter = 2;
-    while (used.has(name)) {
-      name = `${target.baseName}-${counter}.${extension}`;
-      counter += 1;
-    }
-    used.add(name);
-    return name;
-  }).map((name, i) => name || `image-${i + 1}.png`);
+  return targets
+    .map((target, index) => {
+      let name = `${target.baseName}.${extension}`;
+      let counter = 2;
+      while (used.has(name)) {
+        name = `${target.baseName}-${counter}.${extension}`;
+        counter += 1;
+      }
+      used.add(name);
+      return name;
+    })
+    .map((name, i) => name || `image-${i + 1}.png`);
 }
 
-export type BatchExportResult = { count: number; bytes: number; fileName: string };
+export type BatchExportResult = {
+  count: number;
+  bytes: number;
+  fileName: string;
+};
 
 /**
  * 执行导出。`api` 用宽松类型，因为这个文件同时被页面和测试使用。
@@ -96,10 +118,15 @@ export async function exportCanvasImagesAsZip(
   api: {
     getSceneElements?: () => unknown[];
     getSelection?: () => unknown[];
-    getAppState?: () => { selectedElementIds?: Record<string, boolean> } | undefined;
+    getAppState?: () =>
+      | { selectedElementIds?: Record<string, boolean> }
+      | undefined;
     getFiles?: () => Record<string, unknown>;
   },
-  options: { fileNamePrefix?: string; mimeType?: "image/png" | "image/jpeg" } = {},
+  options: {
+    fileNamePrefix?: string;
+    mimeType?: "image/png" | "image/jpeg";
+  } = {},
 ): Promise<BatchExportResult> {
   const scene = (api.getSceneElements?.() ?? []) as CanvasImageLike[];
   const selectionIds = readSelectedIds(api);
@@ -111,7 +138,10 @@ export async function exportCanvasImagesAsZip(
 
   const { exportToBlob } = await import("@excalidraw/excalidraw");
   const files = api.getFiles?.() ?? {};
-  const names = assignFileNames(targets, options.mimeType === "image/jpeg" ? "jpg" : "png");
+  const names = assignFileNames(
+    targets,
+    options.mimeType === "image/jpeg" ? "jpg" : "png",
+  );
   const entries: ZipEntry[] = [];
 
   for (let i = 0; i < targets.length; i++) {
@@ -121,12 +151,18 @@ export async function exportCanvasImagesAsZip(
     try {
       const blob = await exportToBlob({
         elements: [element] as never,
-        appState: { exportBackground: true, viewBackgroundColor: "#ffffff" } as never,
+        appState: {
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        } as never,
         files: files as never,
         mimeType: options.mimeType ?? "image/png",
         exportPadding: 0,
       });
-      entries.push({ name: names[i]!, data: new Uint8Array(await blob.arrayBuffer()) });
+      entries.push({
+        name: names[i]!,
+        data: new Uint8Array(await blob.arrayBuffer()),
+      });
     } catch {
       // 单张导出失败（文件缺失、渲染异常）就跳过，剩下的继续打
     }

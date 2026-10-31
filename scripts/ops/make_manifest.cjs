@@ -13,12 +13,18 @@ function walk(dir) {
     } else {
       const stat = fs.statSync(full);
       if (stat.size > 50 * 1024 * 1024) continue;
-      const sha = crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex");
+      const sha = crypto
+        .createHash("sha256")
+        .update(fs.readFileSync(full))
+        .digest("hex");
       const rel = path.relative(ROOT, full).split(path.sep).join("/");
       out.push(`${sha}  ${rel}`);
     }
   }
 }
 walk(ROOT);
-fs.writeFileSync("C:/Users/ZGC/AppData/Local/hermes/cache/scratch/sha256-local-manifest.txt", out.join("\n") + "\n");
+fs.writeFileSync(
+  "C:/Users/ZGC/AppData/Local/hermes/cache/scratch/sha256-local-manifest.txt",
+  out.join("\n") + "\n",
+);
 console.log("manifest entries:", out.length);

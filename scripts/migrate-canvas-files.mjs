@@ -29,10 +29,18 @@ const DRY = process.argv.includes("--dry");
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 
 const extOf = (mime) =>
-  ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg", "image/gif": "gif" })[mime] ?? "bin";
+  ({
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/svg+xml": "svg",
+    "image/gif": "gif",
+  })[mime] ?? "bin";
 
 const rows = await (
-  await fetch(`${SUPA}/rest/v1/canvases?select=id,project_id,content`, { headers: H })
+  await fetch(`${SUPA}/rest/v1/canvases?select=id,project_id,content`, {
+    headers: H,
+  })
 ).json();
 
 const projectIds = [...new Set(rows.map((r) => r.project_id).filter(Boolean))];
@@ -52,7 +60,9 @@ let bytesFreed = 0;
 
 for (const row of rows) {
   const files = row.content?.files ?? {};
-  const tiny = Object.entries(files).filter(([, f]) => f?.dataURL?.startsWith(MARKER));
+  const tiny = Object.entries(files).filter(([, f]) =>
+    f?.dataURL?.startsWith(MARKER),
+  );
   if (tiny.length === Object.keys(files).length) continue;
   scanned++;
 
@@ -72,22 +82,32 @@ for (const row of rows) {
       : `canvas-files/${row.id}/${fileId}.${extOf(mime)}`;
 
     if (DRY) {
-      console.log(`[dry] ${row.id} ${fileId} ${(b64.length / 1024).toFixed(0)}KB -> ${objectPath}`);
+      console.log(
+        `[dry] ${row.id} ${fileId} ${(b64.length / 1024).toFixed(0)}KB -> ${objectPath}`,
+      );
       continue;
     }
 
-    const up = await fetch(`${SUPA}/storage/v1/object/${BUCKET}/${objectPath}`, {
-      method: "POST",
-      headers: { ...H, "content-type": mime, "x-upsert": "true" },
-      body: Buffer.from(b64, "base64"),
-    });
+    const up = await fetch(
+      `${SUPA}/storage/v1/object/${BUCKET}/${objectPath}`,
+      {
+        method: "POST",
+        headers: { ...H, "content-type": mime, "x-upsert": "true" },
+        body: Buffer.from(b64, "base64"),
+      },
+    );
     if (!up.ok) {
-      console.log(`upload FAILED ${up.status} ${row.id}/${fileId}: ${(await up.text()).slice(0, 120)}`);
+      console.log(
+        `upload FAILED ${up.status} ${row.id}/${fileId}: ${(await up.text()).slice(0, 120)}`,
+      );
       continue;
     }
 
     bytesFreed += b64.length;
-    nextFiles[fileId] = { ...file, dataURL: `${MARKER}${BUCKET}/${objectPath}` };
+    nextFiles[fileId] = {
+      ...file,
+      dataURL: `${MARKER}${BUCKET}/${objectPath}`,
+    };
     changed = true;
     extracted++;
   }
@@ -95,7 +115,11 @@ for (const row of rows) {
   if (changed) {
     const patch = await fetch(`${SUPA}/rest/v1/canvases?id=eq.${row.id}`, {
       method: "PATCH",
-      headers: { ...H, "content-type": "application/json", Prefer: "return=minimal" },
+      headers: {
+        ...H,
+        "content-type": "application/json",
+        Prefer: "return=minimal",
+      },
       body: JSON.stringify({ content: { ...row.content, files: nextFiles } }),
     });
     if (!patch.ok) console.log(`patch FAILED ${patch.status} for ${row.id}`);

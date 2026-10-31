@@ -27,9 +27,7 @@ export function mapHomeExampleRows(
       key: category.key,
       label: category.label,
       dataType: category.data_type,
-      ...(category.accent === "special"
-        ? { accent: "special" as const }
-        : {}),
+      ...(category.accent === "special" ? { accent: "special" as const } : {}),
       examples: [...(examplesByCategory.get(category.key) ?? [])]
         .sort((left, right) => left.sort_order - right.sort_order)
         .map((example) => {
@@ -37,7 +35,9 @@ export function mapHomeExampleRows(
           // `{ prompt_zh, mentions }` carrying the bilingual prompt variant.
           const rawMentions: unknown = example.input_mentions;
           const mentionsObj =
-            rawMentions && typeof rawMentions === "object" && !Array.isArray(rawMentions)
+            rawMentions &&
+            typeof rawMentions === "object" &&
+            !Array.isArray(rawMentions)
               ? (rawMentions as Record<string, unknown>)
               : null;
           const mentions = Array.isArray(rawMentions)
@@ -49,36 +49,45 @@ export function mapHomeExampleRows(
             title: example.title,
             prompt: example.prompt,
             titleEn:
-              typeof mentionsObj?.title_en === "string" && mentionsObj.title_en.length > 0
+              typeof mentionsObj?.title_en === "string" &&
+              mentionsObj.title_en.length > 0
                 ? (mentionsObj.title_en as string)
                 : undefined,
             guide:
-              typeof mentionsObj?.guide === "string" && mentionsObj.guide.length > 0
+              typeof mentionsObj?.guide === "string" &&
+              mentionsObj.guide.length > 0
                 ? (mentionsObj.guide as string)
                 : undefined,
             promptZh:
-              typeof mentionsObj?.prompt_zh === "string" && mentionsObj.prompt_zh.length > 0
+              typeof mentionsObj?.prompt_zh === "string" &&
+              mentionsObj.prompt_zh.length > 0
                 ? (mentionsObj.prompt_zh as string)
                 : undefined,
             previewImages: example.image_urls,
             inputMentions: mentions,
           };
-        })
+        }),
     }));
 }
 
-export async function loadHomeExampleCategories(): Promise<HomeExampleCategory[]> {
+export async function loadHomeExampleCategories(): Promise<
+  HomeExampleCategory[]
+> {
   const supabase = getSupabaseBrowserClient();
 
   const [categoriesResult, examplesResult] = await Promise.all([
     supabase
       .from("home_example_categories")
-      .select("key, label, data_type, accent, sort_order, is_active, created_at, updated_at")
+      .select(
+        "key, label, data_type, accent, sort_order, is_active, created_at, updated_at",
+      )
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
     supabase
       .from("home_example_examples")
-      .select("id, category_key, title, prompt, image_urls, input_mentions, sort_order, is_active, created_at, updated_at")
+      .select(
+        "id, category_key, title, prompt, image_urls, input_mentions, sort_order, is_active, created_at, updated_at",
+      )
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
   ]);

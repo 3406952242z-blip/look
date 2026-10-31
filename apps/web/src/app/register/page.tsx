@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { useLocale } from "@/lib/i18n";
 import { AuthShell } from "../../components/auth/auth-shell";
 import { LoadingScreen } from "../../components/loading-screen";
 import { RegisterForm } from "../../components/register-form";
 import { useAuth } from "../../lib/auth-context";
-import { useLocale } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const { t } = useLocale();

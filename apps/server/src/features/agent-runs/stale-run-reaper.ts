@@ -56,7 +56,10 @@ export async function reapStaleRuns(
     .lt("created_at", acceptedBefore)
     .select("id");
   if (accepted.error) {
-    console.error("[stale-run-reaper] 收 accepted 失败:", accepted.error.message);
+    console.error(
+      "[stale-run-reaper] 收 accepted 失败:",
+      accepted.error.message,
+    );
   } else {
     result.accepted = accepted.data?.length ?? 0;
   }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * 分享 / 评论 / 项目要求 —— 一个面板解决"给甲方看"这段路。
@@ -58,9 +58,12 @@ export function CanvasSharePanel({
   const auth = { authorization: `Bearer ${accessToken}` };
 
   const loadComments = useCallback(async () => {
-    const response = await fetch(`${serverBase()}/api/canvases/${canvasId}/comments`, {
-      headers: auth,
-    });
+    const response = await fetch(
+      `${serverBase()}/api/canvases/${canvasId}/comments`,
+      {
+        headers: auth,
+      },
+    );
     if (response.ok) {
       const body = (await response.json()) as { comments: CanvasComment[] };
       setComments(body.comments);
@@ -75,11 +78,17 @@ export function CanvasSharePanel({
   const createLink = useCallback(async () => {
     setBusy(true);
     try {
-      const response = await fetch(`${serverBase()}/api/canvases/${canvasId}/share`, {
-        method: "POST",
-        headers: auth,
-      });
-      const body = (await response.json()) as { token?: string; error?: { message?: string } };
+      const response = await fetch(
+        `${serverBase()}/api/canvases/${canvasId}/share`,
+        {
+          method: "POST",
+          headers: auth,
+        },
+      );
+      const body = (await response.json()) as {
+        token?: string;
+        error?: { message?: string };
+      };
       if (!response.ok || !body.token) {
         setNote(body.error?.message ?? "生成链接失败");
         return;
@@ -115,11 +124,16 @@ export function CanvasSharePanel({
 
   const resolve = useCallback(
     async (commentId: string) => {
-      await fetch(`${serverBase()}/api/canvases/${canvasId}/comments/${commentId}/resolve`, {
-        method: "POST",
-        headers: auth,
-      });
-      setComments((prev) => prev.map((c) => (c.id === commentId ? { ...c, resolved: true } : c)));
+      await fetch(
+        `${serverBase()}/api/canvases/${canvasId}/comments/${commentId}/resolve`,
+        {
+          method: "POST",
+          headers: auth,
+        },
+      );
+      setComments((prev) =>
+        prev.map((c) => (c.id === commentId ? { ...c, resolved: true } : c)),
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [canvasId, accessToken],
@@ -141,14 +155,22 @@ export function CanvasSharePanel({
           .split(/[,，\s]/)
           .map((s) => s.trim().toUpperCase())
           .filter((s) => /^#[0-9A-F]{6}$/.test(s)),
-        ...(brief.targetSize.trim() ? { targetSize: brief.targetSize.trim() } : {}),
+        ...(brief.targetSize.trim()
+          ? { targetSize: brief.targetSize.trim() }
+          : {}),
       };
-      const response = await fetch(`${serverBase()}/api/canvases/${canvasId}/brief`, {
-        method: "PUT",
-        headers: { ...auth, "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const body = (await response.json()) as { brief?: CanvasBrief; error?: { message?: string } };
+      const response = await fetch(
+        `${serverBase()}/api/canvases/${canvasId}/brief`,
+        {
+          method: "PUT",
+          headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const body = (await response.json()) as {
+        brief?: CanvasBrief;
+        error?: { message?: string };
+      };
       if (!response.ok) {
         setNote(body.error?.message ?? "保存失败");
         return;
@@ -171,19 +193,26 @@ export function CanvasSharePanel({
    * 没有共同的父级可以传回调（ChatSidebar 还是 no-ssr 动态加载的），
    * 为了一个按钮去改两边的构造代价更大。
    */
-  const requestRevision = (comment: { id: string; body: string; elementId?: string | null }) => {
+  const requestRevision = (comment: {
+    id: string;
+    body: string;
+    elementId?: string | null;
+  }) => {
     const target = comment.elementId ? `[元素 ${comment.elementId}] ` : "";
     const text = `按甲方评论改稿：\n- ${target}${comment.body}\n\n先给改稿方案，我确认后再动图。`;
-    window.dispatchEvent(new CustomEvent("look:send-message", { detail: { text } }));
+    window.dispatchEvent(
+      new CustomEvent("look:send-message", { detail: { text } }),
+    );
   };
-
 
   const openCount = comments.filter((c) => !c.resolved).length;
 
   return (
     <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xl">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-foreground">{t("分享与评论")}</p>
+        <p className="text-[13px] font-semibold text-foreground">
+          {t("分享与评论")}
+        </p>
         <button
           type="button"
           onClick={onClose}
@@ -242,18 +271,24 @@ export function CanvasSharePanel({
           评论 {openCount > 0 ? `(${openCount} 条待处理)` : ""}
         </p>
         {comments.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">{t("还没有评论。")}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {t("还没有评论。")}
+          </p>
         ) : (
           <ul className="flex max-h-[220px] flex-col gap-1.5 overflow-y-auto">
             {comments.map((comment) => (
               <li
                 key={comment.id}
                 className={`rounded-lg border px-2 py-1.5 ${
-                  comment.resolved ? "border-dashed border-border opacity-60" : "border-border"
+                  comment.resolved
+                    ? "border-dashed border-border opacity-60"
+                    : "border-border"
                 }`}
               >
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <span className="font-medium text-foreground">{comment.authorName}</span>
+                  <span className="font-medium text-foreground">
+                    {comment.authorName}
+                  </span>
                   <span>
                     {new Date(comment.createdAt).toLocaleString("zh-CN", {
                       month: "numeric",
@@ -262,7 +297,9 @@ export function CanvasSharePanel({
                       minute: "2-digit",
                     })}
                   </span>
-                  {comment.elementId && <span className="rounded bg-muted px-1">{t("元素")}</span>}
+                  {comment.elementId && (
+                    <span className="rounded bg-muted px-1">{t("元素")}</span>
+                  )}
                   {!comment.resolved && (
                     <>
                       <button
@@ -283,7 +320,9 @@ export function CanvasSharePanel({
                     </>
                   )}
                 </div>
-                <p className="mt-0.5 text-[12px] leading-snug text-foreground">{comment.body}</p>
+                <p className="mt-0.5 text-[12px] leading-snug text-foreground">
+                  {comment.body}
+                </p>
               </li>
             ))}
           </ul>
@@ -291,23 +330,31 @@ export function CanvasSharePanel({
       </div>
 
       <div className="border-t border-border pt-2">
-        <p className="mb-1 text-[12px] font-medium text-foreground">{t("项目要求（巡检会照着查）")}</p>
+        <p className="mb-1 text-[12px] font-medium text-foreground">
+          {t("项目要求（巡检会照着查）")}
+        </p>
         <div className="flex flex-col gap-1">
           <input
             value={brief.requiredText}
-            onChange={(e) => setBrief((b) => ({ ...b, requiredText: e.target.value }))}
+            onChange={(e) =>
+              setBrief((b) => ({ ...b, requiredText: e.target.value }))
+            }
             placeholder={t("必须出现的文案，逗号分隔")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />
           <input
             value={brief.forbiddenText}
-            onChange={(e) => setBrief((b) => ({ ...b, forbiddenText: e.target.value }))}
+            onChange={(e) =>
+              setBrief((b) => ({ ...b, forbiddenText: e.target.value }))
+            }
             placeholder={t("不能出现的词，逗号分隔")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />
           <input
             value={brief.brandColors}
-            onChange={(e) => setBrief((b) => ({ ...b, brandColors: e.target.value }))}
+            onChange={(e) =>
+              setBrief((b) => ({ ...b, brandColors: e.target.value }))
+            }
             placeholder={t("品牌色如 #1B4332, #F5EDE0")}
             className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
           />

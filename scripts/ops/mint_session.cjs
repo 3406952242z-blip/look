@@ -5,7 +5,8 @@
 const fs = require("fs");
 const path = require("path");
 const env = fs.readFileSync(path.join(__dirname, "../../.env.local"), "utf8");
-const pick = (k) => (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
+const pick = (k) =>
+  (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
 
 const REF = pick("SUPABASE_PROJECT_ID") || "tkzsqxtxjncjeenwoyrv";
 const ANON = pick("NEXT_PUBLIC_SUPABASE_ANON_KEY") || pick("SUPABASE_ANON_KEY");
@@ -13,11 +14,14 @@ const email = process.argv[2] || "free@test.loomic.com";
 const password = process.argv[3] || "opensourceloomic";
 
 (async () => {
-  const r = await fetch(`https://${REF}.supabase.co/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: ANON, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
+  const r = await fetch(
+    `https://${REF}.supabase.co/auth/v1/token?grant_type=password`,
+    {
+      method: "POST",
+      headers: { apikey: ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    },
+  );
   const j = await r.json();
   if (!r.ok) {
     console.error("login failed:", r.status, JSON.stringify(j).slice(0, 200));

@@ -2,23 +2,33 @@
 // Usage: SKIP=0 LIMIT=15 node gen_discovery_covers.cjs [category]
 const fs = require("fs");
 const env = fs.readFileSync("D:/aaaaaa/Loomic/.env.local", "utf8");
-const pick = (k) => (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
+const pick = (k) =>
+  (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
 const S = pick("SUPABASE_SERVICE_ROLE_KEY");
 const REF = "tkzsqxtxjncjeenwoyrv";
 const QKEY = pick(["QWEN", "IMAGE", "API", "KEY"].join("_"));
-const H = { apikey: S, Authorization: ["Bearer", S].join(" "), "Content-Type": "application/json" };
+const H = {
+  apikey: S,
+  Authorization: ["Bearer", S].join(" "),
+  "Content-Type": "application/json",
+};
 const CASES = `https://${REF}.supabase.co/rest/v1/home_discovery_cases`;
 const STORAGE = `https://${REF}.supabase.co/storage/v1/object/project-assets/discovery-covers`;
 const PUBLIC = `https://${REF}.supabase.co/storage/v1/object/public/project-assets/discovery-covers`;
-const GEN = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
-const GENH = { Authorization: ["Bearer", QKEY].join(" "), "Content-Type": "application/json" };
+const GEN =
+  "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+const GENH = {
+  Authorization: ["Bearer", QKEY].join(" "),
+  "Content-Type": "application/json",
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function qwen(prompt) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch(GEN, {
-      method: "POST", headers: GENH,
+      method: "POST",
+      headers: GENH,
       body: JSON.stringify({
         model: "qwen-image-2.0-pro",
         input: { messages: [{ role: "user", content: [{ text: prompt }] }] },
@@ -45,13 +55,25 @@ async function qwen(prompt) {
   const cat = process.argv[2] || "branding-design";
   const limit = process.env.LIMIT ? Number(process.env.LIMIT) : Infinity;
   const skip = process.env.SKIP ? Number(process.env.SKIP) : 0;
-  const list = await (await fetch(`${CASES}?category_key=eq.${cat}&select=id,title,seed_prompt&order=sort_order`, { headers: H })).json();
+  const list = await (
+    await fetch(
+      `${CASES}?category_key=eq.${cat}&select=id,title,seed_prompt&order=sort_order`,
+      { headers: H },
+    )
+  ).json();
   console.log(`[${cat}] ${list.length} cases, skip=${skip} limit=${limit}`);
-  let n = 0, seen = 0, done = 0, failed = 0;
+  let n = 0,
+    seen = 0,
+    done = 0,
+    failed = 0;
   for (const item of list) {
-    if (seen < skip) { seen += 1; continue; }
+    if (seen < skip) {
+      seen += 1;
+      continue;
+    }
     if (n >= limit) break;
-    n += 1; seen += 1;
+    n += 1;
+    seen += 1;
     if (!item.seed_prompt) continue;
     const polished =
       item.seed_prompt.slice(0, 700) +
@@ -60,12 +82,15 @@ async function qwen(prompt) {
       const url = await qwen(polished);
       const buf = Buffer.from(await (await fetch(url)).arrayBuffer());
       const up = await fetch(`${STORAGE}/${cat}-${item.id}.png`, {
-        method: "POST", headers: { ...H, "x-upsert": "true", "Content-Type": "image/png" }, body: buf,
+        method: "POST",
+        headers: { ...H, "x-upsert": "true", "Content-Type": "image/png" },
+        body: buf,
       });
       if (!up.ok) throw new Error(`storage ${up.status}`);
       const publicUrl = `${PUBLIC}/${cat}-${item.id}.png?t=${Date.now()}`;
       const patch = await fetch(`${CASES}?id=eq.${item.id}`, {
-        method: "PATCH", headers: { ...H, Prefer: "return=minimal" },
+        method: "PATCH",
+        headers: { ...H, Prefer: "return=minimal" },
         body: JSON.stringify({ cover_image_url: publicUrl }),
       });
       done += 1;

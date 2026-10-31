@@ -5,10 +5,10 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ChatSidebar } from "../src/components/chat-sidebar";
 import { TierLimitToastProvider } from "../src/components/credits/tier-limit-toast";
 import { ToastProvider } from "../src/components/toast";
 import type { WebSocketHandle } from "../src/hooks/use-websocket";
-import { ChatSidebar } from "../src/components/chat-sidebar";
 
 const {
   createSessionMock,
@@ -131,15 +131,15 @@ describe("ChatSidebar", () => {
   it("starts runs via WebSocket with the active real session id", async () => {
     render(
       <ToastProvider>
-      <TierLimitToastProvider>
-        <ChatSidebar
-          accessToken="token_abc"
-          canvasId="canvas-1"
-          open
-          onToggle={() => {}}
-          ws={mockWs}
-        />
-      </TierLimitToastProvider>
+        <TierLimitToastProvider>
+          <ChatSidebar
+            accessToken="token_abc"
+            canvasId="canvas-1"
+            open
+            onToggle={() => {}}
+            ws={mockWs}
+          />
+        </TierLimitToastProvider>
       </ToastProvider>,
     );
 

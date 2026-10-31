@@ -2,12 +2,13 @@
 
 import type {
   BrandKitAsset,
-  BrandKitDetail,
   BrandKitAssetType,
+  BrandKitDetail,
 } from "@loomic/shared";
 import { Copy, Ellipsis, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useLocale } from "@/lib/i18n";
 import { cn } from "../../lib/utils";
 import { ColorSection } from "./color-section";
 import { FontSection } from "./font-section";
@@ -15,7 +16,6 @@ import { GuidanceSection } from "./guidance-section";
 import { ImageSection } from "./image-section";
 import { InlineInput } from "./inline-input";
 import { LogoSection } from "./logo-section";
-import { useLocale } from "@/lib/i18n";
 
 interface BrandKitEditorProps {
   kit: BrandKitDetail;
@@ -172,10 +172,7 @@ export function BrandKitEditor({
           <div className="h-5 w-px bg-border" />
 
           {/* More menu */}
-          <MoreMenu
-            onDuplicate={onDuplicateKit}
-            onDelete={onDeleteKit}
-          />
+          <MoreMenu onDuplicate={onDuplicateKit} onDelete={onDeleteKit} />
         </div>
       </header>
 

@@ -9,14 +9,14 @@ import {
 } from "@loomic/shared";
 
 import type { AgentRunService } from "../agent/runtime.js";
+import {
+  type AgentRunMetadataService,
+  AgentRunPersistenceError,
+} from "../features/agent-runs/agent-run-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import {
-  AgentRunPersistenceError,
-  type AgentRunMetadataService,
-} from "../features/agent-runs/agent-run-service.js";
-import {
-  ThreadServiceError,
   type ThreadService,
+  ThreadServiceError,
 } from "../features/chat/thread-service.js";
 import type { SettingsService } from "../features/settings/settings-service.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
@@ -77,7 +77,12 @@ export async function registerRunRoutes(
 
       const response = runCreateResponseSchema.parse(
         agentRuns.createRun(payload, {
-          ...(authenticatedUser ? { accessToken: authenticatedUser.accessToken, userId: authenticatedUser.id } : {}),
+          ...(authenticatedUser
+            ? {
+                accessToken: authenticatedUser.accessToken,
+                userId: authenticatedUser.id,
+              }
+            : {}),
           ...(model ? { model } : {}),
           ...(sessionThread ? { threadId: sessionThread.threadId } : {}),
         }),
@@ -127,11 +132,15 @@ export async function registerRunRoutes(
     // options.auth 在这个注册函数里是可选的；没有鉴权器就无法确认归属，
     // 这种情况下宁可拒绝，也不要让任何人都能中止别人的 run。
     if (!options.auth) {
-      return reply.code(401).send({ message: "Missing or invalid bearer token." });
+      return reply
+        .code(401)
+        .send({ message: "Missing or invalid bearer token." });
     }
     const user = await options.auth.authenticate(request);
     if (!user) {
-      return reply.code(401).send({ message: "Missing or invalid bearer token." });
+      return reply
+        .code(401)
+        .send({ message: "Missing or invalid bearer token." });
     }
 
     const canceledRun = agentRuns.cancelRun(runId, user.id);

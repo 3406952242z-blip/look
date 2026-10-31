@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useMemo, useState } from "react";
 
 import {
-  reviewCanvas,
-  summarizeReview,
   type ReviewBrief,
   type ReviewElement,
   type ReviewFix,
   type ReviewIssue,
   type ReviewSeverity,
+  reviewCanvas,
+  summarizeReview,
 } from "../lib/canvas-review";
 
 type CanvasReviewPanelProps = {
@@ -62,13 +62,17 @@ export function CanvasReviewPanel({
     <div className="absolute top-16 right-3 z-30 flex max-h-[min(70vh,560px)] w-[320px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
       <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2.5">
         <div>
-          <p className="text-[13px] font-semibold text-foreground">{t("画布巡检")}</p>
+          <p className="text-[13px] font-semibold text-foreground">
+            {t("画布巡检")}
+          </p>
           <p className="text-[11px] text-muted-foreground">{summary}</p>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setIssues(reviewCanvas(getElements(), getBackground(), brief))}
+            onClick={() =>
+              setIssues(reviewCanvas(getElements(), getBackground(), brief))
+            }
             className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
             title={`第 ${runCount} 次检查`}
           >
@@ -103,9 +107,15 @@ export function CanvasReviewPanel({
                     className="w-full rounded-lg px-2 py-1.5 text-left transition-colors enabled:hover:bg-muted disabled:cursor-default"
                   >
                     <span className="flex items-center gap-1.5">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
-                      <span className="text-[12px] font-medium text-foreground">{issue.title}</span>
-                      <span className="ml-auto text-[10px] text-muted-foreground">{style.label}</span>
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
+                      />
+                      <span className="text-[12px] font-medium text-foreground">
+                        {issue.title}
+                      </span>
+                      <span className="ml-auto text-[10px] text-muted-foreground">
+                        {style.label}
+                      </span>
                     </span>
                     <span className="mt-0.5 block pl-3 text-[11px] leading-snug text-muted-foreground">
                       {issue.detail}

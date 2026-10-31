@@ -18,6 +18,7 @@ import {
   type AgentRunMetadataService,
   createAgentRunMetadataService,
 } from "./features/agent-runs/agent-run-service.js";
+import { createAssetLibraryService } from "./features/assets/asset-library-service.js";
 import {
   type ViewerService,
   createViewerService,
@@ -26,6 +27,7 @@ import {
   type BrandKitService,
   createBrandKitService,
 } from "./features/brand-kit/brand-kit-service.js";
+import { createCanvaService } from "./features/canva/canva-service.js";
 import {
   type CanvasService,
   createCanvasService,
@@ -38,6 +40,7 @@ import {
   type ThreadService,
   createThreadService,
 } from "./features/chat/thread-service.js";
+import { createCommissionService } from "./features/commissions/commission-service.js";
 import {
   type CreditService,
   createCreditService,
@@ -54,6 +57,7 @@ import {
   type JobService,
   createJobService,
 } from "./features/jobs/job-service.js";
+import { createMemoryService } from "./features/memory/memory-service.js";
 import { createLemonSqueezyClient } from "./features/payments/lemon-squeezy-client.js";
 import {
   type PaymentService,
@@ -69,20 +73,20 @@ import {
   type SettingsService,
   createSettingsService,
 } from "./features/settings/settings-service.js";
+import { createShareService } from "./features/share/share-service.js";
 import {
   type UploadService,
   createUploadService,
 } from "./features/uploads/upload-service.js";
-import {
-  createAssetLibraryService,
-} from "./features/assets/asset-library-service.js";
 import { registerAllProviders } from "./generation/providers/register-all.js";
-import { registerAuthRoutes } from "./http/auth.js";
 import { registerAssetRoutes } from "./http/assets.js";
+import { registerAuthRoutes } from "./http/auth.js";
 import { registerBrandKitRoutes } from "./http/brand-kits.js";
 import { registerCanvaRoutes } from "./http/canva.js";
 import { registerCanvasRoutes } from "./http/canvases.js";
 import { registerChatRoutes } from "./http/chat.js";
+import { registerCommissionRoutes } from "./http/commissions.js";
+import { registerCommunityRoutes } from "./http/community.js";
 import { registerCreditRoutes } from "./http/credits.js";
 import { registerDeckRoutes } from "./http/decks.js";
 import { registerFontsRoutes } from "./http/fonts.js";
@@ -91,6 +95,7 @@ import { registerHealthRoutes } from "./http/health.js";
 import { registerImageModelRoutes } from "./http/image-models.js";
 import { registerImageProxyRoute } from "./http/image-proxy.js";
 import { registerJobRoutes } from "./http/jobs.js";
+import { registerMemoryRoutes } from "./http/memories.js";
 import { registerModelRoutes } from "./http/models.js";
 import { registerPaymentWebhookRoute } from "./http/payments-webhook.js";
 import {
@@ -101,16 +106,9 @@ import { registerProjectRoutes } from "./http/projects.js";
 import { registerResearchRoutes } from "./http/research.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
-import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
-import { registerCommunityRoutes } from "./http/community.js";
-import { registerCommissionRoutes } from "./http/commissions.js";
-import { registerMemoryRoutes } from "./http/memories.js";
 import { registerShareRoutes } from "./http/share.js";
-import { createCanvaService } from "./features/canva/canva-service.js";
-import { createCommissionService } from "./features/commissions/commission-service.js";
-import { createMemoryService } from "./features/memory/memory-service.js";
-import { createShareService } from "./features/share/share-service.js";
 import { registerSkillDistillRoute } from "./http/skills-distill.js";
+import { registerMarketplaceRoutes } from "./http/skills-marketplace.js";
 import { registerSkillRoutes } from "./http/skills.js";
 import { registerStoryboardRoutes } from "./http/storyboard.js";
 import { registerSubjectsRoutes } from "./http/subjects.js";
@@ -415,7 +413,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   });
   void registerCommissionRoutes(app, {
     auth,
-    commissions: createCommissionService({ createUserClient, credits: creditService }),
+    commissions: createCommissionService({
+      createUserClient,
+      credits: creditService,
+    }),
     viewerService,
   });
   void registerMarketplaceRoutes(app, {
@@ -525,7 +526,8 @@ function isSameLanOrigin(origin: string, request: FastifyRequest): boolean {
   // Behind the gateway the original Host survives as x-forwarded-host; matching it
   // keeps the check tied to the address the browser actually used.
   const forwarded = request.headers["x-forwarded-host"];
-  const forwardedHost = typeof forwarded === "string" ? forwarded.split(":")[0] : undefined;
+  const forwardedHost =
+    typeof forwarded === "string" ? forwarded.split(":")[0] : undefined;
   if (forwardedHost && forwardedHost === hostname) {
     return true;
   }

@@ -259,7 +259,9 @@ export async function* adaptDeepAgentStream(
         // raw made every consumer read `input.questions`, `input.model`… off the
         // envelope and get undefined — the clarifying-questions card never
         // rendered and tool blocks showed no arguments.
-        const toolInput = normalizeToolInput(evt.data?.input ?? evt.data?.args ?? evt.data?.payload);
+        const toolInput = normalizeToolInput(
+          evt.data?.input ?? evt.data?.args ?? evt.data?.payload,
+        );
 
         // Track sub-agent parent tools so we can detect nested inner calls.
         if (SUB_AGENT_PARENT_TOOLS.has(toolName)) {
@@ -297,7 +299,11 @@ export async function* adaptDeepAgentStream(
           : extractArtifacts(output);
         const extractedArtifacts = rawArtifacts?.map((artifact) =>
           artifact.type === "image"
-            ? { ...artifact, runId: options.runId, sessionId: options.sessionId }
+            ? {
+                ...artifact,
+                runId: options.runId,
+                sessionId: options.sessionId,
+              }
             : artifact,
         );
         const extractedOutput = extractOutput(
@@ -465,7 +471,13 @@ function extractArtifacts(output: unknown): ToolArtifact[] | undefined {
       ? record.model
       : undefined;
   const copyImageMetadata = (candidate: Record<string, unknown>) => {
-    for (const key of ["prompt", "runId", "sessionId", "parentElementIds", "createdAt"] as const) {
+    for (const key of [
+      "prompt",
+      "runId",
+      "sessionId",
+      "parentElementIds",
+      "createdAt",
+    ] as const) {
       if (record[key] !== undefined) candidate[key] = record[key];
     }
   };

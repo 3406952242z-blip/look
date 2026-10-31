@@ -1,5 +1,5 @@
-import { getImageCreditCost, type ImageQualityLevel } from "@loomic/shared";
 import type { StructuredTool } from "@langchain/core/tools";
+import { type ImageQualityLevel, getImageCreditCost } from "@loomic/shared";
 import { tool } from "langchain";
 import { z } from "zod";
 
@@ -40,7 +40,10 @@ const planSchema = z.object({
     .union([z.number(), z.string()])
     .optional()
     .describe("这次要出几张（默认 1，最多 8）"),
-  quality: z.string().optional().describe("质量档（low/medium/hd/high，可省略）"),
+  quality: z
+    .string()
+    .optional()
+    .describe("质量档（low/medium/hd/high，可省略）"),
 });
 
 /** 把模型可能给出的任意嵌套形态摊平成去重后的字符串列表（最多 8 条）。 */
@@ -79,9 +82,10 @@ export function createProposePlanTool(): StructuredTool {
     async (input: z.infer<typeof planSchema>) => {
       const elements = flattenElements(input.elements);
       const count = parseCount((input as { count?: unknown }).count);
-      const quality = typeof input.quality === "string" && input.quality.length > 0
-        ? (input.quality as ImageQualityLevel)
-        : undefined;
+      const quality =
+        typeof input.quality === "string" && input.quality.length > 0
+          ? (input.quality as ImageQualityLevel)
+          : undefined;
 
       // 生成前报账。两家竞品都这么做：确认卡上直接显示这次要花多少，
       // 用户才敢把"自动生成"打开。我们原来只说方案、不说钱，等于让用户盲签。
@@ -89,7 +93,9 @@ export function createProposePlanTool(): StructuredTool {
       try {
         // 与 image-generate 的默认模型保持一致：先看环境变量，再退回内置默认
         const modelForCost =
-          input.model ?? process.env.IMAGE_DEFAULT_MODEL ?? "black-forest-labs/flux-kontext-pro";
+          input.model ??
+          process.env.IMAGE_DEFAULT_MODEL ??
+          "black-forest-labs/flux-kontext-pro";
         const perImage = getImageCreditCost(modelForCost, quality ?? "hd");
         const total = perImage * count;
         estimateText = `预计 ${total} 积分（${perImage} × ${count} 张）`;
@@ -112,7 +118,12 @@ export function createProposePlanTool(): StructuredTool {
         questions: [
           {
             question: `按这个方案出图？\n${lines.join("\n")}`,
-            options: ["按方案生成", "减掉一些元素", "换个方向", "先只做草稿（低精度）"],
+            options: [
+              "按方案生成",
+              "减掉一些元素",
+              "换个方向",
+              "先只做草稿（低精度）",
+            ],
           },
         ],
         context: "生成前确认",

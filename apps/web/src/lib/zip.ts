@@ -53,11 +53,17 @@ type PreparedEntry = ZipEntry & {
 };
 
 /** JS Date → ZIP 的 DOS 时间/日期（秒精度只有 2 秒，年份从 1980 起） */
-export function toDosDateTime(date: Date): { dosTime: number; dosDate: number } {
+export function toDosDateTime(date: Date): {
+  dosTime: number;
+  dosDate: number;
+} {
   const year = Math.max(1980, date.getFullYear());
   const dosTime =
-    (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
-  const dosDate = ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+    (date.getHours() << 11) |
+    (date.getMinutes() << 5) |
+    Math.floor(date.getSeconds() / 2);
+  const dosDate =
+    ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
   return { dosTime, dosDate };
 }
 
@@ -82,7 +88,10 @@ function uniqueName(name: string, used: Set<string>): string {
 /**
  * 打包成 ZIP。返回 Uint8Array，调用方自己转 Blob（便于测试与在 worker 里复用）。
  */
-export function createZip(entries: ZipEntry[], now: Date = new Date()): Uint8Array {
+export function createZip(
+  entries: ZipEntry[],
+  now: Date = new Date(),
+): Uint8Array {
   const encoder = new TextEncoder();
   const { dosTime, dosDate } = toDosDateTime(now);
 
@@ -99,7 +108,10 @@ export function createZip(entries: ZipEntry[], now: Date = new Date()): Uint8Arr
     offset += 30 + nameBytes.length + entry.data.length;
   }
 
-  const centralSize = prepared.reduce((sum, e) => sum + 46 + e.nameBytes.length, 0);
+  const centralSize = prepared.reduce(
+    (sum, e) => sum + 46 + e.nameBytes.length,
+    0,
+  );
   const total = offset + centralSize + 22;
   const out = new Uint8Array(total);
   const view = new DataView(out.buffer);
@@ -159,7 +171,10 @@ export function createZip(entries: ZipEntry[], now: Date = new Date()): Uint8Arr
 }
 
 /** 便捷方法：直接给出可下载的 Blob */
-export function createZipBlob(entries: ZipEntry[], now: Date = new Date()): Blob {
+export function createZipBlob(
+  entries: ZipEntry[],
+  now: Date = new Date(),
+): Blob {
   const bytes = createZip(entries, now);
   return new Blob([bytes as unknown as BlobPart], { type: "application/zip" });
 }

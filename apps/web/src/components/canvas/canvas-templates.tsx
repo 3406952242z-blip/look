@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { readSelectedElements, readSelectedIds } from "../../lib/excalidraw-selection";
-import { Layers, Trash2 } from "lucide-react";
-import { randomId } from "../../lib/random-id";
 import { useLocale } from "@/lib/i18n";
+import { Layers, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  readSelectedElements,
+  readSelectedIds,
+} from "../../lib/excalidraw-selection";
+import { randomId } from "../../lib/random-id";
 
 const STORAGE_KEY = "look_canvas_templates";
 
@@ -66,13 +69,27 @@ export function saveTemplateFromSelection(api: any, name: string): boolean {
 }
 
 /** Drop a template onto the canvas at the given scene position. */
-export function applyTemplate(api: any, tpl: CanvasTemplate, at: { x: number; y: number }) {
+export function applyTemplate(
+  api: any,
+  tpl: CanvasTemplate,
+  at: { x: number; y: number },
+) {
   const fileIdMap = new Map<string, string>();
-  const newFiles: { id: string; dataURL: string; mimeType: string; created: number }[] = [];
+  const newFiles: {
+    id: string;
+    dataURL: string;
+    mimeType: string;
+    created: number;
+  }[] = [];
   for (const [oldId, dataURL] of Object.entries(tpl.files)) {
     const newId = randomId();
     fileIdMap.set(oldId, newId);
-    newFiles.push({ id: newId, dataURL, mimeType: "image/png", created: Date.now() });
+    newFiles.push({
+      id: newId,
+      dataURL,
+      mimeType: "image/png",
+      created: Date.now(),
+    });
   }
   if (newFiles.length > 0) api.addFiles(newFiles);
   const elements = tpl.elements.map((el) => {
@@ -91,7 +108,9 @@ export function applyTemplate(api: any, tpl: CanvasTemplate, at: { x: number; y:
   });
   api.updateScene({
     elements: [...api.getSceneElements(), ...elements],
-    appState: { selectedElementIds: Object.fromEntries(elements.map((e) => [e.id, true])) },
+    appState: {
+      selectedElementIds: Object.fromEntries(elements.map((e) => [e.id, true])),
+    },
     commitToHistory: true,
   });
 }
@@ -113,7 +132,9 @@ export function TemplatePicker({
   if (templates.length === 0) {
     return (
       <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-        {t("还没有模板。在画布上选中若干元素，点右上角工具条的「模板」按钮保存。")}
+        {t(
+          "还没有模板。在画布上选中若干元素，点右上角工具条的「模板」按钮保存。",
+        )}
       </p>
     );
   }

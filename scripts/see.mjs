@@ -24,9 +24,15 @@ function parseEnv(path) {
 
 // The relay credentials live in the Hermes env, not the app's; the app's .env.local wins
 // for anything it actually defines.
-const env = { ...parseEnv("D:/aaaaaaaaa/hermes/.env"), ...parseEnv(new URL("../.env.local", import.meta.url)) };
+const env = {
+  ...parseEnv("D:/aaaaaaaaa/hermes/.env"),
+  ...parseEnv(new URL("../.env.local", import.meta.url)),
+};
 
-const baseUrl = (env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
+const baseUrl = (env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(
+  /\/$/,
+  "",
+);
 const apiKey = env.OPENAI_API_KEY;
 if (!apiKey) {
   console.error("no OPENAI_API_KEY in .env.local");
@@ -38,15 +44,24 @@ const ext = imagePath.toLowerCase().endsWith(".png") ? "png" : "jpeg";
 
 const response = await fetch(`${baseUrl}/chat/completions`, {
   method: "POST",
-  headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+  headers: {
+    authorization: `Bearer ${apiKey}`,
+    "content-type": "application/json",
+  },
   body: JSON.stringify({
     model: process.env.VISION_MODEL ?? env.VISION_MODEL ?? "gpt-5.6-terra",
     messages: [
       {
         role: "user",
         content: [
-          { type: "text", text: question ?? "详细描述这张截图的内容与视觉问题。" },
-          { type: "image_url", image_url: { url: `data:image/${ext};base64,${b64}` } },
+          {
+            type: "text",
+            text: question ?? "详细描述这张截图的内容与视觉问题。",
+          },
+          {
+            type: "image_url",
+            image_url: { url: `data:image/${ext};base64,${b64}` },
+          },
         ],
       },
     ],
@@ -55,7 +70,13 @@ const response = await fetch(`${baseUrl}/chat/completions`, {
 
 const body = await response.json();
 if (!response.ok) {
-  console.error("vision failed:", response.status, JSON.stringify(body).slice(0, 300));
+  console.error(
+    "vision failed:",
+    response.status,
+    JSON.stringify(body).slice(0, 300),
+  );
   process.exit(1);
 }
-console.log(body.choices?.[0]?.message?.content ?? JSON.stringify(body).slice(0, 400));
+console.log(
+  body.choices?.[0]?.message?.content ?? JSON.stringify(body).slice(0, 400),
+);

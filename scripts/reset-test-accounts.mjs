@@ -16,7 +16,10 @@ const accounts = ["test@loomic.dev", "demo@loomic.dev", "demo2@loomic.dev"];
 // service role: find the user id, then set the password
 const list = await (
   await fetch(`${SUPA}/auth/v1/admin/users?per_page=50`, {
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    },
   })
 ).json();
 
@@ -42,7 +45,10 @@ for (const email of accounts) {
 for (const email of accounts) {
   const res = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
     method: "POST",
-    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
     body: JSON.stringify({ email, password }),
   });
   if (!res.ok) {
@@ -50,8 +56,16 @@ for (const email of accounts) {
     continue;
   }
   const { access_token } = await res.json();
-  const H = { Authorization: `Bearer ${access_token}`, accept: "application/json" };
-  const projects = await (await fetch("http://127.0.0.1:8080/api/projects", { headers: H })).json().catch(() => null);
-  const count = (x, k) => (Array.isArray(x) ? x.length : Array.isArray(x?.[k]) ? x[k].length : "?");
+  const H = {
+    Authorization: `Bearer ${access_token}`,
+    accept: "application/json",
+  };
+  const projects = await (
+    await fetch("http://127.0.0.1:8080/api/projects", { headers: H })
+  )
+    .json()
+    .catch(() => null);
+  const count = (x, k) =>
+    Array.isArray(x) ? x.length : Array.isArray(x?.[k]) ? x[k].length : "?";
   console.log(`LOGIN OK ${email} projects=${count(projects, "projects")}`);
 }

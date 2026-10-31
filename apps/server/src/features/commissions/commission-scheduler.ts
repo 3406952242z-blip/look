@@ -1,10 +1,10 @@
+import type { UserSupabaseClient } from "../../supabase/user.js";
 import {
-  executeCommission,
-  mapRow,
   type CommissionCredits,
   type CommissionRow,
+  executeCommission,
+  mapRow,
 } from "./commission-service.js";
-import type { UserSupabaseClient } from "../../supabase/user.js";
 
 /**
  * Runs whichever commissions are due.
@@ -51,7 +51,9 @@ export async function runDueCommissions(
       .eq("next_run_at", row.next_run_at)
       .select("id");
     if (!claimed || claimed.length === 0) {
-      log(`commission ${commission.name}: already claimed by another worker, skipping`);
+      log(
+        `commission ${commission.name}: already claimed by another worker, skipping`,
+      );
       continue;
     }
     claimedCount += 1;

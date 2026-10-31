@@ -13,12 +13,15 @@ import {
   DEFAULT_GOOGLE_AGENT_MODEL,
   type ServerEnv,
 } from "../config/env.js";
+import {
+  type Memory,
+  renderMemories,
+} from "../features/memory/memory-service.js";
 import type { ConnectionManager } from "../ws/connection-manager.js";
 import {
   type AgentBackendResult,
   createAgentBackend,
 } from "./backends/index.js";
-import { renderMemories, type Memory } from "../features/memory/memory-service.js";
 import { LOOMIC_SYSTEM_PROMPT } from "./prompts/loomic-main.js";
 import { createVideoSubAgent } from "./sub-agents.js";
 import type {
@@ -103,7 +106,10 @@ export function createLoomicDeepAgent(options: {
     : LOOMIC_SYSTEM_PROMPT;
 
   // Memory sits above skills: it is about the person, not the task.
-  const memoryBlock = renderMemories(options.memories ?? [], options.projectId ?? null);
+  const memoryBlock = renderMemories(
+    options.memories ?? [],
+    options.projectId ?? null,
+  );
   if (memoryBlock) systemPrompt += `\n\n${memoryBlock}`;
 
   // Inject enabled skills (both system and user-created) into the system prompt.
@@ -223,7 +229,6 @@ function createStreamingChatModel(specifier: string): BaseLanguageModel {
           thinkingBudget: -1, // dynamic — let the model decide
         },
       });
-    case "openai":
     default:
       return new ChatOpenAI({
         model: modelName,

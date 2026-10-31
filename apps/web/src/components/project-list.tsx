@@ -5,9 +5,9 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { useDeleteProject } from "@/hooks/use-delete-project";
+import { useLocale } from "@/lib/i18n";
 import { formatDate } from "@/lib/utils";
 import { DeleteProjectDialog } from "./delete-project-dialog";
-import { useLocale } from "@/lib/i18n";
 
 interface ProjectListProps {
   projects: ProjectSummary[];
@@ -52,6 +52,7 @@ export function ProjectList({
         >
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-muted sm:gap-3">
             <svg
+              aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 14 14"

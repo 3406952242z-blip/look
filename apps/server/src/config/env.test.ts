@@ -16,9 +16,9 @@ describe("resolveDefaultAgentModel", () => {
   });
 
   it("falls back to gemini when only Google is configured", () => {
-    expect(
-      resolveDefaultAgentModel({ googleApiKey: "google-key" }),
-    ).toBe("gemini-2.5-flash");
+    expect(resolveDefaultAgentModel({ googleApiKey: "google-key" })).toBe(
+      "gemini-2.5-flash",
+    );
   });
 
   it("ignores a blank configured model and uses the OpenAI default", () => {

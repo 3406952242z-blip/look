@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useRef, useState } from "react";
 
 interface Question {
   question: string;
@@ -74,7 +74,12 @@ export function QuestionsCard({
   return (
     <div className="w-full max-w-xl rounded-xl border-[0.5px] border-border bg-card p-3.5 shadow-card">
       <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+        <svg
+          aria-hidden="true"
+          className="h-3.5 w-3.5"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+        >
           <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 12.2A5.2 5.2 0 1 1 8 2.8a5.2 5.2 0 0 1 0 10.4zM7.25 5h1.5v1.5h-1.5V5zm0 3h1.5v3h-1.5V8z" />
         </svg>
         生成前先确认几个问题

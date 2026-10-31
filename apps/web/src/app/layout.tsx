@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 import { LocaleProvider } from "@/lib/i18n";
-import type { ReactNode } from "react";
-import Script from "next/script";
-import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { Geist } from "next/font/google";
+import Script from "next/script";
+import type { ReactNode } from "react";
 
-import { Providers } from "../components/providers";
 import { BuildWatcher } from "../components/build-watcher";
 import { ChunkLoadRecovery } from "../components/chunk-load-recovery";
 import { GlobalLocaleToggle } from "../components/global-locale-toggle";
+import { Providers } from "../components/providers";
 
 import "./globals.css";
 
@@ -37,7 +37,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" className={cn(geist.variable, "scroll-smooth")} suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      className={cn(geist.variable, "scroll-smooth")}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
         <ChunkLoadRecovery />

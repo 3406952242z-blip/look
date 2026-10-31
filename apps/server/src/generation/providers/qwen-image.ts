@@ -109,7 +109,8 @@ export class QwenImageProvider implements ImageProvider {
         "QWEN_IMAGE_API_KEY is not configured",
       );
     }
-    const endpoint = process.env.QWEN_IMAGE_BASE_URL?.trim() || ENDPOINT_DEFAULT;
+    const endpoint =
+      process.env.QWEN_IMAGE_BASE_URL?.trim() || ENDPOINT_DEFAULT;
     const size = SIZE_MAP[params.aspectRatio ?? "1:1"] ?? DEFAULT_SIZE;
 
     const content: Array<Record<string, string>> = [];
@@ -157,20 +158,27 @@ export class QwenImageProvider implements ImageProvider {
     let imageUrl = "";
     try {
       const json = JSON.parse(text);
-      imageUrl =
-        json.output?.choices?.[0]?.message?.content?.[0]?.image ?? "";
+      imageUrl = json.output?.choices?.[0]?.message?.content?.[0]?.image ?? "";
     } catch {
       /* fall through to no_output */
     }
     if (!imageUrl) {
-      throw new GenerationError(this.name, "no_output", "Qwen returned no image");
+      throw new GenerationError(
+        this.name,
+        "no_output",
+        "Qwen returned no image",
+      );
     }
 
     // Download server-side to dodge OSS CORS when the browser renders it.
     const { data, mimeType } = await fetchAsBase64(this.name, imageUrl);
     const metadata = await sharp(Buffer.from(data, "base64")).metadata();
     if (!metadata.width || !metadata.height) {
-      throw new GenerationError(this.name, "no_output", "Image without dimensions");
+      throw new GenerationError(
+        this.name,
+        "no_output",
+        "Image without dimensions",
+      );
     }
     return {
       url: `data:${mimeType};base64,${data}`,

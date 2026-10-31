@@ -24,7 +24,10 @@ function normalizeOrigin(headers) {
   const h = { ...headers };
   if (h.origin) h.origin = "http://localhost:3000";
   if (h.referer) {
-    h.referer = String(h.referer).replace(/https?:\/\/[^/]+/, "http://localhost:3000");
+    h.referer = String(h.referer).replace(
+      /https?:\/\/[^/]+/,
+      "http://localhost:3000",
+    );
   }
   return h;
 }
@@ -63,13 +66,16 @@ server.on("upgrade", (req, socket, head) => {
       const lower = name.toLowerCase();
       if (lower === "origin") value = "http://localhost:3000";
       if (lower === "referer") {
-        value = String(value).replace(/https?:\/\/[^/]+/, "http://localhost:3000");
+        value = String(value).replace(
+          /https?:\/\/[^/]+/,
+          "http://localhost:3000",
+        );
       }
       headerBlock += `${name}: ${value}\r\n`;
     }
     headerBlock += "\r\n";
     upstream.write(headerBlock);
-    if (head && head.length) upstream.write(head);
+    if (head?.length) upstream.write(head);
     upstream.pipe(socket);
     socket.pipe(upstream);
   });
@@ -79,7 +85,9 @@ server.on("upgrade", (req, socket, head) => {
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
-    console.log(`[gateway] port ${LISTEN_PORT} already in use — assuming another gateway is running.`);
+    console.log(
+      `[gateway] port ${LISTEN_PORT} already in use — assuming another gateway is running.`,
+    );
     process.exit(0);
   }
   console.error("[gateway] fatal:", err);
@@ -87,5 +95,7 @@ server.on("error", (err) => {
 });
 
 server.listen(LISTEN_PORT, "0.0.0.0", () => {
-  console.log(`[gateway] http://0.0.0.0:${LISTEN_PORT} -> web:${WEB.port} + api:${API.port}`);
+  console.log(
+    `[gateway] http://0.0.0.0:${LISTEN_PORT} -> web:${WEB.port} + api:${API.port}`,
+  );
 });

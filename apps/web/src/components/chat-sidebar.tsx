@@ -29,13 +29,13 @@ import type { WebSocketHandle } from "../hooks/use-websocket";
 import { fetchBrandKit } from "../lib/brand-kit-api";
 import { claimDailyCredits } from "../lib/credits-api";
 import {
-  fetchImageModels,
+  type SkillDraft,
   createSkill,
   distillSkillFromSession,
+  fetchImageModels,
   fetchWorkspaceSkills,
   installSkill,
   saveMessage,
-  type SkillDraft,
 } from "../lib/server-api";
 import type { CanvasSelectedElement } from "./canvas-editor";
 import {
@@ -350,7 +350,6 @@ export function ChatSidebar({
     void reloadWorkspaceSkills();
   }, [reloadWorkspaceSkills]);
 
-
   // ── Fetch brand kit items for @mention picker ──
   useEffect(() => {
     if (!currentBrandKitId) {
@@ -446,10 +445,12 @@ export function ChatSidebar({
       const currentVideoGenerationPreference =
         activeVideoGenerationPreferenceRef.current;
       const currentMentions = mentionsOverride ?? messageMentionsRef.current;
-      const lineageParentIds = [...new Set([
-        ...selectedEls.map((element) => element.id),
-        ...currentAttachments.map((attachment) => attachment.assetId),
-      ])];
+      const lineageParentIds = [
+        ...new Set([
+          ...selectedEls.map((element) => element.id),
+          ...currentAttachments.map((attachment) => attachment.assetId),
+        ]),
+      ];
 
       // Add user message locally
       const imageBlocks: ContentBlock[] = currentAttachments.map((a) => ({
@@ -550,7 +551,9 @@ export function ChatSidebar({
           if (watchdog) clearTimeout(watchdog);
           watchdog = setTimeout(() => {
             if (streamSettled) return;
-            console.warn("[stream] no event for 90s — closing this run locally");
+            console.warn(
+              "[stream] no event for 90s — closing this run locally",
+            );
             updateSessionMessages(currentSessionId, (prev) =>
               prev.map((m) => {
                 if (m.id !== assistantId) return m;
@@ -569,7 +572,10 @@ export function ChatSidebar({
                     : b,
                 );
                 const hasText = closed.some(
-                  (b) => b.type === "text" && "text" in b && b.text.trim().length > 0,
+                  (b) =>
+                    b.type === "text" &&
+                    "text" in b &&
+                    b.text.trim().length > 0,
                 );
                 return {
                   ...m,
@@ -883,7 +889,10 @@ export function ChatSidebar({
     }
     setDistillBusy(true);
     try {
-      const { draft } = await distillSkillFromSession(accessTokenRef.current, sessionId);
+      const { draft } = await distillSkillFromSession(
+        accessTokenRef.current,
+        sessionId,
+      );
       setSkillMenuOpen(false);
       setDistillDraft(draft);
     } catch (error) {
@@ -897,7 +906,13 @@ export function ChatSidebar({
     async (data: {
       name: string;
       description: string;
-      category: "design" | "generation" | "code" | "data" | "writing" | "custom";
+      category:
+        | "design"
+        | "generation"
+        | "code"
+        | "data"
+        | "writing"
+        | "custom";
       skillContent: string;
     }) => {
       const created = await createSkill(accessTokenRef.current, data);
@@ -1097,7 +1112,12 @@ export function ChatSidebar({
           type="button"
           className="group inline-flex items-center gap-1 rounded-xl bg-card/80 backdrop-blur-sm border border-border px-2.5 py-1.5 text-xs text-foreground/60 shadow-sm hover:bg-card hover:text-foreground transition-colors cursor-pointer md:px-2.5 md:py-1.5 min-h-[36px] md:min-h-0"
         >
-          <svg className="size-4 md:size-3.5" viewBox="0 0 24 24" fill="none">
+          <svg
+            aria-hidden="true"
+            className="size-4 md:size-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
             <path
               fill="currentColor"
               fillOpacity={0.9}
@@ -1148,7 +1168,12 @@ export function ChatSidebar({
           className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
           title="Collapse panel"
         >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none">
+          <svg
+            aria-hidden="true"
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
             <path
               d="M4 3.25a.75.75 0 0 1 .75.75v16a.75.75 0 0 1-1.5 0V4A.75.75 0 0 1 4 3.25m9.47 2.22a.75.75 0 0 1 1.06 0l6 6a.75.75 0 0 1 0 1.06l-6 6a.75.75 0 1 1-1.06-1.06l4.72-4.72H8a.75.75 0 0 1 0-1.5h10.19l-4.72-4.72a.75.75 0 0 1 0-1.06"
               fill="currentColor"
@@ -1255,7 +1280,12 @@ export function ChatSidebar({
                 : "border-border text-muted-foreground hover:text-foreground"
             }`}
           >
-            <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none">
+            <svg
+              aria-hidden="true"
+              className="h-3 w-3"
+              viewBox="0 0 24 24"
+              fill="none"
+            >
               <path
                 d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"
                 stroke="currentColor"
@@ -1267,7 +1297,9 @@ export function ChatSidebar({
           </button>
           {messageMentions.some((m) => m.mentionType === "skill") && (
             <span className="text-[11px] text-muted-foreground">
-              已附加 {messageMentions.filter((m) => m.mentionType === "skill").length} 个
+              已附加{" "}
+              {messageMentions.filter((m) => m.mentionType === "skill").length}{" "}
+              个
             </span>
           )}
         </div>
@@ -1414,4 +1446,7 @@ export function ChatSidebar({
       {creditDialogEl}
     </div>
   );
+}
+{
+  /* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是辅助入口（遮罩关闭/预览放大），键盘用户走另设按钮或 Esc */
 }

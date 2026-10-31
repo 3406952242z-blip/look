@@ -20,19 +20,43 @@ const OPENAI_MODELS: ModelInfo[] = [
 const DASHSCOPE_MODELS: ModelInfo[] = [
   { id: "dashscope:qwen3.8-max", name: "Qwen 3.8 Max", provider: "openai" },
   { id: "dashscope:qwen3.8-flash", name: "Qwen 3.8 Flash", provider: "openai" },
-  { id: "dashscope:deepseek-v4-pro-0813", name: "DeepSeek V4 Pro", provider: "openai" },
+  {
+    id: "dashscope:deepseek-v4-pro-0813",
+    name: "DeepSeek V4 Pro",
+    provider: "openai",
+  },
   { id: "dashscope:glm-5.3", name: "GLM 5.3", provider: "openai" },
 ];
 
 const GOOGLE_MODELS: ModelInfo[] = [
   // Gemini 3 series (Preview)
-  { id: "google:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", provider: "google" },
-  { id: "google:gemini-3-flash-preview", name: "Gemini 3 Flash", provider: "google" },
-  { id: "google:gemini-3.1-flash-lite-preview", name: "Gemini 3.1 Flash Lite", provider: "google" },
+  {
+    id: "google:gemini-3.1-pro-preview",
+    name: "Gemini 3.1 Pro",
+    provider: "google",
+  },
+  {
+    id: "google:gemini-3-flash-preview",
+    name: "Gemini 3 Flash",
+    provider: "google",
+  },
+  {
+    id: "google:gemini-3.1-flash-lite-preview",
+    name: "Gemini 3.1 Flash Lite",
+    provider: "google",
+  },
   // Gemini 2.5 series (GA)
   { id: "google:gemini-2.5-pro", name: "Gemini 2.5 Pro", provider: "google" },
-  { id: "google:gemini-2.5-flash", name: "Gemini 2.5 Flash", provider: "google" },
-  { id: "google:gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", provider: "google" },
+  {
+    id: "google:gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
+    provider: "google",
+  },
+  {
+    id: "google:gemini-2.5-flash-lite",
+    name: "Gemini 2.5 Flash Lite",
+    provider: "google",
+  },
 ];
 
 /**
@@ -51,12 +75,17 @@ export function isKnownAgentModel(modelId: string): boolean {
   return ALL_KNOWN_AGENT_MODELS.has(modelId);
 }
 
-export async function registerModelRoutes(app: FastifyInstance, env: ServerEnv) {
+export async function registerModelRoutes(
+  app: FastifyInstance,
+  env: ServerEnv,
+) {
   app.get("/api/models", async (_request, reply) => {
     const models: ModelInfo[] = [];
     if (env.openAIApiKey) models.push(...OPENAI_MODELS);
-    if (env.googleApiKey || env.googleVertexProject) models.push(...GOOGLE_MODELS);
-    if (process.env.QWEN_IMAGE_API_KEY?.trim()) models.push(...DASHSCOPE_MODELS);
+    if (env.googleApiKey || env.googleVertexProject)
+      models.push(...GOOGLE_MODELS);
+    if (process.env.QWEN_IMAGE_API_KEY?.trim())
+      models.push(...DASHSCOPE_MODELS);
     return reply.code(200).send(modelListResponseSchema.parse({ models }));
   });
 

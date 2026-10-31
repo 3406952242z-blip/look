@@ -22,11 +22,16 @@ export type PublishedSkill = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const table = (client: UserSupabaseClient, name: string) => (client as any).from(name);
+const table = (client: UserSupabaseClient, name: string) =>
+  (client as any).from(name);
 
 export class PublishError extends Error {
   constructor(
-    readonly code: "skill_not_found" | "not_owner" | "cannot_install_own" | "publish_failed",
+    readonly code:
+      | "skill_not_found"
+      | "not_owner"
+      | "cannot_install_own"
+      | "publish_failed",
     message: string,
     readonly status = 400,
   ) {
@@ -42,7 +47,9 @@ export async function listPublished(
 ): Promise<PublishedSkill[]> {
   const limit = Math.min(60, Math.max(1, options.limit ?? 30));
   let query = table(client, "skills")
-    .select("id,name,slug,description,category,author,version,install_count,published_at,created_by")
+    .select(
+      "id,name,slug,description,category,author,version,install_count,published_at,created_by",
+    )
     .eq("is_public", true)
     .order("install_count", { ascending: false })
     .order("published_at", { ascending: false })
@@ -63,8 +70,17 @@ export async function listPublished(
   const { data: installedRows } = await table(client, "workspace_skills")
     .select("skill_id")
     .eq("workspace_id", workspaceId)
-    .in("skill_id", rows.map((row) => row.id as string).concat(["00000000-0000-0000-0000-000000000000"]));
-  const installed = new Set(((installedRows ?? []) as { skill_id: string }[]).map((row) => row.skill_id));
+    .in(
+      "skill_id",
+      rows
+        .map((row) => row.id as string)
+        .concat(["00000000-0000-0000-0000-000000000000"]),
+    );
+  const installed = new Set(
+    ((installedRows ?? []) as { skill_id: string }[]).map(
+      (row) => row.skill_id,
+    ),
+  );
 
   return rows.map((row) => ({
     id: row.id as string,
@@ -101,7 +117,8 @@ export async function publishSkill(
     // 不该顺带把"谁的技能"改写掉。
     .update({ is_public: true, published_at: new Date().toISOString() })
     .eq("id", skillId);
-  if (updateError) throw new PublishError("publish_failed", updateError.message, 502);
+  if (updateError)
+    throw new PublishError("publish_failed", updateError.message, 502);
 }
 
 export async function unpublishSkill(
@@ -121,7 +138,8 @@ export async function unpublishSkill(
   const { error: updateError } = await table(client, "skills")
     .update({ is_public: false, published_at: null })
     .eq("id", skillId);
-  if (updateError) throw new PublishError("publish_failed", updateError.message, 502);
+  if (updateError)
+    throw new PublishError("publish_failed", updateError.message, 502);
 }
 
 /**
@@ -142,26 +160,47 @@ export async function installPublished(
     .maybeSingle();
   if (error) throw new PublishError("publish_failed", error.message, 502);
   if (!data) throw new PublishError("skill_not_found", "技能不存在。", 404);
-  const skill = data as { created_by: string | null; is_public: boolean; install_count: number };
-  if (!skill.is_public) throw new PublishError("skill_not_found", "这个技能没有公开发布。", 404);
+  const skill = data as {
+    created_by: string | null;
+    is_public: boolean;
+    install_count: number;
+  };
+  if (!skill.is_public)
+    throw new PublishError("skill_not_found", "这个技能没有公开发布。", 404);
   if (skill.created_by === userId) {
-    throw new PublishError("cannot_install_own", "这是你自己发布的技能，已经在你的技能列表里了。", 400);
+    throw new PublishError(
+      "cannot_install_own",
+      "这是你自己发布的技能，已经在你的技能列表里了。",
+      400,
+    );
   }
 
   const { error: upsertError } = await table(client, "workspace_skills").upsert(
-    { workspace_id: workspaceId, skill_id: skillId, enabled: true, installed_by: userId },
+    {
+      workspace_id: workspaceId,
+      skill_id: skillId,
+      enabled: true,
+      installed_by: userId,
+    },
     { onConflict: "workspace_id,skill_id" },
   );
-  if (upsertError) throw new PublishError("publish_failed", upsertError.message, 502);
+  if (upsertError)
+    throw new PublishError("publish_failed", upsertError.message, 502);
 
   // 类型化的 rpc 清单没有包含这个新函数（生成代码在别处维护），这里显式放宽
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error: countError } = await (client as any).rpc("increment_skill_install_count", {
-    p_skill_id: skillId,
-  });
+  const { error: countError } = await (client as any).rpc(
+    "increment_skill_install_count",
+    {
+      p_skill_id: skillId,
+    },
+  );
   if (countError) {
     // 计数失败不影响安装本身，但不能当作成功记账
     console.warn("[skills] install_count 自增失败:", countError.message);
   }
-  return { installed: true, installCount: Number(skill.install_count ?? 0) + 1 };
+  return {
+    installed: true,
+    installCount: Number(skill.install_count ?? 0) + 1,
+  };
 }

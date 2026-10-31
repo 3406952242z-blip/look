@@ -10,13 +10,25 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
 );
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test@loomic.dev", password: env.TEST_ACCOUNT_PASSWORD }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "test@loomic.dev",
+      password: env.TEST_ACCOUNT_PASSWORD,
+    }),
+  },
+);
 const { access_token } = await login.json();
-const H = { Authorization: `Bearer ${access_token}`, "content-type": "application/json" };
+const H = {
+  Authorization: `Bearer ${access_token}`,
+  "content-type": "application/json",
+};
 
 const canvasId = process.argv[2];
 if (!canvasId) throw new Error("usage: probe-review-e2e.mjs <canvasId>");
@@ -108,7 +120,12 @@ const res = await fetch(`http://127.0.0.1:8080/api/canvases/${canvasId}`, {
 });
 console.log("PUT canvas →", res.status, (await res.text()).slice(0, 120));
 
-const check = await fetch(`http://127.0.0.1:8080/api/canvases/${canvasId}`, { headers: H });
+const check = await fetch(`http://127.0.0.1:8080/api/canvases/${canvasId}`, {
+  headers: H,
+});
 const body = await check.json();
 const parsed = JSON.parse(body.canvas?.content ?? body.content ?? "{}");
-console.log("elements now:", parsed.elements?.map((e) => `${e.type}:${e.id}`).join(", "));
+console.log(
+  "elements now:",
+  parsed.elements?.map((e) => `${e.type}:${e.id}`).join(", "),
+);

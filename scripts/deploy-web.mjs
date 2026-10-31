@@ -16,15 +16,18 @@
  *   node scripts/deploy-web.mjs --verify   只校验当前线上构建号
  */
 import { execSync, spawn } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WEB = join(ROOT, "apps", "web");
 const PORT = process.env.LOOMIC_WEB_PORT ?? "3000";
 const args = new Set(process.argv.slice(2));
-const ps = (cmd) => execSync(`powershell -NoProfile -Command "${cmd}"`, { encoding: "utf8" }).trim();
+const ps = (cmd) =>
+  execSync(`powershell -NoProfile -Command "${cmd}"`, {
+    encoding: "utf8",
+  }).trim();
 
 function diskBuildId() {
   const p = join(WEB, ".next", "BUILD_ID");
@@ -48,13 +51,17 @@ async function servedBuildId() {
 async function main() {
   const expected = diskBuildId();
   const actual = await servedBuildId();
-  console.log(`磁盘 ${expected ?? "(无 .next/BUILD_ID)"} / 线上 ${actual ?? "(无响应)"}`);
+  console.log(
+    `磁盘 ${expected ?? "(无 .next/BUILD_ID)"} / 线上 ${actual ?? "(无响应)"}`,
+  );
   if (args.has("--verify")) {
     process.exit(actual && actual === expected ? 0 : 1);
   }
   if (!actual || actual !== expected) {
     console.error("✗ 线上不是磁盘上这一版。启动请手工执行：");
-    console.error("  powershell -NoProfile -Command \"Start-Process -WindowStyle Hidden -FilePath cmd -ArgumentList '/c','cd /d D:\aaaaaaaaa\ALOOK\apps\web && npx next start -p 3000 -H 0.0.0.0 >> D:\aaaaaaaaa\hermes\cache\scratch\look-logs\web-prod.log 2>&1'\"");
+    console.error(
+      "  powershell -NoProfile -Command \"Start-Process -WindowStyle Hidden -FilePath cmd -ArgumentList '/c','cd /d D:aaaaaaaaaALOOKappsweb && npx next start -p 3000 -H 0.0.0.0 >> D:aaaaaaaaahermescachescratchlook-logsweb-prod.log 2>&1'\"",
+    );
     process.exit(1);
   }
   console.log("✓ 线上与磁盘一致");

@@ -2,11 +2,11 @@
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 
-import type { AdminSupabaseClient } from "../supabase/admin.js";
 import type {
   PaymentService,
   WebhookPayload,
 } from "../features/payments/payment-service.js";
+import type { AdminSupabaseClient } from "../supabase/admin.js";
 
 export async function registerPaymentWebhookRoute(
   app: FastifyInstance,
@@ -40,7 +40,9 @@ export async function registerPaymentWebhookRoute(
       .update(rawBody)
       .digest("hex");
 
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    if (
+      !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+    ) {
       return reply.code(401).send({ error: "Invalid webhook signature" });
     }
 
@@ -89,7 +91,10 @@ export async function registerPaymentWebhookRoute(
           console.log(`[Webhook] Duplicate delivery of ${eventId} — ignored`);
           return reply.code(200).send({ received: true, duplicate: true });
         }
-        console.error("[Webhook] Failed to claim payment event:", (claimError as any).message);
+        console.error(
+          "[Webhook] Failed to claim payment event:",
+          (claimError as any).message,
+        );
         // 审计写不进去时不要阻断真实付款的处理，但要让它可见
       } else if (!claimed) {
         return reply.code(200).send({ received: true, duplicate: true });

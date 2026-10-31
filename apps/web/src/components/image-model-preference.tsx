@@ -1,15 +1,15 @@
 "use client";
 
+import { Lock, Zap } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Lock, Zap } from "lucide-react";
 
+import { useLocale } from "@/lib/i18n";
+import { useImageModelPreference } from "../hooks/use-image-model-preference";
+import { useVideoModelPreference } from "../hooks/use-video-model-preference";
 import type { ImageModelInfo } from "../lib/server-api";
 import type { VideoModelInfo } from "../lib/server-api";
 import { fetchImageModels, fetchVideoModels } from "../lib/server-api";
-import { useImageModelPreference } from "../hooks/use-image-model-preference";
-import { useVideoModelPreference } from "../hooks/use-video-model-preference";
-import { useLocale } from "@/lib/i18n";
 
 export function ImageModelPreferencePopover({
   open,
@@ -27,7 +27,11 @@ export function ImageModelPreferencePopover({
   const videoPreference = useVideoModelPreference();
   const [videoModels, setVideoModels] = useState<VideoModelInfo[]>([]);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    above: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -81,10 +85,13 @@ export function ImageModelPreferencePopover({
     return () => document.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
-  const currentPreference = activeTab === "image" ? preference : videoPreference.preference;
+  const currentPreference =
+    activeTab === "image" ? preference : videoPreference.preference;
   const currentModels = activeTab === "image" ? models : videoModels;
-  const currentSetMode = activeTab === "image" ? setMode : videoPreference.setMode;
-  const currentToggleModel = activeTab === "image" ? toggleModel : videoPreference.toggleModel;
+  const currentSetMode =
+    activeTab === "image" ? setMode : videoPreference.setMode;
+  const currentToggleModel =
+    activeTab === "image" ? toggleModel : videoPreference.toggleModel;
 
   if (!open || !pos) return null;
 
@@ -128,7 +135,9 @@ export function ImageModelPreferencePopover({
             <button
               type="button"
               onClick={() =>
-                currentSetMode(currentPreference.mode === "auto" ? "manual" : "auto")
+                currentSetMode(
+                  currentPreference.mode === "auto" ? "manual" : "auto",
+                )
               }
               className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                 currentPreference.mode === "auto"
@@ -138,7 +147,9 @@ export function ImageModelPreferencePopover({
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  currentPreference.mode === "auto" ? "bg-accent" : "bg-muted-foreground"
+                  currentPreference.mode === "auto"
+                    ? "bg-accent"
+                    : "bg-muted-foreground"
                 }`}
               />
               {currentPreference.mode === "auto" ? "自动" : "已指定"}
@@ -174,7 +185,12 @@ export function ImageModelPreferencePopover({
               </span>
             </div>
             {currentPreference.mode === "auto" && (
-              <svg className="h-4 w-4 text-accent" viewBox="0 0 16 16" fill="currentColor">
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4 text-accent"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+              >
                 <path d="M6.5 11.2 3.3 8l1.1-1.1 2.1 2.1 5-5L12.6 5z" />
               </svg>
             )}
@@ -189,7 +205,9 @@ export function ImageModelPreferencePopover({
                 type="button"
                 onClick={() => currentToggleModel(m.id)}
                 className={`group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${
-                  selected ? "bg-accent/10 hover:bg-accent/15" : "hover:bg-muted"
+                  selected
+                    ? "bg-accent/10 hover:bg-accent/15"
+                    : "hover:bg-muted"
                 }`}
               >
                 {m.iconUrl && (
@@ -221,6 +239,7 @@ export function ImageModelPreferencePopover({
                 </div>
                 {selected && (
                   <svg
+                    aria-hidden="true"
                     className="h-3.5 w-3.5 shrink-0 text-accent-foreground"
                     viewBox="0 0 14 14"
                     fill="currentColor"

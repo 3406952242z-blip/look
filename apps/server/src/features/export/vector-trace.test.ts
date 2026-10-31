@@ -1,9 +1,18 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
 
-import { clampColors, countFills, countPaths, traceImage } from "./vector-trace.js";
+import {
+  clampColors,
+  countFills,
+  countPaths,
+  traceImage,
+} from "./vector-trace.js";
 
-function pngOf(draw: (ctx: ReturnType<ReturnType<typeof createCanvas>["getContext"]>) => void) {
+function pngOf(
+  draw: (
+    ctx: ReturnType<ReturnType<typeof createCanvas>["getContext"]>,
+  ) => void,
+) {
   const canvas = createCanvas(240, 240);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
@@ -48,13 +57,17 @@ describe("traceImage", () => {
   });
 
   it("非图片字节直接报 unsupported_image，不产出半个文件", () => {
-    expect(() => traceImage(Buffer.from("not an image"), "text/plain")).toThrow("unsupported_image");
+    expect(() => traceImage(Buffer.from("not an image"), "text/plain")).toThrow(
+      "unsupported_image",
+    );
   });
 });
 
 describe("countFills", () => {
   it("同一颜色出现多次只算一次", () => {
-    expect(countFills('<path fill="#fff"/><path fill="#FFF"/><path fill="#abc"/>')).toBe(2);
+    expect(
+      countFills('<path fill="#fff"/><path fill="#FFF"/><path fill="#abc"/>'),
+    ).toBe(2);
   });
 });
 

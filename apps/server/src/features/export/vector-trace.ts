@@ -1,4 +1,4 @@
-import { convertBuffer, type Options } from "@visioncortex/vtracer";
+import { type Options, convertBuffer } from "@visioncortex/vtracer";
 
 /**
  * 位图 → 矢量。
@@ -50,7 +50,12 @@ export function traceOptionsFor(options: TraceOptions): Options {
   } as Options;
 }
 
-export type TraceResult = { svg: string; bytes: number; colors: number; paths: number };
+export type TraceResult = {
+  svg: string;
+  bytes: number;
+  colors: number;
+  paths: number;
+};
 
 /** 数一数结果里用了多少种填充色（报告用，不参与生成） */
 export function countFills(svg: string): number {
@@ -65,12 +70,22 @@ export function countPaths(svg: string): number {
   return (svg.match(/<path/g) ?? []).length;
 }
 
-export function traceImage(bytes: Buffer, mimeType: string | undefined, options: TraceOptions = {}): TraceResult {
-  const png = /\.png$/i.test(mimeType ?? "") || (bytes[0] === 0x89 && bytes[1] === 0x50);
+export function traceImage(
+  bytes: Buffer,
+  mimeType: string | undefined,
+  options: TraceOptions = {},
+): TraceResult {
+  const png =
+    /\.png$/i.test(mimeType ?? "") || (bytes[0] === 0x89 && bytes[1] === 0x50);
   // vtracer 只吃 PNG/JPEG/GIF/BMP 原始字节；dataURL 里的 base64 已经解在这了
   if (!png && !(bytes[0] === 0xff && bytes[1] === 0xd8)) {
     throw new Error("unsupported_image");
   }
   const svg = convertBuffer(bytes, traceOptionsFor(options));
-  return { svg, bytes: Buffer.byteLength(svg, "utf8"), colors: countFills(svg), paths: countPaths(svg) };
+  return {
+    svg,
+    bytes: Buffer.byteLength(svg, "utf8"),
+    colors: countFills(svg),
+    paths: countPaths(svg),
+  };
 }

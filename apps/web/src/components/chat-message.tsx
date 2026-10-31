@@ -3,14 +3,14 @@
 import { motion } from "framer-motion";
 import React, { useMemo } from "react";
 
+import { useLocale } from "@/lib/i18n";
 import type { ContentBlock, ToolArtifact, ToolBlock } from "@loomic/shared";
 import { ImagePill } from "./chat/image-lightbox";
 import { MarkdownRenderer } from "./chat/markdown-renderer";
 import { MentionPill } from "./chat/mention-pill";
+import { QuestionsCard } from "./chat/questions-card";
 import { ThinkingBlockView } from "./chat/thinking-block-view";
 import { ToolBlockView } from "./chat/tool-block-view";
-import { QuestionsCard } from "./chat/questions-card";
-import { useLocale } from "@/lib/i18n";
 
 // Re-export types for backward compatibility with existing consumers
 export type { ContentBlock, ToolArtifact };
@@ -416,7 +416,14 @@ const AssistantMessage = React.memo(function AssistantMessage({
           className="mt-1 flex w-fit items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           title={t("重发上一条消息")}
         >
-          <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <svg
+            aria-hidden="true"
+            className="h-3 w-3"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
             <path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9" />
             <path d="M2 4.5V8h3.5" />
           </svg>

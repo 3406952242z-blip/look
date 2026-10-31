@@ -31,8 +31,8 @@ import {
   getViewportCenter,
   scaleToFit,
 } from "@/lib/canvas-elements";
-import { deleteProject } from "@/lib/server-api";
 import { useLocale } from "@/lib/i18n";
+import { deleteProject } from "@/lib/server-api";
 
 interface CanvasLogoMenuProps {
   accessToken: string;

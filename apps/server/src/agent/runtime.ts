@@ -1,8 +1,8 @@
 // @credits-system — Agent tool runtime with credit checks before image/video generation
 import { randomUUID } from "node:crypto";
-import { classifyError } from "../utils/error-sanitizer.js";
 import { rm } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
+import { classifyError } from "../utils/error-sanitizer.js";
 
 import type { BaseLanguageModel } from "@langchain/core/language_models/base";
 import { HumanMessage } from "@langchain/core/messages";
@@ -31,12 +31,15 @@ import {
   insertVideoElement,
 } from "../features/canvas/canvas-element-writer.js";
 import type { CreditService } from "../features/credits/credit-service.js";
-import { mapMemoryRow, type Memory } from "../features/memory/memory-service.js";
 import {
   type TierGuard,
   TierGuardError,
 } from "../features/credits/tier-guard.js";
 import type { JobService } from "../features/jobs/job-service.js";
+import {
+  type Memory,
+  mapMemoryRow,
+} from "../features/memory/memory-service.js";
 import {
   WORKSPACE_ASSETS_BUCKET,
   signedWorkspaceAssetUrl,
@@ -400,7 +403,10 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
   }
 
   return {
-    cancelRun(runId: string, requestingUserId?: string): RunCancelResponse | null {
+    cancelRun(
+      runId: string,
+      requestingUserId?: string,
+    ): RunCancelResponse | null {
       const run = runs.get(runId);
       if (!run) {
         return null;
@@ -641,7 +647,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               aspect_ratio: input.aspectRatio,
               ...(input.quality ? { quality: input.quality } : {}),
               ...(input.inputImages ? { input_images: input.inputImages } : {}),
-              ...(input.parentElementIds ? { parent_element_ids: input.parentElementIds } : {}),
+              ...(input.parentElementIds
+                ? { parent_element_ids: input.parentElementIds }
+                : {}),
             },
           });
 
@@ -685,27 +693,27 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
 
             const current = await jobSvc.getJobAdmin(job.id);
 
-                        // 队列没有消费者时不要等满 4 分钟。
-                        //
-                        // worker 进程挂掉时任务会一直停在 queued，轮询 81 次后以 "Job timed out after
-                        // 240s" 结束——用户看到的是"已完成"，画布却什么都没有，因为真实原因（没人取
-                        // 任务）被超时掩盖了。排队 30 秒还没被领取就当作服务故障早失败，把原因说清楚。
-                        if (current.status === "queued" && Date.now() - start > 30_000) {
-                          jobLap("job_poll_done", { pollCount, status: "queue_stalled" });
-                          throw new Error(
-                            "图片生成任务排队超过 30 秒没有被领取：生成服务（worker）没有运行。这不是模型的问题，启动 worker 后重试即可。",
-                          );
-                        }
+            // 队列没有消费者时不要等满 4 分钟。
+            //
+            // worker 进程挂掉时任务会一直停在 queued，轮询 81 次后以 "Job timed out after
+            // 240s" 结束——用户看到的是"已完成"，画布却什么都没有，因为真实原因（没人取
+            // 任务）被超时掩盖了。排队 30 秒还没被领取就当作服务故障早失败，把原因说清楚。
+            if (current.status === "queued" && Date.now() - start > 30_000) {
+              jobLap("job_poll_done", { pollCount, status: "queue_stalled" });
+              throw new Error(
+                "图片生成任务排队超过 30 秒没有被领取：生成服务（worker）没有运行。这不是模型的问题，启动 worker 后重试即可。",
+              );
+            }
 
-                        if (current.status === "succeeded" && current.result) {
-                          const result = current.result as {
-                            signed_url?: string;
-                            object_path?: string;
-                            width?: number;
-                            height?: number;
-                            mime_type?: string;
-                          };
-                          jobLap("job_poll_done", { pollCount, status: "succeeded" });
+            if (current.status === "succeeded" && current.result) {
+              const result = current.result as {
+                signed_url?: string;
+                object_path?: string;
+                width?: number;
+                height?: number;
+                mime_type?: string;
+              };
+              jobLap("job_poll_done", { pollCount, status: "succeeded" });
 
               // Write element directly to canvas (backend-driven insertion)
               let elementId: string | undefined;
@@ -748,11 +756,15 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                       title: input.title,
                       provenance: {
                         ...(input.model ? { model: input.model } : {}),
-                        ...(input.prompt ? { prompt: input.prompt.slice(0, 600) } : {}),
+                        ...(input.prompt
+                          ? { prompt: input.prompt.slice(0, 600) }
+                          : {}),
                         runId,
                         ...(sessionId ? { sessionId } : {}),
                         source: "agent",
-                        ...(input.parentElementIds?.length ? { parentElementIds: input.parentElementIds } : {}),
+                        ...(input.parentElementIds?.length
+                          ? { parentElementIds: input.parentElementIds }
+                          : {}),
                         createdAt: new Date().toISOString(),
                       },
                     },
@@ -1121,7 +1133,10 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           now,
           backendError,
         ).catch((persistErr) =>
-          console.error("[agent-runtime] persist backend failure failed:", persistErr),
+          console.error(
+            "[agent-runtime] persist backend failure failed:",
+            persistErr,
+          ),
         );
         yield failedEvent;
         return;
@@ -1358,7 +1373,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
           let memories: Memory[] = [];
           if (run.accessToken && options.createUserClient) {
             try {
-              const memClient = options.createUserClient(run.accessToken) as any;
+              const memClient = options.createUserClient(
+                run.accessToken,
+              ) as any;
               const { data, error } = await memClient
                 .from("agent_memories")
                 .select("*")
@@ -1366,7 +1383,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                 .order("updated_at", { ascending: false })
                 .limit(120);
               if (!error && Array.isArray(data)) {
-                memories = data.map((row: Record<string, unknown>) => mapMemoryRow(row));
+                memories = data.map((row: Record<string, unknown>) =>
+                  mapMemoryRow(row),
+                );
               }
               rlog.lap("memories_loaded", { count: memories.length });
             } catch (err) {
@@ -1545,7 +1564,9 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                         ? { access_token: run.accessToken }
                         : {}),
                       ...(run.userId ? { user_id: run.userId } : {}),
-                      ...(run.parentElementIds?.length ? { parent_element_ids: run.parentElementIds } : {}),
+                      ...(run.parentElementIds?.length
+                        ? { parent_element_ids: run.parentElementIds }
+                        : {}),
                       ...(Object.keys(attachmentDataMap).length > 0
                         ? { user_attachment_map: attachmentDataMap }
                         : {}),
@@ -1603,7 +1624,10 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                   now,
                 );
               } catch (persistErr) {
-                console.error("[agent-runtime] persist timeout failure failed:", persistErr);
+                console.error(
+                  "[agent-runtime] persist timeout failure failed:",
+                  persistErr,
+                );
               }
               yield timeoutEvent;
               return;

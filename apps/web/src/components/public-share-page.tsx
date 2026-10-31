@@ -30,7 +30,10 @@ type PublicComment = {
 type SharePayload = {
   canvasId: string;
   name: string;
-  content: { elements?: { id: string; type: string; text?: string }[]; appState?: unknown };
+  content: {
+    elements?: { id: string; type: string; text?: string }[];
+    appState?: unknown;
+  };
   allowComments: boolean;
   comments: PublicComment[];
 };
@@ -56,7 +59,9 @@ export function PublicSharePage({ token }: { token: string }) {
         const response = await fetch(`${serverBase()}/api/share/${token}`, {
           signal: AbortSignal.timeout(30_000),
         });
-        const data = (await response.json()) as SharePayload & { error?: { message?: string } };
+        const data = (await response.json()) as SharePayload & {
+          error?: { message?: string };
+        };
         if (!response.ok) {
           setError(data.error?.message ?? "链接已失效");
           return;
@@ -72,7 +77,9 @@ export function PublicSharePage({ token }: { token: string }) {
   const named = useMemo(
     () =>
       elements
-        .filter((element) => element.type === "image" || element.type === "text")
+        .filter(
+          (element) => element.type === "image" || element.type === "text",
+        )
         .slice(0, 40),
     [elements],
   );
@@ -81,16 +88,22 @@ export function PublicSharePage({ token }: { token: string }) {
     if (body.trim().length === 0) return;
     setSending(true);
     try {
-      const response = await fetch(`${serverBase()}/api/share/${token}/comments`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          body: body.trim(),
-          ...(author.trim() ? { authorName: author.trim() } : {}),
-          ...(elementId ? { elementId } : {}),
-        }),
-      });
-      const data = (await response.json()) as { comment?: PublicComment; error?: { message?: string } };
+      const response = await fetch(
+        `${serverBase()}/api/share/${token}/comments`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            body: body.trim(),
+            ...(author.trim() ? { authorName: author.trim() } : {}),
+            ...(elementId ? { elementId } : {}),
+          }),
+        },
+      );
+      const data = (await response.json()) as {
+        comment?: PublicComment;
+        error?: { message?: string };
+      };
       if (!response.ok || !data.comment) {
         setError(data.error?.message ?? "发送失败");
         return;
@@ -111,7 +124,9 @@ export function PublicSharePage({ token }: { token: string }) {
       <main className="flex min-h-screen items-center justify-center bg-white p-6">
         <div className="text-center">
           <p className="text-[15px] font-medium text-neutral-900">{error}</p>
-          <p className="mt-1 text-[13px] text-neutral-500">{t("请向设计师索取新的链接。")}</p>
+          <p className="mt-1 text-[13px] text-neutral-500">
+            {t("请向设计师索取新的链接。")}
+          </p>
         </div>
       </main>
     );
@@ -127,7 +142,10 @@ export function PublicSharePage({ token }: { token: string }) {
 
   return (
     <main className="flex min-h-screen flex-col bg-white lg:flex-row">
-      <div ref={fileInputRef} className="relative h-[62vh] min-h-[380px] flex-1 lg:h-screen">
+      <div
+        ref={fileInputRef}
+        className="relative h-[62vh] min-h-[380px] flex-1 lg:h-screen"
+      >
         <Excalidraw
           initialData={{
             elements: (payload.content.elements ?? []) as never,
@@ -147,7 +165,9 @@ export function PublicSharePage({ token }: { token: string }) {
 
       <aside className="flex w-full flex-col gap-3 border-t border-neutral-200 p-4 lg:h-screen lg:w-[340px] lg:border-l lg:border-t-0 lg:overflow-y-auto">
         <div>
-          <h1 className="text-[15px] font-semibold text-neutral-900">{t("意见直接留在这里")}</h1>
+          <h1 className="text-[15px] font-semibold text-neutral-900">
+            {t("意见直接留在这里")}
+          </h1>
           <p className="mt-0.5 text-[12px] leading-snug text-neutral-500">
             {t("选一个元素再写，设计师就知道你说的是哪一块。不需要注册。")}
           </p>
@@ -192,32 +212,45 @@ export function PublicSharePage({ token }: { token: string }) {
             </button>
           </div>
         ) : (
-          <p className="text-[12px] text-neutral-500">{t("这个链接只读，不接收意见。")}</p>
+          <p className="text-[12px] text-neutral-500">
+            {t("这个链接只读，不接收意见。")}
+          </p>
         )}
 
         <div className="mt-1">
           <h2 className="mb-1 text-[12px] font-medium text-neutral-700">
-            已有意见 {payload.comments.length > 0 ? `(${payload.comments.length})` : ""}
+            已有意见{" "}
+            {payload.comments.length > 0 ? `(${payload.comments.length})` : ""}
           </h2>
           {payload.comments.length === 0 ? (
-            <p className="text-[12px] text-neutral-400">{t("还没有人留言。")}</p>
+            <p className="text-[12px] text-neutral-400">
+              {t("还没有人留言。")}
+            </p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {payload.comments.map((comment) => (
                 <li
                   key={comment.id}
                   className={`rounded-lg border px-2 py-1.5 ${
-                    comment.resolved ? "border-neutral-200 opacity-60" : "border-neutral-300"
+                    comment.resolved
+                      ? "border-neutral-200 opacity-60"
+                      : "border-neutral-300"
                   }`}
                 >
                   <div className="flex items-center gap-1 text-[10px] text-neutral-500">
-                    <span className="font-medium text-neutral-800">{comment.authorName}</span>
+                    <span className="font-medium text-neutral-800">
+                      {comment.authorName}
+                    </span>
                     {comment.elementId && (
-                      <span className="rounded bg-neutral-100 px-1">{t("指定元素")}</span>
+                      <span className="rounded bg-neutral-100 px-1">
+                        {t("指定元素")}
+                      </span>
                     )}
                     {comment.resolved && <span>{t("已处理")}</span>}
                   </div>
-                  <p className="mt-0.5 text-[12px] leading-snug text-neutral-800">{comment.body}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-neutral-800">
+                    {comment.body}
+                  </p>
                 </li>
               ))}
             </ul>

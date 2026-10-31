@@ -1,15 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { canvaPptxToPsd } from "./pptx-psd.js";
 import {
+  type CanvaDesign,
   CanvaError,
+  type CanvaToken,
   exportDesign,
   importDesign,
   listDesigns,
   refreshToken,
-  type CanvaDesign,
-  type CanvaToken,
 } from "./canva-client.js";
+import { canvaPptxToPsd } from "./pptx-psd.js";
 
 /**
  * 连接器服务层：令牌读出来、必要时刷新、然后调 API。
@@ -47,7 +47,11 @@ export function createCanvaService(options: {
     };
   }
 
-  async function saveRow(userId: string, token: CanvaToken, scope?: string | null): Promise<void> {
+  async function saveRow(
+    userId: string,
+    token: CanvaToken,
+    scope?: string | null,
+  ): Promise<void> {
     const { error } = await options
       .getAdminClient()
       .from("canva_connections")
@@ -62,7 +66,11 @@ export function createCanvaService(options: {
         },
         { onConflict: "user_id" },
       );
-    if (error) throw new CanvaError(`save connection failed: ${error.message}`, "api_error");
+    if (error)
+      throw new CanvaError(
+        `save connection failed: ${error.message}`,
+        "api_error",
+      );
   }
 
   /** 拿一个可用令牌：过期前 2 分钟就刷新，避免踩在边界上 */
@@ -74,7 +82,8 @@ export function createCanvaService(options: {
         ? new Date(row.expiresAt).getTime() - Date.now() < 120_000
         : false;
     if (!expiredSoon) return row.accessToken;
-    if (!row.refreshToken) throw new CanvaError("canva token expired", "token_expired");
+    if (!row.refreshToken)
+      throw new CanvaError("canva token expired", "token_expired");
     const refreshed = await refreshToken(row.refreshToken, fetcher);
     await saveRow(userId, refreshed, row.scope);
     return refreshed.accessToken;
@@ -89,12 +98,20 @@ export function createCanvaService(options: {
         scope: row?.scope ?? null,
       };
     },
-    connect: async (userId: string, token: CanvaToken, scope?: string | null) => {
+    connect: async (
+      userId: string,
+      token: CanvaToken,
+      scope?: string | null,
+    ) => {
       await saveRow(userId, token, scope);
       return { connected: true };
     },
     disconnect: async (userId: string) => {
-      await options.getAdminClient().from("canva_connections").delete().eq("user_id", userId);
+      await options
+        .getAdminClient()
+        .from("canva_connections")
+        .delete()
+        .eq("user_id", userId);
       return { connected: false };
     },
     designs: async (userId: string, query?: string): Promise<CanvaDesign[]> => {
@@ -104,16 +121,28 @@ export function createCanvaService(options: {
     /** 可画设计 → 分层 PSD（走 PPTX 导出，文字仍是文字） */
     layerDesign: async (userId: string, designId: string) => {
       const token = await usableToken(userId);
-      const { bytes } = await exportDesign(token, designId, { format: "pptx" }, fetcher);
+      const { bytes } = await exportDesign(
+        token,
+        designId,
+        { format: "pptx" },
+        fetcher,
+      );
       const psd = await canvaPptxToPsd(bytes, { compress: true });
       return psd;
     },
     /** 分层 PSD → 可画可编辑设计（客户不装 PS 也能改） */
-    pushPsd: async (userId: string, input: { bytes: Buffer; title: string }) => {
+    pushPsd: async (
+      userId: string,
+      input: { bytes: Buffer; title: string },
+    ) => {
       const token = await usableToken(userId);
       return importDesign(
         token,
-        { bytes: input.bytes, mimeType: "image/vnd.adobe.photoshop", title: input.title },
+        {
+          bytes: input.bytes,
+          mimeType: "image/vnd.adobe.photoshop",
+          title: input.title,
+        },
         {},
         fetcher,
       );

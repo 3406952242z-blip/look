@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -46,7 +53,8 @@ import RegisterPage from "../src/app/register/page";
 import { AuthProvider } from "../src/lib/auth-context";
 
 // supabase-js emits SIGNED_IN after sign-in; the provider reads the user from it.
-let authStateCallback: ((event: string, session: unknown) => void) | null = null;
+let authStateCallback: ((event: string, session: unknown) => void) | null =
+  null;
 
 describe("Register page", () => {
   beforeEach(() => {
@@ -56,10 +64,12 @@ describe("Register page", () => {
     mockSignIn.mockResolvedValue({ data: { session: null }, error: null });
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
     authStateCallback = null;
-    mockOnAuthStateChange.mockImplementation((callback: (event: string, session: unknown) => void) => {
-      authStateCallback = callback;
-      return { data: { subscription: { unsubscribe: vi.fn() } } };
-    });
+    mockOnAuthStateChange.mockImplementation(
+      (callback: (event: string, session: unknown) => void) => {
+        authStateCallback = callback;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      },
+    );
   });
 
   afterEach(() => {
@@ -106,8 +116,12 @@ describe("Register page", () => {
       });
     });
 
-    expect((await screen.findByText(/check your email/i)).textContent).toContain("Check your email");
-    expect(screen.getByRole("link", { name: /sign in/i }).getAttribute("href")).toBe("/login");
+    expect(
+      (await screen.findByText(/check your email/i)).textContent,
+    ).toContain("Check your email");
+    expect(
+      screen.getByRole("link", { name: /sign in/i }).getAttribute("href"),
+    ).toBe("/login");
   });
 
   it("bootstraps the viewer after verified registration and sign-in", async () => {

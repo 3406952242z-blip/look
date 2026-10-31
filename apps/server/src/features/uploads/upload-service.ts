@@ -39,15 +39,9 @@ export type UploadService = {
     input: UploadFileInput,
   ): Promise<{ asset: AssetObject; url: string }>;
 
-  getAssetUrl(
-    user: AuthenticatedUser,
-    assetId: string,
-  ): Promise<string>;
+  getAssetUrl(user: AuthenticatedUser, assetId: string): Promise<string>;
 
-  deleteAsset(
-    user: AuthenticatedUser,
-    assetId: string,
-  ): Promise<void>;
+  deleteAsset(user: AuthenticatedUser, assetId: string): Promise<void>;
 };
 
 const SIGNED_URL_EXPIRY_SECONDS = 3600;
@@ -95,7 +89,9 @@ export function createUploadService(options: {
           ...(input.projectId ? { project_id: input.projectId } : {}),
           ...(await imageDimensions(input.fileBuffer, input.mimeType)),
         })
-        .select("id, bucket, object_path, mime_type, byte_size, workspace_id, project_id, name, source, tags, width, height, metadata, created_at, updated_at")
+        .select(
+          "id, bucket, object_path, mime_type, byte_size, workspace_id, project_id, name, source, tags, width, height, metadata, created_at, updated_at",
+        )
         .single();
 
       if (insertError || !assetRow) {
@@ -162,9 +158,7 @@ export function createUploadService(options: {
         );
       }
 
-      await client.storage
-        .from(assetRow.bucket)
-        .remove([assetRow.object_path]);
+      await client.storage.from(assetRow.bucket).remove([assetRow.object_path]);
 
       const { error: deleteError } = await client
         .from("asset_objects")

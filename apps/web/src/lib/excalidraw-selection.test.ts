@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { readSelectedElements, readSelectedIds } from "./excalidraw-selection";
 
-const api = (selected: Record<string, boolean>, scene: { id: string; isDeleted?: boolean }[]) => ({
+const api = (
+  selected: Record<string, boolean>,
+  scene: { id: string; isDeleted?: boolean }[],
+) => ({
   getAppState: () => ({ selectedElementIds: selected }),
   getSceneElements: () => scene,
 });
@@ -31,6 +34,8 @@ describe("readSelectedElements", () => {
   });
 
   it("选中的元素已被删除时不算选中", () => {
-    expect(readSelectedElements(api({ c: true }, [{ id: "c", isDeleted: true }]))).toEqual([]);
+    expect(
+      readSelectedElements(api({ c: true }, [{ id: "c", isDeleted: true }])),
+    ).toEqual([]);
   });
 });

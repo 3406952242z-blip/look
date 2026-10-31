@@ -2,28 +2,28 @@ import type { StructuredTool } from "@langchain/core/tools";
 import type { BackendFactory, BackendProtocol } from "deepagents";
 
 import type { ConnectionManager } from "../../ws/connection-manager.js";
+import { createUserQuestionsTool } from "./ask-user-questions.js";
 import { createBrandKitTool } from "./brand-kit.js";
 import { createBrandKitCreateTool } from "./create-brand-kit.js";
-import { createVideoFramesTool } from "./video-frames.js";
-import { createSaveMemoryTool } from "./memory.js";
-import { createInspectCanvasTool } from "./inspect-canvas.js";
-import { createManipulateCanvasTool } from "./manipulate-canvas.js";
+import { createDesignResearchTool } from "./design-research.js";
 import {
-  createImageGenerateTool,
   type PersistImageFn,
   type SubmitImageJobFn,
+  createImageGenerateTool,
 } from "./image-generate.js";
-import { createProjectSearchTool } from "./project-search.js";
-import { createScreenshotCanvasTool } from "./screenshot-canvas.js";
-import {
-  createVideoGenerateTool,
-  type SubmitVideoJobFn,
-} from "./video-generate.js";
+import { createInspectCanvasTool } from "./inspect-canvas.js";
+import { createManipulateCanvasTool } from "./manipulate-canvas.js";
+import { createSaveMemoryTool } from "./memory.js";
 import { createPersistSandboxFileTool } from "./persist-sandbox-file.js";
-import { createReadLocalFolderTool } from "./read-local-folder.js";
+import { createProjectSearchTool } from "./project-search.js";
 import { createProposePlanTool } from "./propose-plan.js";
-import { createUserQuestionsTool } from "./ask-user-questions.js";
-import { createDesignResearchTool } from "./design-research.js";
+import { createReadLocalFolderTool } from "./read-local-folder.js";
+import { createScreenshotCanvasTool } from "./screenshot-canvas.js";
+import { createVideoFramesTool } from "./video-frames.js";
+import {
+  type SubmitVideoJobFn,
+  createVideoGenerateTool,
+} from "./video-generate.js";
 
 export { createImageGenerateTool } from "./image-generate.js";
 export { createVideoGenerateTool } from "./video-generate.js";
@@ -128,10 +128,12 @@ export function createMainAgentTools(
     tools.push(createBrandKitTool(deps, deps.brandKitId));
   }
   if (deps.connectionManager) {
-    tools.push(createScreenshotCanvasTool({
-      connectionManager: deps.connectionManager,
-      ...(deps.persistImage ? { persistImage: deps.persistImage } : {}),
-    }));
+    tools.push(
+      createScreenshotCanvasTool({
+        connectionManager: deps.connectionManager,
+        ...(deps.persistImage ? { persistImage: deps.persistImage } : {}),
+      }),
+    );
   }
   return tools;
 }

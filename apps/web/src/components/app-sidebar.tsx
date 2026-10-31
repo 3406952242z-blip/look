@@ -217,6 +217,7 @@ function MobileBottomBar() {
             )}
           >
             <svg
+              aria-hidden="true"
               viewBox={vb}
               fill="currentColor"
               xmlns="http://www.w3.org/2000/svg"
@@ -243,6 +244,7 @@ function MobileBottomBar() {
         )}
       >
         <svg
+          aria-hidden="true"
           viewBox={`0 0 ${SETTINGS_ITEM.viewBox} ${SETTINGS_ITEM.viewBox}`}
           fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"

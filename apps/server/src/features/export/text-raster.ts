@@ -1,4 +1,4 @@
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { GlobalFonts, createCanvas } from "@napi-rs/canvas";
 
 import { FONT_CACHE_FILE, loadFontFile } from "../fonts/font-file.js";
 
@@ -25,7 +25,11 @@ export type TextRasterInput = {
   bottom: number;
 };
 
-export type TextRaster = { width: number; height: number; data: Uint8ClampedArray };
+export type TextRaster = {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+};
 
 function cssColor(hex: string): string {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -34,11 +38,16 @@ function cssColor(hex: string): string {
   return `#${value}`;
 }
 
-export async function rasterizeTextLayer(input: TextRasterInput): Promise<TextRaster | null> {
+export async function rasterizeTextLayer(
+  input: TextRasterInput,
+): Promise<TextRaster | null> {
   const width = Math.max(1, Math.ceil(input.right - input.left));
   const height = Math.max(1, Math.ceil(input.bottom - input.top));
   // 字体取不到就返回 null：调用方保留纯文字层并计数，不能因为字体废掉整次导出
-  const font = await loadFontFile(input.font, /bold/i.test(input.font) ? 700 : 400);
+  const font = await loadFontFile(
+    input.font,
+    /bold/i.test(input.font) ? 700 : 400,
+  );
   if (!font) return null;
 
   const alias = `look-${font.key}`;
@@ -58,7 +67,8 @@ export async function rasterizeTextLayer(input: TextRasterInput): Promise<TextRa
 
   const lines = input.text.split("\n");
   lines.forEach((line, index) => {
-    const baseline = input.fontSize * 0.9 + index * input.fontSize * LINE_HEIGHT;
+    const baseline =
+      input.fontSize * 0.9 + index * input.fontSize * LINE_HEIGHT;
     ctx.fillText(line, 0, baseline);
   });
 

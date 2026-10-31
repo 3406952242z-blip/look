@@ -1,8 +1,8 @@
-import { zipSync, strToU8 } from "fflate";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { canvaPptxToPsd, pptxToPsdInput } from "./pptx-psd.js";
 import { parsePptx } from "./pptx-layers.js";
+import { canvaPptxToPsd, pptxToPsdInput } from "./pptx-psd.js";
 
 function buildPptx(): Buffer {
   const png = Buffer.from(
@@ -11,7 +11,9 @@ function buildPptx(): Buffer {
   );
   return Buffer.from(
     zipSync({
-      "ppt/presentation.xml": strToU8('<p:presentation><p:sldSz cx="12192000" cy="6858000"/></p:presentation>'),
+      "ppt/presentation.xml": strToU8(
+        '<p:presentation><p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
+      ),
       "ppt/slides/slide1.xml": strToU8(`<p:sld><p:spTree>
         <p:sp><p:nvSpPr><p:cNvPr name="标题"/></p:nvSpPr>
           <p:spPr><a:xfrm><a:off x="952500" y="476250"/><a:ext cx="3810000" cy="476250"/></a:xfrm></p:spPr>
@@ -36,7 +38,11 @@ function buildPptx(): Buffer {
 describe("pptxToPsdInput", () => {
   it("文字→文字元素、色块→矩形、图片→带 fileId 的图片元素", () => {
     const { elements, files } = pptxToPsdInput(parsePptx(buildPptx()));
-    expect(elements.map((el) => el.type)).toEqual(["text", "rectangle", "image"]);
+    expect(elements.map((el) => el.type)).toEqual([
+      "text",
+      "rectangle",
+      "image",
+    ]);
     expect(elements[0]!.text).toBe("交付稿");
     expect(elements[1]!.backgroundColor).toBe("#1f4fa8");
     const imageEl = elements[2]!;

@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDownToLine,
@@ -11,9 +10,11 @@ import {
   Search,
   User,
 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { MarketplaceDetail, MarketplaceSkill } from "@loomic/shared";
 
+import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useToast } from "@/components/toast";
+import { useLocale } from "@/lib/i18n";
 import {
   ApiApplicationError,
   getMarketplaceDetail,
@@ -31,7 +32,6 @@ import {
   searchMarketplace,
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
-import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -239,11 +239,7 @@ function MarketplaceDetailDialog({
         )}
 
         <DialogFooter>
-          <Button
-            size="sm"
-            disabled={installing}
-            onClick={handleInstall}
-          >
+          <Button size="sm" disabled={installing} onClick={handleInstall}>
             {installing ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
@@ -383,9 +379,7 @@ export function MarketplacePanel({
         await onInstalled();
       } catch (err) {
         const msg =
-          err instanceof ApiApplicationError
-            ? err.message
-            : "安装失败，请重试";
+          err instanceof ApiApplicationError ? err.message : "安装失败，请重试";
         showError(msg);
         console.error("[marketplace] install failed:", err);
       }
@@ -495,7 +489,10 @@ export function MarketplacePanel({
 
       {/* Loading overlay for detail fetch */}
       {detailLoading && detailOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          aria-live="polite"
+        >
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       )}

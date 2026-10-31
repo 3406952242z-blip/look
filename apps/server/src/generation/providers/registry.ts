@@ -78,7 +78,9 @@ export function firstAvailableImageModelId(): string | null {
 export function getDefaultImageModelId(): string | null {
   const preferred = process.env.IMAGE_DEFAULT_MODEL?.trim();
   if (preferred) {
-    const exists = getAvailableImageModels().some((model) => model.id === preferred);
+    const exists = getAvailableImageModels().some(
+      (model) => model.id === preferred,
+    );
     if (exists) return preferred;
   }
   return firstAvailableImageModelId();

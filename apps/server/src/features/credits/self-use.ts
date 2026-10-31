@@ -4,7 +4,11 @@
 // block a local, single-user run.
 import { randomUUID } from "node:crypto";
 
-import type { BackgroundJobType, ImageQualityLevel, VideoResolution } from "@loomic/shared";
+import type {
+  BackgroundJobType,
+  ImageQualityLevel,
+  VideoResolution,
+} from "@loomic/shared";
 
 import type { CreditService, SubscriptionInfo } from "./credit-service.js";
 import type { TierGuard } from "./tier-guard.js";
@@ -20,7 +24,11 @@ export function createUnlimitedTierGuard(): TierGuard {
     calculateCreditCost(
       _modelId: string,
       _jobType: BackgroundJobType,
-      _params?: { quality?: ImageQualityLevel; duration?: number; resolution?: VideoResolution },
+      _params?: {
+        quality?: ImageQualityLevel;
+        duration?: number;
+        resolution?: VideoResolution;
+      },
     ): number {
       return 0;
     },

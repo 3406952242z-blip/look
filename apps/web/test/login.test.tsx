@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -61,17 +68,20 @@ import { AuthProvider } from "../src/lib/auth-context";
 
 // supabase-js emits SIGNED_IN after a successful password sign-in; the provider learns
 // about the new user through this callback, so the test has to emit it too.
-let authStateCallback: ((event: string, session: unknown) => void) | null = null;
+let authStateCallback: ((event: string, session: unknown) => void) | null =
+  null;
 
 describe("Login page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
     authStateCallback = null;
-    mockOnAuthStateChange.mockImplementation((callback: (event: string, session: unknown) => void) => {
-      authStateCallback = callback;
-      return { data: { subscription: { unsubscribe: vi.fn() } } };
-    });
+    mockOnAuthStateChange.mockImplementation(
+      (callback: (event: string, session: unknown) => void) => {
+        authStateCallback = callback;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      },
+    );
     mockSearchParams.mockReturnValue(new URLSearchParams());
   });
 
@@ -86,16 +96,24 @@ describe("Login page", () => {
       </AuthProvider>,
     );
     expect((await screen.findByText("Look")).textContent).toBe("Look");
-    expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /sign in/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Use login link instead/i).textContent).toContain(
       "Use login link instead",
     );
-    expect(screen.getByText(/Continue with Google/i).textContent).toContain("Continue with Google");
-    expect(screen.getByRole("link", { name: /create one/i }).getAttribute("href")).toBe("/register");
+    expect(screen.getByText(/Continue with Google/i).textContent).toContain(
+      "Continue with Google",
+    );
+    expect(
+      screen.getByRole("link", { name: /create one/i }).getAttribute("href"),
+    ).toBe("/register");
   });
 
   it("shows callback errors from the query string as a banner", async () => {
-    mockSearchParams.mockReturnValue(new URLSearchParams("error=auth_exchange_failed"));
+    mockSearchParams.mockReturnValue(
+      new URLSearchParams("error=auth_exchange_failed"),
+    );
 
     render(
       <AuthProvider>
@@ -115,7 +133,9 @@ describe("Login page", () => {
       </AuthProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /use login link instead/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /use login link instead/i }),
+    );
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "user@example.com" },
     });

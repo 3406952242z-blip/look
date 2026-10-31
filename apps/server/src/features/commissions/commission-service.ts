@@ -1,5 +1,5 @@
-import { getImageCreditCost } from "@loomic/shared";
 import { randomUUID } from "node:crypto";
+import { getImageCreditCost } from "@loomic/shared";
 
 import { insertImageElement } from "../canvas/canvas-element-writer.js";
 
@@ -8,7 +8,10 @@ import {
   getDefaultImageModelId,
   resolveImageProviderName,
 } from "../../generation/providers/registry.js";
-import type { AuthenticatedUser, UserSupabaseClient } from "../../supabase/user.js";
+import type {
+  AuthenticatedUser,
+  UserSupabaseClient,
+} from "../../supabase/user.js";
 
 /**
  * Recurring design commissions.
@@ -100,7 +103,10 @@ export function mapRow(row: CommissionRow): Commission {
   };
 }
 
-export function nextRunFrom(cadence: CommissionCadence, from = new Date()): string {
+export function nextRunFrom(
+  cadence: CommissionCadence,
+  from = new Date(),
+): string {
   const next = new Date(from);
   if (cadence === "daily") next.setUTCDate(next.getUTCDate() + 1);
   else if (cadence === "monthly") next.setUTCMonth(next.getUTCMonth() + 1);
@@ -199,7 +205,10 @@ async function fileIntoProject(
   } catch (error) {
     return {
       canvasId,
-      warning: error instanceof Error ? `画布插入失败：${error.message}` : "画布插入失败",
+      warning:
+        error instanceof Error
+          ? `画布插入失败：${error.message}`
+          : "画布插入失败",
     };
   }
 }
@@ -219,19 +228,17 @@ async function recordRun(
   },
 ): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (client as any)
-    .from("commission_runs")
-    .insert({
-      commission_id: commissionId,
-      status: run.status,
-      image_url: run.imageUrl ?? null,
-      canvas_id: run.canvasId ?? null,
-      element_id: run.elementId ?? null,
-      error: run.error ?? null,
-      duration_ms: Math.round(run.durationMs),
-      credits_spent: run.creditsSpent ?? 0,
-      model: run.model ?? null,
-    });
+  await (client as any).from("commission_runs").insert({
+    commission_id: commissionId,
+    status: run.status,
+    image_url: run.imageUrl ?? null,
+    canvas_id: run.canvasId ?? null,
+    element_id: run.elementId ?? null,
+    error: run.error ?? null,
+    duration_ms: Math.round(run.durationMs),
+    credits_spent: run.creditsSpent ?? 0,
+    model: run.model ?? null,
+  });
 }
 
 /**
@@ -249,7 +256,8 @@ export async function executeCommission(
   const dryRun = options.dryRun === true;
   const startedAt = Date.now();
   const modelId = getDefaultImageModelId();
-  if (!modelId) throw new CommissionError("no_image_model", "没有可用的生图模型。", 503);
+  if (!modelId)
+    throw new CommissionError("no_image_model", "没有可用的生图模型。", 503);
 
   const palette = await brandKitPalette(client, commission.brandKitId);
   const prompt = `${commission.prompt}${palette}`;
@@ -258,13 +266,18 @@ export async function executeCommission(
   // 我们这边却扣不出来，等于自己垫款。
   const creditCost = getImageCreditCost(modelId, "hd");
   if (!dryRun && options.credits && creditCost > 0) {
-    const balance = await options.credits.getBalance(commission.workspaceId).catch(() => null);
+    const balance = await options.credits
+      .getBalance(commission.workspaceId)
+      .catch(() => null);
     if (balance && balance.balance < creditCost) {
       const message = `积分不足：这次需要 ${creditCost}，当前 ${balance.balance}。已跳过本次运行。`;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (client as any)
         .from("design_commissions")
-        .update({ last_error: message.slice(0, 500), last_run_at: new Date().toISOString() })
+        .update({
+          last_error: message.slice(0, 500),
+          last_run_at: new Date().toISOString(),
+        })
         .eq("id", commission.id);
       await recordRun(client, commission.id, {
         status: "failed",
@@ -289,7 +302,10 @@ export async function executeCommission(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (client as any)
         .from("design_commissions")
-        .update({ last_error: message.slice(0, 500), last_run_at: new Date().toISOString() })
+        .update({
+          last_error: message.slice(0, 500),
+          last_run_at: new Date().toISOString(),
+        })
         .eq("id", commission.id);
       await recordRun(client, commission.id, {
         status: "failed",
@@ -313,7 +329,11 @@ export async function executeCommission(
   } else {
     const download = await fetch(imageUrl);
     if (!download.ok) {
-      throw new CommissionError("commission_download_failed", `取图失败：HTTP ${download.status}`, 502);
+      throw new CommissionError(
+        "commission_download_failed",
+        `取图失败：HTTP ${download.status}`,
+        502,
+      );
     }
     buffer = Buffer.from(await download.arrayBuffer());
   }
@@ -329,7 +349,8 @@ export async function executeCommission(
       500,
     );
   }
-  const storedUrl = client.storage.from(BUCKET).getPublicUrl(objectPath).data.publicUrl;
+  const storedUrl = client.storage.from(BUCKET).getPublicUrl(objectPath)
+    .data.publicUrl;
 
   const filed = await fileIntoProject(client, commission, buffer);
 
@@ -392,7 +413,11 @@ export async function executeCommission(
     .single();
 
   if (error || !data) {
-    throw new CommissionError("commission_update_failed", "生成成功但保存记录失败。", 500);
+    throw new CommissionError(
+      "commission_update_failed",
+      "生成成功但保存记录失败。",
+      500,
+    );
   }
 
   await recordRun(client, commission.id, {
@@ -443,7 +468,12 @@ export function createCommissionService(options: {
         .from("design_commissions")
         .select("*")
         .order("created_at", { ascending: false });
-      if (error) throw new CommissionError("commission_query_failed", "读取委托失败。", 500);
+      if (error)
+        throw new CommissionError(
+          "commission_query_failed",
+          "读取委托失败。",
+          500,
+        );
       return (data as CommissionRow[]).map(mapRow);
     },
 
@@ -477,7 +507,12 @@ export function createCommissionService(options: {
         })
         .select("*")
         .single();
-      if (error) throw new CommissionError("commission_create_failed", error.message, 500);
+      if (error)
+        throw new CommissionError(
+          "commission_create_failed",
+          error.message,
+          500,
+        );
       return mapRow(data as CommissionRow);
     },
 
@@ -494,7 +529,9 @@ export function createCommissionService(options: {
       },
     ): Promise<Commission> {
       const client = options.createUserClient(user.accessToken);
-      const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const update: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
       if (patch.name !== undefined) update.name = patch.name;
       if (patch.prompt !== undefined) update.prompt = patch.prompt;
       if (patch.cadence !== undefined) {
@@ -502,7 +539,8 @@ export function createCommissionService(options: {
         update.mode = patch.cadence === "once" ? "once" : "recurring";
         update.next_run_at = nextRunFrom(patch.cadence);
       }
-      if (patch.aspectRatio !== undefined) update.aspect_ratio = patch.aspectRatio;
+      if (patch.aspectRatio !== undefined)
+        update.aspect_ratio = patch.aspectRatio;
       if (patch.enabled !== undefined) update.enabled = patch.enabled;
       if (patch.projectId !== undefined) update.project_id = patch.projectId;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -512,15 +550,28 @@ export function createCommissionService(options: {
         .eq("id", id)
         .select("*")
         .single();
-      if (error || !data) throw new CommissionError("commission_update_failed", "更新委托失败。", 500);
+      if (error || !data)
+        throw new CommissionError(
+          "commission_update_failed",
+          "更新委托失败。",
+          500,
+        );
       return mapRow(data as CommissionRow);
     },
 
     async remove(user: AuthenticatedUser, id: string): Promise<void> {
       const client = options.createUserClient(user.accessToken);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (client as any).from("design_commissions").delete().eq("id", id);
-      if (error) throw new CommissionError("commission_delete_failed", "删除委托失败。", 500);
+      const { error } = await (client as any)
+        .from("design_commissions")
+        .delete()
+        .eq("id", id);
+      if (error)
+        throw new CommissionError(
+          "commission_delete_failed",
+          "删除委托失败。",
+          500,
+        );
     },
 
     /** Generates once without touching the schedule — the "试运行" button. */
@@ -532,14 +583,18 @@ export function createCommissionService(options: {
         .select("*")
         .eq("id", id)
         .maybeSingle();
-      if (error || !data) throw new CommissionError("commission_not_found", "委托不存在。", 404);
+      if (error || !data)
+        throw new CommissionError("commission_not_found", "委托不存在。", 404);
       return executeCommission(client, mapRow(data as CommissionRow), {
         dryRun: true,
         ...(options.credits ? { credits: options.credits } : {}),
       });
     },
 
-    async runs(user: AuthenticatedUser, id: string): Promise<
+    async runs(
+      user: AuthenticatedUser,
+      id: string,
+    ): Promise<
       {
         id: string;
         status: "ok" | "failed" | "test";
@@ -554,20 +609,29 @@ export function createCommissionService(options: {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (client as any)
         .from("commission_runs")
-        .select("id, status, image_url, canvas_id, error, duration_ms, created_at")
+        .select(
+          "id, status, image_url, canvas_id, error, duration_ms, created_at",
+        )
         .eq("commission_id", id)
         .order("created_at", { ascending: false })
         .limit(20);
-      if (error) throw new CommissionError("commission_runs_failed", "读取执行记录失败。", 500);
-      return ((data ?? []) as {
-        id: string;
-        status: "ok" | "failed" | "test";
-        image_url: string | null;
-        canvas_id: string | null;
-        error: string | null;
-        duration_ms: number | null;
-        created_at: string;
-      }[]).map((row) => ({
+      if (error)
+        throw new CommissionError(
+          "commission_runs_failed",
+          "读取执行记录失败。",
+          500,
+        );
+      return (
+        (data ?? []) as {
+          id: string;
+          status: "ok" | "failed" | "test";
+          image_url: string | null;
+          canvas_id: string | null;
+          error: string | null;
+          duration_ms: number | null;
+          created_at: string;
+        }[]
+      ).map((row) => ({
         id: row.id,
         status: row.status,
         imageUrl: row.image_url,
@@ -586,7 +650,8 @@ export function createCommissionService(options: {
         .select("*")
         .eq("id", id)
         .maybeSingle();
-      if (error || !data) throw new CommissionError("commission_not_found", "委托不存在。", 404);
+      if (error || !data)
+        throw new CommissionError("commission_not_found", "委托不存在。", 404);
       return executeCommission(client, mapRow(data as CommissionRow), {
         ...(options.credits ? { credits: options.credits } : {}),
       });

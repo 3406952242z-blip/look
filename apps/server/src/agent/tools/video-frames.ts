@@ -1,12 +1,12 @@
-import { tool } from "langchain";
-import { z } from "zod";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
+import { tool } from "langchain";
+import { z } from "zod";
 
 import { insertImageElement } from "../../features/canvas/canvas-element-writer.js";
 
@@ -23,10 +23,7 @@ export function createVideoFramesTool(deps: {
   pushToCanvas?: (canvasId: string, message: unknown) => void;
 }) {
   return tool(
-    async (
-      input: { videoUrl: string; frames?: number },
-      config,
-    ) => {
+    async (input: { videoUrl: string; frames?: number }, config) => {
       const accessToken = (config as any)?.configurable?.access_token;
       const canvasId = (config as any)?.configurable?.canvas_id;
       if (!accessToken) {
@@ -39,7 +36,9 @@ export function createVideoFramesTool(deps: {
         });
       }
       if (!input.videoUrl) {
-        return JSON.stringify({ error: "缺少 videoUrl（storage 路径或 http URL）" });
+        return JSON.stringify({
+          error: "缺少 videoUrl（storage 路径或 http URL）",
+        });
       }
 
       const client = deps.createUserClient(accessToken);
@@ -50,7 +49,9 @@ export function createVideoFramesTool(deps: {
         if (/^https?:\/\//i.test(input.videoUrl)) {
           const res = await fetch(input.videoUrl);
           if (!res.ok) {
-            return JSON.stringify({ error: `下载视频失败: HTTP ${res.status}` });
+            return JSON.stringify({
+              error: `下载视频失败: HTTP ${res.status}`,
+            });
           }
           await writeFile(videoPath, Buffer.from(await res.arrayBuffer()));
         } else {
@@ -66,13 +67,21 @@ export function createVideoFramesTool(deps: {
         }
 
         // 2) probe dimensions + duration
-        const { stdout: probeOut } = await execFileAsync("ffprobe", [
-          "-v", "error",
-          "-select_streams", "v:0",
-          "-show_entries", "stream=width,height,duration",
-          "-of", "json",
-          "input.mp4",
-        ], { cwd: dir });
+        const { stdout: probeOut } = await execFileAsync(
+          "ffprobe",
+          [
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height,duration",
+            "-of",
+            "json",
+            "input.mp4",
+          ],
+          { cwd: dir },
+        );
         const stream = JSON.parse(probeOut)?.streams?.[0] ?? {};
         const vw = Number(stream.width) || 1280;
         const vh = Number(stream.height) || 720;
@@ -83,19 +92,27 @@ export function createVideoFramesTool(deps: {
 
         // 3) evenly sample frames and land each on the canvas
         const n = Math.min(Math.max(input.frames ?? 6, 2), 12);
-        const outH = Math.max(Math.round(((768 * vh) / vw) / 2) * 2, 2);
+        const outH = Math.max(Math.round((768 * vh) / vw / 2) * 2, 2);
         const landed: number[] = [];
         for (let i = 0; i < n; i++) {
           const t = (duration * (i + 0.5)) / n;
           const outName = `frame-${i}.png`;
-          await execFileAsync("ffmpeg", [
-            "-y",
-            "-ss", t.toFixed(2),
-            "-i", "input.mp4",
-            "-frames:v", "1",
-            "-vf", `scale=768:${outH}`,
-            outName,
-          ], { cwd: dir });
+          await execFileAsync(
+            "ffmpeg",
+            [
+              "-y",
+              "-ss",
+              t.toFixed(2),
+              "-i",
+              "input.mp4",
+              "-frames:v",
+              "1",
+              "-vf",
+              `scale=768:${outH}`,
+              outName,
+            ],
+            { cwd: dir },
+          );
           const buf = await readFile(join(dir, outName));
           const objectPath = `${canvasId}/frames/${randomUUID()}.png`;
           // Direct user uploads to project-assets are RLS-restricted, so the
@@ -147,10 +164,7 @@ export function createVideoFramesTool(deps: {
         "从参考视频中均匀抽取关键帧并直接放到当前画布上。用于'分镜解析/参考视频分析'场景：videoUrl 可以是画布视频元素的 storage 路径（如 '<canvasId>/videos/xxx.mp4'）或公开 http URL。抽完帧后请基于帧内容输出分镜解析。",
       schema: z.object({
         videoUrl: z.string().describe("视频 storage 路径或 http(s) URL"),
-        frames: z
-          .number()
-          .optional()
-          .describe("抽取帧数，默认 6，范围 2-12"),
+        frames: z.number().optional().describe("抽取帧数，默认 6，范围 2-12"),
       }),
     },
   );

@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, memo } from "react";
-import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
   Circle,
@@ -19,27 +17,29 @@ import {
   Type,
   Video,
 } from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { isVideoUrl } from "../lib/canvas-elements";
 import {
-  createImageGeneratorElement,
-  isImageGeneratorElement,
-  getImageGeneratorData,
   type ImageGeneratorData,
+  createImageGeneratorElement,
+  getImageGeneratorData,
+  isImageGeneratorElement,
 } from "../lib/canvas-image-generator";
 import {
-  createVideoGeneratorElement,
-  isVideoGeneratorElement,
-  getVideoGeneratorData,
   type VideoGeneratorData,
+  createVideoGeneratorElement,
+  getVideoGeneratorData,
+  isVideoGeneratorElement,
 } from "../lib/canvas-video-generator";
-import { isVideoUrl } from "../lib/canvas-elements";
 import { createSubject } from "../lib/server-api";
-import { ImageGeneratorPanel } from "./canvas/image-generator-panel";
-import { ImageEditModal } from "./canvas/image-edit-modal";
-import { SubjectLibraryDialog } from "./canvas/subject-library-dialog";
 import { BatchGenerateDialog } from "./canvas/batch-generate-dialog";
+import { ImageEditModal } from "./canvas/image-edit-modal";
+import { ImageGeneratorPanel } from "./canvas/image-generator-panel";
 import { PitchDeckDialog } from "./canvas/pitch-deck-dialog";
 import { StoryboardDialog } from "./canvas/storyboard-dialog";
+import { SubjectLibraryDialog } from "./canvas/subject-library-dialog";
 
 /** Floating trigger shown under a selected image element: AI 编辑 + 存为主体. */
 function ImageEditTrigger({
@@ -71,13 +71,17 @@ function ImageEditTrigger({
       ?.getSceneElements?.()
       .find((e: any) => e.id === sourceId);
     const files = excalidrawApi?.getFiles?.() ?? {};
-    const dataURL: string | undefined = el?.fileId ? files[el.fileId]?.dataURL : undefined;
+    const dataURL: string | undefined = el?.fileId
+      ? files[el.fileId]?.dataURL
+      : undefined;
     if (!dataURL) return;
     setSaving(true);
     try {
       const title: string = el?.customData?.title ?? "";
       await createSubject(accessToken, {
-        name: title ? title.slice(0, 60) : `主体-${new Date().toLocaleTimeString()}`,
+        name: title
+          ? title.slice(0, 60)
+          : `主体-${new Date().toLocaleTimeString()}`,
         category: "other",
         imageDataUrl: dataURL,
       });
@@ -99,7 +103,13 @@ function ImageEditTrigger({
         onClick={onEdit}
         className="flex items-center gap-1.5 rounded-full border-[0.5px] border-accent bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-card backdrop-blur-lg hover:bg-accent/10"
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+        <svg
+          aria-hidden="true"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
           <path d="M7.314 1.451a5.527 5.527 0 0 0 5.519 5.242v.614a5.527 5.527 0 0 0-5.519 5.242l-.007.284h-.614l-.007-.284a5.527 5.527 0 0 0-5.519-5.242v-.614a5.527 5.527 0 0 0 5.519-5.242l.007-.284h.614zm4.31 8.125c.042.835.733 1.5 1.58 1.5v.176c-.847 0-1.538.664-1.58 1.5l-.002.081h-.176l-.002-.081a1.58 1.58 0 0 0-1.579-1.5v-.176c.846 0 1.537-.665 1.58-1.5l.001-.08h.176zM7 4.204A6.6 6.6 0 0 1 4.205 7 6.6 6.6 0 0 1 7 9.795 6.6 6.6 0 0 1 9.794 7 6.6 6.6 0 0 1 7 4.204" />
         </svg>
         AI 编辑
@@ -110,7 +120,13 @@ function ImageEditTrigger({
         disabled={saving || saved}
         className="flex items-center gap-1.5 rounded-full border-[0.5px] border-border bg-card/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-card backdrop-blur-lg hover:bg-muted disabled:opacity-60"
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+        <svg
+          aria-hidden="true"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
           <path d="M16 2H8C6.34 2 5 3.34 5 5v14c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3zm-2 14h-4v-2h4v2zm0-4h-4V8h4v4z" />
         </svg>
         {saving ? "保存中…" : saved ? "已存主体" : "存为主体"}
@@ -119,9 +135,9 @@ function ImageEditTrigger({
     document.body,
   );
 }
+import { useLocale } from "@/lib/i18n";
 import { VideoGeneratorPanel } from "./canvas/video-generator-panel";
 import { VideoPlayerPanel } from "./canvas/video-player-panel";
-import { useLocale } from "@/lib/i18n";
 
 type ToolType =
   | "hand"
@@ -148,7 +164,10 @@ const TOOL_GROUPS: (ToolType | null)[] = [
   "image",
 ];
 
-const TOOL_ICONS: Record<ToolType, React.ComponentType<{ className?: string }>> = {
+const TOOL_ICONS: Record<
+  ToolType,
+  React.ComponentType<{ className?: string }>
+> = {
   hand: Hand,
   selection: MousePointer2,
   rectangle: Square,
@@ -209,6 +228,7 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center bg-muted">
         <svg
+          aria-hidden="true"
           className="h-12 w-12 text-muted-foreground/40"
           viewBox="0 0 24 24"
           fill="currentColor"
@@ -217,7 +237,12 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
         </svg>
         {model && (
           <span className="mt-2 rounded-full bg-foreground/5 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {model.split("/").pop()?.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+            {model
+              .split("/")
+              .pop()
+              ?.split("-")
+              .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" ")}
           </span>
         )}
         <span className="mt-1 text-[11px] text-muted-foreground">
@@ -237,13 +262,21 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
   );
 });
 
-export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: CanvasToolMenuProps) {
+export function CanvasToolMenu({
+  accessToken,
+  excalidrawApi,
+  leftPanelOpen,
+}: CanvasToolMenuProps) {
   const { t } = useLocale();
   const [activeTool, setActiveTool] = useState<string>("selection");
 
   // Image generator state
-  const [activeGeneratorId, setActiveGeneratorId] = useState<string | null>(null);
-  const [generatorData, setGeneratorData] = useState<ImageGeneratorData | null>(null);
+  const [activeGeneratorId, setActiveGeneratorId] = useState<string | null>(
+    null,
+  );
+  const [generatorData, setGeneratorData] = useState<ImageGeneratorData | null>(
+    null,
+  );
   const [generatorBounds, setGeneratorBounds] = useState<{
     x: number;
     y: number;
@@ -253,7 +286,9 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
 
   // Video generator state
   const [activeVideoGenId, setActiveVideoGenId] = useState<string | null>(null);
-  const [videoGenData, setVideoGenData] = useState<VideoGeneratorData | null>(null);
+  const [videoGenData, setVideoGenData] = useState<VideoGeneratorData | null>(
+    null,
+  );
   const [videoGenBounds, setVideoGenBounds] = useState<{
     x: number;
     y: number;
@@ -262,7 +297,9 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
   } | null>(null);
 
   // Video player state (for completed video elements)
-  const [activeVideoPlayerId, setActiveVideoPlayerId] = useState<string | null>(null);
+  const [activeVideoPlayerId, setActiveVideoPlayerId] = useState<string | null>(
+    null,
+  );
   const [videoPlayerData, setVideoPlayerData] = useState<{
     videoUrl: string;
     mimeType: string;
@@ -270,16 +307,29 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
     title?: string;
   } | null>(null);
   const [videoPlayerBounds, setVideoPlayerBounds] = useState<{
-    x: number; y: number; width: number; height: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
   } | null>(null);
 
   // Image edit (圈选重绘 / 扩图) state
-  const [activeEditImageId, setActiveEditImageId] = useState<string | null>(null);
+  const [activeEditImageId, setActiveEditImageId] = useState<string | null>(
+    null,
+  );
   const [editImageBounds, setEditImageBounds] = useState<{
-    x: number; y: number; width: number; height: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
   } | null>(null);
   const [editTarget, setEditTarget] = useState<{
-    id: string; fileId: string; x: number; y: number; width: number; height: number;
+    id: string;
+    fileId: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
   } | null>(null);
 
   // P1 dialogs
@@ -350,14 +400,20 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
       (elements: any[], appState: any) => {
         // --- Tool sync (cheap string comparison, skip if unchanged) ---
         const tool = appState?.activeTool?.type;
-        if (tool) setActiveTool((prev: string) => prev === tool ? prev : tool);
+        if (tool)
+          setActiveTool((prev: string) => (prev === tool ? prev : tool));
 
         const scrollX = appState?.scrollX ?? 0;
         const scrollY = appState?.scrollY ?? 0;
         const zoom = appState?.zoom?.value ?? 1;
         // Only update scroll/zoom state if values actually changed
         setCanvasScrollZoom((prev) => {
-          if (prev.scrollX === scrollX && prev.scrollY === scrollY && prev.zoom === zoom) return prev;
+          if (
+            prev.scrollX === scrollX &&
+            prev.scrollY === scrollY &&
+            prev.zoom === zoom
+          )
+            return prev;
           return { scrollX, scrollY, zoom };
         });
 
@@ -382,25 +438,45 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
               const data = getImageGeneratorData(sel);
               setActiveGeneratorId(sel.id as string);
               setGeneratorData(data);
-              if (currentVideoId) { setActiveVideoGenId(null); setVideoGenData(null); setVideoGenBounds(null); }
-              if (activeVideoPlayerIdRef.current) { setActiveVideoPlayerId(null); setVideoPlayerData(null); setVideoPlayerBounds(null); }
+              if (currentVideoId) {
+                setActiveVideoGenId(null);
+                setVideoGenData(null);
+                setVideoGenBounds(null);
+              }
+              if (activeVideoPlayerIdRef.current) {
+                setActiveVideoPlayerId(null);
+                setVideoPlayerData(null);
+                setVideoPlayerBounds(null);
+              }
             }
             // Always update bounds (element may have been moved/resized)
             setGeneratorBounds({
-              x: sel.x as number, y: sel.y as number,
-              width: sel.width as number, height: sel.height as number,
+              x: sel.x as number,
+              y: sel.y as number,
+              width: sel.width as number,
+              height: sel.height as number,
             });
           } else if (isVideoGeneratorElement(sel)) {
             if (currentVideoId !== sel.id) {
               const data = getVideoGeneratorData(sel);
               setActiveVideoGenId(sel.id as string);
               setVideoGenData(data);
-              if (currentId) { setActiveGeneratorId(null); setGeneratorData(null); setGeneratorBounds(null); }
-              if (activeVideoPlayerIdRef.current) { setActiveVideoPlayerId(null); setVideoPlayerData(null); setVideoPlayerBounds(null); }
+              if (currentId) {
+                setActiveGeneratorId(null);
+                setGeneratorData(null);
+                setGeneratorBounds(null);
+              }
+              if (activeVideoPlayerIdRef.current) {
+                setActiveVideoPlayerId(null);
+                setVideoPlayerData(null);
+                setVideoPlayerBounds(null);
+              }
             }
             setVideoGenBounds({
-              x: sel.x as number, y: sel.y as number,
-              width: sel.width as number, height: sel.height as number,
+              x: sel.x as number,
+              y: sel.y as number,
+              width: sel.width as number,
+              height: sel.height as number,
             });
           } else if (
             sel.type === "embeddable" &&
@@ -414,26 +490,50 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
                 videoUrl: videoLink,
                 mimeType: (sel.customData?.mimeType as string) ?? "video/mp4",
                 ...(sel.customData?.durationSeconds != null
-                  ? { durationSeconds: sel.customData.durationSeconds as number }
+                  ? {
+                      durationSeconds: sel.customData.durationSeconds as number,
+                    }
                   : {}),
                 ...(sel.customData?.title != null
                   ? { title: sel.customData.title as string }
                   : {}),
               });
-              if (currentId) { setActiveGeneratorId(null); setGeneratorData(null); setGeneratorBounds(null); }
-              if (currentVideoId) { setActiveVideoGenId(null); setVideoGenData(null); setVideoGenBounds(null); }
+              if (currentId) {
+                setActiveGeneratorId(null);
+                setGeneratorData(null);
+                setGeneratorBounds(null);
+              }
+              if (currentVideoId) {
+                setActiveVideoGenId(null);
+                setVideoGenData(null);
+                setVideoGenBounds(null);
+              }
             }
             setVideoPlayerBounds({
-              x: sel.x as number, y: sel.y as number,
-              width: sel.width as number, height: sel.height as number,
+              x: sel.x as number,
+              y: sel.y as number,
+              width: sel.width as number,
+              height: sel.height as number,
             });
           } else if (sel.type === "image" && (sel.fileId as string)) {
             // P0: selected a real image element -- offer 圈选重绘 / 扩图
             if (activeEditImageIdRef.current !== sel.id) {
               setActiveEditImageId(sel.id as string);
-              if (currentId) { setActiveGeneratorId(null); setGeneratorData(null); setGeneratorBounds(null); }
-              if (currentVideoId) { setActiveVideoGenId(null); setVideoGenData(null); setVideoGenBounds(null); }
-              if (activeVideoPlayerIdRef.current) { setActiveVideoPlayerId(null); setVideoPlayerData(null); setVideoPlayerBounds(null); }
+              if (currentId) {
+                setActiveGeneratorId(null);
+                setGeneratorData(null);
+                setGeneratorBounds(null);
+              }
+              if (currentVideoId) {
+                setActiveVideoGenId(null);
+                setVideoGenData(null);
+                setVideoGenBounds(null);
+              }
+              if (activeVideoPlayerIdRef.current) {
+                setActiveVideoPlayerId(null);
+                setVideoPlayerData(null);
+                setVideoPlayerBounds(null);
+              }
             }
             setEditImageBounds({
               x: sel.x as number,
@@ -471,8 +571,7 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
         const genKey =
           generatingRaw
             .map(
-              (el: any) =>
-                `${el.id}:${el.x}:${el.y}:${el.width}:${el.height}`
+              (el: any) => `${el.id}:${el.x}:${el.y}:${el.width}:${el.height}`,
             )
             .join("|") + `@${scrollX}:${scrollY}:${zoom}`;
 
@@ -484,7 +583,9 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
             screenY: ((el.y as number) + scrollY) * zoom,
             screenW: (el.width as number) * zoom,
             screenH: (el.height as number) * zoom,
-            ...(el.customData?.model ? { model: el.customData.model as string } : {}),
+            ...(el.customData?.model
+              ? { model: el.customData.model as string }
+              : {}),
           }));
           setGeneratingElements(generating);
         }
@@ -744,8 +845,12 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
           elementBounds={videoPlayerBounds}
           videoUrl={videoPlayerData.videoUrl}
           mimeType={videoPlayerData.mimeType}
-          {...(videoPlayerData.durationSeconds != null ? { durationSeconds: videoPlayerData.durationSeconds } : {})}
-          {...(videoPlayerData.title != null ? { title: videoPlayerData.title } : {})}
+          {...(videoPlayerData.durationSeconds != null
+            ? { durationSeconds: videoPlayerData.durationSeconds }
+            : {})}
+          {...(videoPlayerData.title != null
+            ? { title: videoPlayerData.title }
+            : {})}
           canvasScrollZoom={canvasScrollZoom}
           onClose={handleCloseVideoPlayer}
         />
@@ -833,7 +938,6 @@ export function CanvasToolMenu({ accessToken, excalidrawApi, leftPanelOpen }: Ca
           </>,
           document.body,
         )}
-
     </>
   );
 }

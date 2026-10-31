@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { assignFileNames, pickExportTargets, sanitizeFileName } from "./batch-export";
+import {
+  assignFileNames,
+  pickExportTargets,
+  sanitizeFileName,
+} from "./batch-export";
 
 describe("sanitizeFileName", () => {
   it("去掉路径分隔符与 Windows 保留字符", () => {
-    expect(sanitizeFileName("a/b:c*d?e\"f<g>h|i", 0)).toBe("a-b-c-d-e-f-g-h-i");
+    expect(sanitizeFileName('a/b:c*d?e"f<g>h|i', 0)).toBe("a-b-c-d-e-f-g-h-i");
   });
 
   it("空名回退到两位序号", () => {
@@ -20,7 +24,12 @@ describe("sanitizeFileName", () => {
 describe("pickExportTargets", () => {
   const scene = [
     { id: "a", type: "image", fileId: "f1", customData: { title: "阅读角" } },
-    { id: "b", type: "image", fileId: "f1", customData: { title: "阅读角副本" } }, // 同文件
+    {
+      id: "b",
+      type: "image",
+      fileId: "f1",
+      customData: { title: "阅读角副本" },
+    }, // 同文件
     { id: "c", type: "image", fileId: "f2" },
     { id: "d", type: "image", fileId: null }, // 生成中/空占位
     { id: "e", type: "image", fileId: "f3", isDeleted: true }, // 已删除
@@ -61,6 +70,8 @@ describe("assignFileNames", () => {
   });
 
   it("jpeg 用 jpg 扩展名", () => {
-    expect(assignFileNames([{ id: "1", fileId: "f", baseName: "a" }], "jpg")).toEqual(["a.jpg"]);
+    expect(
+      assignFileNames([{ id: "1", fileId: "f", baseName: "a" }], "jpg"),
+    ).toEqual(["a.jpg"]);
   });
 });

@@ -8,13 +8,10 @@
  * 这里绝不回显完整 key。
  */
 
-import { useEffect, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useEffect, useState } from "react";
 
-import {
-  fetchProviderStatus,
-  type ProviderStatus,
-} from "@/lib/server-api";
+import { type ProviderStatus, fetchProviderStatus } from "@/lib/server-api";
 
 export function ProvidersSection() {
   const { t } = useLocale();
@@ -42,7 +39,8 @@ export function ProvidersSection() {
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">
-        {t("密钥只保存在本机")} <code className="rounded bg-muted px-1">.env.local</code>{" "}
+        {t("密钥只保存在本机")}{" "}
+        <code className="rounded bg-muted px-1">.env.local</code>{" "}
         中，不会进入数据库或 git。改完 .env.local 后重启{" "}
         <code className="rounded bg-muted px-1">pnpm dev</code> {t("生效。")}
       </p>
@@ -72,7 +70,11 @@ export function ProvidersSection() {
                       : "bg-muted text-muted-foreground"
                 }`}
               >
-                {p.configured ? "✓ 已配置" : p.reserved ? "预留接入位" : "未配置"}
+                {p.configured
+                  ? "✓ 已配置"
+                  : p.reserved
+                    ? "预留接入位"
+                    : "未配置"}
               </span>
             </div>
 

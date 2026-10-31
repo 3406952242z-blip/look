@@ -333,18 +333,23 @@ export function createVideoGenerateTool(deps?: {
       // 与 generate_image 同样的坑：模型传的是 assetId 或画布元素 id，不是 URL。
       // 之前这里没有任何解析，runVideoGenerate 的过滤把非 http/data 的引用全丢掉，
       // 图生视频就静默降级成文生视频——工具仍返回 success，用户只看到"和参考没关系"。
-      const attachmentMap = (config as any)?.configurable?.user_attachment_map as
-        | Record<string, string>
-        | undefined;
+      const attachmentMap = (config as any)?.configurable
+        ?.user_attachment_map as Record<string, string> | undefined;
       const mappedInput =
         input.inputImages?.length && attachmentMap
           ? {
               ...input,
-              inputImages: input.inputImages.map((ref) => attachmentMap[ref] ?? ref),
+              inputImages: input.inputImages.map(
+                (ref) => attachmentMap[ref] ?? ref,
+              ),
             }
           : input;
 
-      const result = await runVideoGenerate(mappedInput, deps?.submitVideoJob, models);
+      const result = await runVideoGenerate(
+        mappedInput,
+        deps?.submitVideoJob,
+        models,
+      );
       // 给了参考图却全被过滤掉时，要明说，不能装作成功
       const providedRefs = input.inputImages?.length ?? 0;
       const keptRefs = mappedInput.inputImages?.length ?? 0;

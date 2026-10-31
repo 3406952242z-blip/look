@@ -69,10 +69,19 @@ const NEAR_ALIGN_PX = 3;
 const MIN_CONTRAST = 3;
 
 function isVisible(element: ReviewElement): boolean {
-  return !element.isDeleted && Number.isFinite(element.x) && Number.isFinite(element.y);
+  return (
+    !element.isDeleted &&
+    Number.isFinite(element.x) &&
+    Number.isFinite(element.y)
+  );
 }
 
-function bounds(element: ReviewElement): { left: number; top: number; right: number; bottom: number } {
+function bounds(element: ReviewElement): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+} {
   const width = element.width ?? 0;
   const height = element.height ?? 0;
   return {
@@ -87,7 +96,9 @@ function intersects(
   a: { left: number; top: number; right: number; bottom: number },
   b: { left: number; top: number; right: number; bottom: number },
 ): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  return (
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+  );
 }
 
 /** #rgb / #rrggbb / rgb(...) → linear-ish relative luminance (0..1). */
@@ -148,14 +159,18 @@ function findArtboard(live: readonly ReviewElement[]): ReviewElement | null {
   const boxes = live.map(bounds);
   const contentArea =
     Math.max(...boxes.map((box) => box.right)) -
-    Math.min(...boxes.map((box) => box.left)) === 0
+      Math.min(...boxes.map((box) => box.left)) ===
+    0
       ? 0
-      : (Math.max(...boxes.map((box) => box.right)) - Math.min(...boxes.map((box) => box.left))) *
-        (Math.max(...boxes.map((box) => box.bottom)) - Math.min(...boxes.map((box) => box.top)));
+      : (Math.max(...boxes.map((box) => box.right)) -
+          Math.min(...boxes.map((box) => box.left))) *
+        (Math.max(...boxes.map((box) => box.bottom)) -
+          Math.min(...boxes.map((box) => box.top)));
   if (contentArea <= 0) return null;
 
   const largest = candidates.reduce((best, element) =>
-    (element.width ?? 0) * (element.height ?? 0) > (best.width ?? 0) * (best.height ?? 0)
+    (element.width ?? 0) * (element.height ?? 0) >
+    (best.width ?? 0) * (best.height ?? 0)
       ? element
       : best,
   );
@@ -184,14 +199,21 @@ export function reviewCanvas(
         title: `字号 ${Math.round(size)}px 过小`,
         detail: `「${(element.text ?? "").slice(0, 16) || "文字"}」小于 ${MIN_TEXT_PX}px，手机上几乎不可读。`,
         elementIds: [element.id],
-        fix: { kind: "fontSize", elementIds: [element.id], value: MIN_TEXT_PX + 2 },
+        fix: {
+          kind: "fontSize",
+          elementIds: [element.id],
+          value: MIN_TEXT_PX + 2,
+        },
       });
     }
   }
 
   // 2. Text that dissolves into the background.
   for (const element of textElements) {
-    const ratio = contrastRatio(element.strokeColor ?? "#1e1e1e", canvasBackground);
+    const ratio = contrastRatio(
+      element.strokeColor ?? "#1e1e1e",
+      canvasBackground,
+    );
     if (ratio !== null && ratio < MIN_CONTRAST) {
       issues.push({
         id: `contrast-${element.id}`,
@@ -287,7 +309,9 @@ export function reviewCanvas(
   }
 
   // 5. Empty text boxes render as nothing and are usually leftovers.
-  const emptyText = textElements.filter((element) => (element.text ?? "").trim() === "");
+  const emptyText = textElements.filter(
+    (element) => (element.text ?? "").trim() === "",
+  );
   if (emptyText.length > 0) {
     issues.push({
       id: "empty-text",
@@ -295,14 +319,19 @@ export function reviewCanvas(
       title: `${emptyText.length} 个空文本框`,
       detail: "空文本框不会显示任何内容，确认是占位还是残留。",
       elementIds: emptyText.map((element) => element.id),
-      fix: { kind: "delete", elementIds: emptyText.map((element) => element.id) },
+      fix: {
+        kind: "delete",
+        elementIds: emptyText.map((element) => element.id),
+      },
     });
   }
 
   // 6. Type scale: many near-identical sizes read as an accident, not a hierarchy.
-  const sizes = [...new Set(textElements.map((element) => Math.round(element.fontSize ?? 20)))].sort(
-    (a, b) => b - a,
-  );
+  const sizes = [
+    ...new Set(
+      textElements.map((element) => Math.round(element.fontSize ?? 20)),
+    ),
+  ].sort((a, b) => b - a);
   if (sizes.length > 4) {
     issues.push({
       id: "type-scale",
@@ -341,7 +370,9 @@ export function reviewCanvas(
   // These come from the project requirements, not from the drawing: text that must be
   // present, text that must not be, and a palette to stay inside.
   if (brief) {
-    const allText = textElements.map((element) => element.text ?? "").join("\n");
+    const allText = textElements
+      .map((element) => element.text ?? "")
+      .join("\n");
 
     for (const required of brief.requiredText ?? []) {
       const needle = required.trim();
@@ -360,7 +391,9 @@ export function reviewCanvas(
     for (const forbidden of brief.forbiddenText ?? []) {
       const needle = forbidden.trim();
       if (needle === "") continue;
-      const hit = textElements.find((element) => (element.text ?? "").includes(needle));
+      const hit = textElements.find((element) =>
+        (element.text ?? "").includes(needle),
+      );
       if (hit) {
         issues.push({
           id: `brief-forbidden-${needle}`,
@@ -372,7 +405,9 @@ export function reviewCanvas(
       }
     }
 
-    const brandColors = (brief.brandColors ?? []).map((hex) => hex.toUpperCase());
+    const brandColors = (brief.brandColors ?? []).map((hex) =>
+      hex.toUpperCase(),
+    );
     if (brandColors.length > 0) {
       const used = new Set(
         live
@@ -381,7 +416,9 @@ export function reviewCanvas(
           .map((color) => color.toUpperCase())
           .filter((color) => /^#[0-9A-F]{6}$/.test(color)),
       );
-      const offBrief = [...used].filter((color) => !brandColors.includes(color));
+      const offBrief = [...used].filter(
+        (color) => !brandColors.includes(color),
+      );
       if (used.size > 0 && offBrief.length === used.size) {
         issues.push({
           id: "brief-palette",

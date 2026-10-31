@@ -1,18 +1,22 @@
 import dns from "node:dns/promises";
 import net from "node:net";
-import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   communityProfileUpdateRequestSchema,
   inspirationCaptureRequestSchema,
   publicWorkRequestSchema,
   skillStartRequestSchema,
 } from "@loomic/shared";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ProjectService } from "../features/projects/project-service.js";
 import type { AdminSupabaseClient } from "../supabase/admin.js";
-import type { RequestAuthenticator, UserSupabaseClient } from "../supabase/user.js";
+import type {
+  RequestAuthenticator,
+  UserSupabaseClient,
+} from "../supabase/user.js";
 
 const MAX_FETCH_BYTES = 2 * 1024 * 1024;
-const untypedFrom = (client: unknown, table: string) => (client as { from: (name: string) => any }).from(table);
+const untypedFrom = (client: unknown, table: string) =>
+  (client as { from: (name: string) => any }).from(table);
 
 export async function registerCommunityRoutes(
   app: FastifyInstance,
@@ -26,20 +30,50 @@ export async function registerCommunityRoutes(
   app.get("/api/community/explore", async (_request, reply) => {
     const admin = options.getAdminClient();
     const [skillsResult, worksResult] = await Promise.all([
-      untypedFrom(admin, "skills").select("id,name,slug,description,category,author,metadata,is_featured").in("source", ["system", "community"]).order("is_featured", { ascending: false }).order("created_at", { ascending: false }),
-      untypedFrom(admin, "public_works").select("id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at,profiles!inner(display_name,public_slug,is_public)").eq("is_public", true).eq("profiles.is_public", true).order("created_at", { ascending: false }).limit(60),
+      untypedFrom(admin, "skills")
+        .select("id,name,slug,description,category,author,metadata,is_featured")
+        .in("source", ["system", "community"])
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false }),
+      untypedFrom(admin, "public_works")
+        .select(
+          "id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at,profiles!inner(display_name,public_slug,is_public)",
+        )
+        .eq("is_public", true)
+        .eq("profiles.is_public", true)
+        .order("created_at", { ascending: false })
+        .limit(60),
     ]);
-    if (skillsResult.error || worksResult.error) return reply.code(500).send({ error: { code: "explore_query_failed", message: "Unable to load Explore." } });
+    if (skillsResult.error || worksResult.error)
+      return reply.code(500).send({
+        error: {
+          code: "explore_query_failed",
+          message: "Unable to load Explore.",
+        },
+      });
     const skills = (skillsResult.data ?? []).map(mapSkill);
     const works = (worksResult.data ?? []).map(mapWork);
-    return reply.send({ skills, works, counts: { skills: skills.length, works: works.length } });
+    return reply.send({
+      skills,
+      works,
+      counts: { skills: skills.length, works: works.length },
+    });
   });
 
   app.get("/api/community/profile", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
-    const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").select("id,display_name,avatar_url,bio,public_slug,is_public").eq("id", user.id).single();
-    if (error || !data) return reply.code(404).send({ error: { code: "profile_not_found", message: "Profile not found." } });
+    const { data, error } = await untypedFrom(
+      options.createUserClient(user.accessToken),
+      "profiles",
+    )
+      .select("id,display_name,avatar_url,bio,public_slug,is_public")
+      .eq("id", user.id)
+      .single();
+    if (error || !data)
+      return reply.code(404).send({
+        error: { code: "profile_not_found", message: "Profile not found." },
+      });
     return reply.send({ profile: mapProfile(data) });
   });
 
@@ -49,15 +83,36 @@ export async function registerCommunityRoutes(
     try {
       const payload = communityProfileUpdateRequestSchema.parse(request.body);
       const updates: Record<string, unknown> = {};
-      if (payload.displayName !== undefined) updates.display_name = payload.displayName;
+      if (payload.displayName !== undefined)
+        updates.display_name = payload.displayName;
       if (payload.bio !== undefined) updates.bio = payload.bio;
-      if (payload.avatarUrl !== undefined) updates.avatar_url = payload.avatarUrl;
-      if (payload.publicSlug !== undefined) updates.public_slug = payload.publicSlug;
+      if (payload.avatarUrl !== undefined)
+        updates.avatar_url = payload.avatarUrl;
+      if (payload.publicSlug !== undefined)
+        updates.public_slug = payload.publicSlug;
       if (payload.isPublic !== undefined) updates.is_public = payload.isPublic;
-      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "profiles").update(updates).eq("id", user.id).select("id,display_name,avatar_url,bio,public_slug,is_public").single();
-      if (error || !data) return reply.code(error?.code === "23505" ? 409 : 500).send({ error: { code: "profile_update_failed", message: error?.code === "23505" ? "That public slug is already in use." : "Unable to update profile." } });
+      const { data, error } = await untypedFrom(
+        options.createUserClient(user.accessToken),
+        "profiles",
+      )
+        .update(updates)
+        .eq("id", user.id)
+        .select("id,display_name,avatar_url,bio,public_slug,is_public")
+        .single();
+      if (error || !data)
+        return reply.code(error?.code === "23505" ? 409 : 500).send({
+          error: {
+            code: "profile_update_failed",
+            message:
+              error?.code === "23505"
+                ? "That public slug is already in use."
+                : "Unable to update profile.",
+          },
+        });
       return reply.send({ profile: mapProfile(data) });
-    } catch (error) { return invalid(reply, error); }
+    } catch (error) {
+      return invalid(reply, error);
+    }
   });
 
   app.delete("/api/community/profile", async (request, reply) => {
@@ -68,26 +123,78 @@ export async function registerCommunityRoutes(
       untypedFrom(client, "public_works").delete().eq("user_id", user.id),
       untypedFrom(client, "inspiration_items").delete().eq("user_id", user.id),
     ]);
-    if (works.error || inspirations.error) return reply.code(500).send({ error: { code: "profile_delete_failed", message: "Unable to clear community profile." } });
-    const { error } = await untypedFrom(client, "profiles").update({ bio: "", avatar_url: null, public_slug: null, is_public: false }).eq("id", user.id);
-    if (error) return reply.code(500).send({ error: { code: "profile_delete_failed", message: "Unable to clear community profile." } });
+    if (works.error || inspirations.error)
+      return reply.code(500).send({
+        error: {
+          code: "profile_delete_failed",
+          message: "Unable to clear community profile.",
+        },
+      });
+    const { error } = await untypedFrom(client, "profiles")
+      .update({
+        bio: "",
+        avatar_url: null,
+        public_slug: null,
+        is_public: false,
+      })
+      .eq("id", user.id);
+    if (error)
+      return reply.code(500).send({
+        error: {
+          code: "profile_delete_failed",
+          message: "Unable to clear community profile.",
+        },
+      });
     return reply.code(204).send();
   });
 
   app.get("/api/community/profile/:slug", async (request, reply) => {
     const { slug } = request.params as { slug: string };
     const admin = options.getAdminClient();
-    const { data: profile, error } = await untypedFrom(admin, "profiles").select("id,display_name,avatar_url,bio,public_slug,is_public").eq("public_slug", slug).eq("is_public", true).maybeSingle();
-    if (error || !profile) return reply.code(404).send({ error: { code: "profile_not_found", message: "Public profile not found." } });
-    const { data: works } = await untypedFrom(admin, "public_works").select("id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at").eq("user_id", profile.id).eq("is_public", true).order("created_at", { ascending: false });
-    return reply.send({ profile: mapProfile(profile), works: (works ?? []).map(mapWork) });
+    const { data: profile, error } = await untypedFrom(admin, "profiles")
+      .select("id,display_name,avatar_url,bio,public_slug,is_public")
+      .eq("public_slug", slug)
+      .eq("is_public", true)
+      .maybeSingle();
+    if (error || !profile)
+      return reply.code(404).send({
+        error: {
+          code: "profile_not_found",
+          message: "Public profile not found.",
+        },
+      });
+    const { data: works } = await untypedFrom(admin, "public_works")
+      .select(
+        "id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at",
+      )
+      .eq("user_id", profile.id)
+      .eq("is_public", true)
+      .order("created_at", { ascending: false });
+    return reply.send({
+      profile: mapProfile(profile),
+      works: (works ?? []).map(mapWork),
+    });
   });
 
   app.get("/api/community/works", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
-    const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "public_works").select("id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at").eq("user_id", user.id).order("created_at", { ascending: false });
-    if (error) return reply.code(500).send({ error: { code: "works_query_failed", message: "Unable to load works." } });
+    const { data, error } = await untypedFrom(
+      options.createUserClient(user.accessToken),
+      "public_works",
+    )
+      .select(
+        "id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at",
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error)
+      return reply.code(500).send({
+        error: {
+          code: "works_query_failed",
+          message: "Unable to load works.",
+        },
+      });
     return reply.send({ works: (data ?? []).map(mapWork) });
   });
 
@@ -96,10 +203,33 @@ export async function registerCommunityRoutes(
     if (!user) return unauthorized(reply);
     try {
       const payload = publicWorkRequestSchema.parse(request.body);
-      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "public_works").insert({ user_id: user.id, title: payload.title, image_url: payload.imageUrl, description: payload.description ?? "", project_id: payload.projectId ?? null, is_public: payload.isPublic ?? true }).select("id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at").single();
-      if (error || !data) return reply.code(500).send({ error: { code: "work_create_failed", message: "Unable to save work." } });
+      const { data, error } = await untypedFrom(
+        options.createUserClient(user.accessToken),
+        "public_works",
+      )
+        .insert({
+          user_id: user.id,
+          title: payload.title,
+          image_url: payload.imageUrl,
+          description: payload.description ?? "",
+          project_id: payload.projectId ?? null,
+          is_public: payload.isPublic ?? true,
+        })
+        .select(
+          "id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at",
+        )
+        .single();
+      if (error || !data)
+        return reply.code(500).send({
+          error: {
+            code: "work_create_failed",
+            message: "Unable to save work.",
+          },
+        });
       return reply.code(201).send({ work: mapWork(data) });
-    } catch (error) { return invalid(reply, error); }
+    } catch (error) {
+      return invalid(reply, error);
+    }
   });
 
   app.patch("/api/community/works/:id", async (request, reply) => {
@@ -110,30 +240,73 @@ export async function registerCommunityRoutes(
       const updates: Record<string, unknown> = {};
       if (payload.title !== undefined) updates.title = payload.title;
       if (payload.imageUrl !== undefined) updates.image_url = payload.imageUrl;
-      if (payload.description !== undefined) updates.description = payload.description;
-      if (payload.projectId !== undefined) updates.project_id = payload.projectId;
+      if (payload.description !== undefined)
+        updates.description = payload.description;
+      if (payload.projectId !== undefined)
+        updates.project_id = payload.projectId;
       if (payload.isPublic !== undefined) updates.is_public = payload.isPublic;
       const { id } = request.params as { id: string };
-      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "public_works").update(updates).eq("id", id).eq("user_id", user.id).select("id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at").single();
-      if (error || !data) return reply.code(404).send({ error: { code: "work_not_found", message: "Work not found." } });
+      const { data, error } = await untypedFrom(
+        options.createUserClient(user.accessToken),
+        "public_works",
+      )
+        .update(updates)
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .select(
+          "id,user_id,title,image_url,description,project_id,is_public,created_at,updated_at",
+        )
+        .single();
+      if (error || !data)
+        return reply.code(404).send({
+          error: { code: "work_not_found", message: "Work not found." },
+        });
       return reply.send({ work: mapWork(data) });
-    } catch (error) { return invalid(reply, error); }
+    } catch (error) {
+      return invalid(reply, error);
+    }
   });
 
   app.delete("/api/community/works/:id", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
     const { id } = request.params as { id: string };
-    const { error } = await untypedFrom(options.createUserClient(user.accessToken), "public_works").delete().eq("id", id).eq("user_id", user.id);
-    if (error) return reply.code(500).send({ error: { code: "work_delete_failed", message: "Unable to delete work." } });
+    const { error } = await untypedFrom(
+      options.createUserClient(user.accessToken),
+      "public_works",
+    )
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+    if (error)
+      return reply.code(500).send({
+        error: {
+          code: "work_delete_failed",
+          message: "Unable to delete work.",
+        },
+      });
     return reply.code(204).send();
   });
 
   app.get("/api/community/inspirations", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
-    const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "inspiration_items").select("id,source_url,source_kind,title,image_url,description,metadata,created_at").eq("user_id", user.id).order("created_at", { ascending: false });
-    if (error) return reply.code(500).send({ error: { code: "inspiration_query_failed", message: "Unable to load inspirations." } });
+    const { data, error } = await untypedFrom(
+      options.createUserClient(user.accessToken),
+      "inspiration_items",
+    )
+      .select(
+        "id,source_url,source_kind,title,image_url,description,metadata,created_at",
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error)
+      return reply.code(500).send({
+        error: {
+          code: "inspiration_query_failed",
+          message: "Unable to load inspirations.",
+        },
+      });
     return reply.send({ items: (data ?? []).map(mapInspiration) });
   });
 
@@ -143,18 +316,58 @@ export async function registerCommunityRoutes(
     try {
       const { url } = inspirationCaptureRequestSchema.parse(request.body);
       const captured = await captureUrl(url);
-      const { data, error } = await untypedFrom(options.createUserClient(user.accessToken), "inspiration_items").insert({ user_id: user.id, source_url: url, source_kind: captured.sourceKind, title: captured.title, image_url: captured.imageUrl, description: captured.description, metadata: captured.metadata }).select("id,source_url,source_kind,title,image_url,description,metadata,created_at").single();
-      if (error || !data) return reply.code(500).send({ error: { code: "inspiration_save_failed", message: "The URL was fetched but could not be saved." } });
+      const { data, error } = await untypedFrom(
+        options.createUserClient(user.accessToken),
+        "inspiration_items",
+      )
+        .insert({
+          user_id: user.id,
+          source_url: url,
+          source_kind: captured.sourceKind,
+          title: captured.title,
+          image_url: captured.imageUrl,
+          description: captured.description,
+          metadata: captured.metadata,
+        })
+        .select(
+          "id,source_url,source_kind,title,image_url,description,metadata,created_at",
+        )
+        .single();
+      if (error || !data)
+        return reply.code(500).send({
+          error: {
+            code: "inspiration_save_failed",
+            message: "The URL was fetched but could not be saved.",
+          },
+        });
       return reply.code(201).send({ item: mapInspiration(data) });
-    } catch (error) { return invalid(reply, error, "Unable to access that public URL. Nothing was saved."); }
+    } catch (error) {
+      return invalid(
+        reply,
+        error,
+        "Unable to access that public URL. Nothing was saved.",
+      );
+    }
   });
 
   app.delete("/api/community/inspirations/:id", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
     const { id } = request.params as { id: string };
-    const { error } = await untypedFrom(options.createUserClient(user.accessToken), "inspiration_items").delete().eq("id", id).eq("user_id", user.id);
-    if (error) return reply.code(500).send({ error: { code: "inspiration_delete_failed", message: "Unable to delete inspiration." } });
+    const { error } = await untypedFrom(
+      options.createUserClient(user.accessToken),
+      "inspiration_items",
+    )
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+    if (error)
+      return reply.code(500).send({
+        error: {
+          code: "inspiration_delete_failed",
+          message: "Unable to delete inspiration.",
+        },
+      });
     return reply.code(204).send();
   });
 
@@ -164,57 +377,131 @@ export async function registerCommunityRoutes(
     try {
       const payload = skillStartRequestSchema.parse(request.body ?? {});
       const client = options.createUserClient(user.accessToken);
-      const { data: skill, error } = await untypedFrom(client, "skills").select("id,name,slug,metadata").eq("id", (request.params as { id: string }).id).maybeSingle();
-      if (error || !skill) return reply.code(404).send({ error: { code: "skill_not_found", message: "Skill not found." } });
+      const { data: skill, error } = await untypedFrom(client, "skills")
+        .select("id,name,slug,metadata")
+        .eq("id", (request.params as { id: string }).id)
+        .maybeSingle();
+      if (error || !skill)
+        return reply.code(404).send({
+          error: { code: "skill_not_found", message: "Skill not found." },
+        });
       const metadata = (skill.metadata ?? {}) as Record<string, unknown>;
-      const inputs = Array.isArray(metadata.inputs) ? metadata.inputs as Array<{ key?: string; label?: string }> : [];
-      const outputs = Array.isArray(metadata.outputs) ? metadata.outputs.filter((item): item is string => typeof item === "string") : [];
-      const examples = Array.isArray(metadata.examples) ? metadata.examples.filter((item): item is string => typeof item === "string") : [];
+      const inputs = Array.isArray(metadata.inputs)
+        ? (metadata.inputs as Array<{ key?: string; label?: string }>)
+        : [];
+      const outputs = Array.isArray(metadata.outputs)
+        ? metadata.outputs.filter(
+            (item): item is string => typeof item === "string",
+          )
+        : [];
+      const examples = Array.isArray(metadata.examples)
+        ? metadata.examples.filter(
+            (item): item is string => typeof item === "string",
+          )
+        : [];
       const values = payload.values;
       const prompt = `Use the ${skill.name} skill.\nInputs:\n${inputs.map((item) => `- ${item.label ?? item.key ?? "input"}: ${values[item.key ?? ""] ?? "(not provided)"}`).join("\n")}\nOutputs:\n${outputs.map((item) => `- ${item}`).join("\n")}`;
-      const brief = { skill: { slug: skill.slug, name: skill.name }, inputs: values, outputs, examples, prompt };
+      const brief = {
+        skill: { slug: skill.slug, name: skill.name },
+        inputs: values,
+        outputs,
+        examples,
+        prompt,
+      };
       if (payload.action === "brief") return reply.send({ brief });
-      const project = await options.projectService.createProject(user, { name: `${skill.name} brief`, description: prompt });
-      return reply.send({ brief, canvasUrl: `/canvas?id=${project.primaryCanvas.id}&prompt=${encodeURIComponent(prompt)}` });
-    } catch (error) { return invalid(reply, error); }
+      const project = await options.projectService.createProject(user, {
+        name: `${skill.name} brief`,
+        description: prompt,
+      });
+      return reply.send({
+        brief,
+        canvasUrl: `/canvas?id=${project.primaryCanvas.id}&prompt=${encodeURIComponent(prompt)}`,
+      });
+    } catch (error) {
+      return invalid(reply, error);
+    }
   });
 }
 
 async function captureUrl(input: string) {
   let url = new URL(input);
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Only public HTTP(S) URLs are supported.");
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    throw new Error("Only public HTTP(S) URLs are supported.");
   let response: Response | null = null;
   for (let redirects = 0; redirects <= 3; redirects += 1) {
     await assertPublicUrl(url);
-    response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "Look-Inspiration-Capture/1.0" } });
+    response = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+      headers: { "user-agent": "Look-Inspiration-Capture/1.0" },
+    });
     if (response.status < 300 || response.status >= 400) break;
     const location = response.headers.get("location");
     if (!location) throw new Error("The URL redirected without a destination.");
     url = new URL(location, url);
   }
-  if (!response || response.status >= 300 && response.status < 400) throw new Error("Too many redirects.");
-  if (!response.ok) throw new Error(`Remote server returned HTTP ${response.status}.`);
-  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  if (!response || (response.status >= 300 && response.status < 400))
+    throw new Error("Too many redirects.");
+  if (!response.ok)
+    throw new Error(`Remote server returned HTTP ${response.status}.`);
+  const contentType = (
+    response.headers.get("content-type") ?? ""
+  ).toLowerCase();
   const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > MAX_FETCH_BYTES) throw new Error("The remote response is too large.");
+  if (length > MAX_FETCH_BYTES)
+    throw new Error("The remote response is too large.");
   if (contentType.startsWith("image/")) {
     await readLimited(response);
-    return { sourceKind: "image" as const, title: decodeURIComponent(url.pathname.split("/").pop() || "Image"), imageUrl: url.toString(), description: "", metadata: { contentType, fetchedUrl: url.toString() } };
+    return {
+      sourceKind: "image" as const,
+      title: decodeURIComponent(url.pathname.split("/").pop() || "Image"),
+      imageUrl: url.toString(),
+      description: "",
+      metadata: { contentType, fetchedUrl: url.toString() },
+    };
   }
-  if (!contentType.includes("text/html") && !contentType.includes("text/plain")) throw new Error("The URL is not a public image or HTML page.");
+  if (!contentType.includes("text/html") && !contentType.includes("text/plain"))
+    throw new Error("The URL is not a public image or HTML page.");
   const html = await readLimited(response);
   const title = matchMeta(html, "title") ?? url.hostname;
   const image = matchMeta(html, "og:image") ?? matchMeta(html, "twitter:image");
   let imageUrl: string | null = null;
-  if (image) { try { const candidate = new URL(image, url); await assertPublicUrl(candidate); imageUrl = candidate.toString(); } catch { imageUrl = null; } }
-  return { sourceKind: "webpage" as const, title: stripTags(title).slice(0, 300), imageUrl, description: stripTags(matchMeta(html, "description") ?? "").slice(0, 1000), metadata: { contentType, fetchedUrl: url.toString(), hasOgImage: Boolean(imageUrl) } };
+  if (image) {
+    try {
+      const candidate = new URL(image, url);
+      await assertPublicUrl(candidate);
+      imageUrl = candidate.toString();
+    } catch {
+      imageUrl = null;
+    }
+  }
+  return {
+    sourceKind: "webpage" as const,
+    title: stripTags(title).slice(0, 300),
+    imageUrl,
+    description: stripTags(matchMeta(html, "description") ?? "").slice(0, 1000),
+    metadata: {
+      contentType,
+      fetchedUrl: url.toString(),
+      hasOgImage: Boolean(imageUrl),
+    },
+  };
 }
 
 function matchMeta(html: string, name: string) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const meta = new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["'][^>]*>`, "i").exec(html) ?? new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["'][^>]*>`, "i").exec(html);
+  const meta =
+    new RegExp(
+      `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["'][^>]*>`,
+      "i",
+    ).exec(html) ??
+    new RegExp(
+      `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["'][^>]*>`,
+      "i",
+    ).exec(html);
   if (meta?.[1]) return meta[1];
-  if (name === "title") return /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() ?? null;
+  if (name === "title")
+    return /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() ?? null;
   return null;
 }
 
@@ -223,31 +510,132 @@ async function readLimited(response: Response) {
   if (!reader) return "";
   const chunks: Uint8Array[] = [];
   let total = 0;
-  while (true) { const { done, value } = await reader.read(); if (done) break; total += value.byteLength; if (total > MAX_FETCH_BYTES) { await reader.cancel(); throw new Error("The remote response is too large."); } chunks.push(value); }
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_FETCH_BYTES) {
+      await reader.cancel();
+      throw new Error("The remote response is too large.");
+    }
+    chunks.push(value);
+  }
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
 async function assertPublicUrl(url: URL) {
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Only HTTP(S) URLs are supported.");
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    throw new Error("Only HTTP(S) URLs are supported.");
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host === "metadata.google.internal" || host.endsWith(".local")) throw new Error("Private and local hosts are not allowed.");
-  const addresses = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true })).map((entry) => entry.address);
-  if (addresses.length === 0 || addresses.some(isPrivateAddress)) throw new Error("Private and local hosts are not allowed.");
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "metadata.google.internal" ||
+    host.endsWith(".local")
+  )
+    throw new Error("Private and local hosts are not allowed.");
+  const addresses = net.isIP(host)
+    ? [host]
+    : (await dns.lookup(host, { all: true })).map((entry) => entry.address);
+  if (addresses.length === 0 || addresses.some(isPrivateAddress))
+    throw new Error("Private and local hosts are not allowed.");
 }
 function isPrivateAddress(address: string) {
   if (net.isIPv4(address)) {
     const [a = -1, b = -1] = address.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      a >= 224
+    );
   }
-  const normalized = address.toLowerCase().split("%")[0] ?? address.toLowerCase();
-  if (normalized.startsWith("::ffff:")) return isPrivateAddress(normalized.slice(7));
-  return normalized === "::1" || normalized === "::" || normalized.startsWith("fc") || normalized.startsWith("fd") || /^fe[89ab]/.test(normalized) || normalized.startsWith("2001:db8:");
+  const normalized =
+    address.toLowerCase().split("%")[0] ?? address.toLowerCase();
+  if (normalized.startsWith("::ffff:"))
+    return isPrivateAddress(normalized.slice(7));
+  return (
+    normalized === "::1" ||
+    normalized === "::" ||
+    normalized.startsWith("fc") ||
+    normalized.startsWith("fd") ||
+    /^fe[89ab]/.test(normalized) ||
+    normalized.startsWith("2001:db8:")
+  );
 }
-function stripTags(value: string) { return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(); }
+function stripTags(value: string) {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 // email 不在 authenticated 的可读列里（迁移 20261030131000 有意收回），这里只映射能读的字段
-function mapProfile(row: any) { return { id: row.id, ...(row.email ? { email: row.email } : {}), displayName: row.display_name ?? "Creator", bio: row.bio ?? "", avatarUrl: row.avatar_url ?? null, publicSlug: row.public_slug ?? null, isPublic: Boolean(row.is_public) }; }
-function mapWork(row: any) { return { id: row.id, userId: row.user_id, title: row.title, imageUrl: row.image_url, description: row.description ?? "", projectId: row.project_id ?? null, isPublic: Boolean(row.is_public), createdAt: row.created_at, updatedAt: row.updated_at }; }
-function mapSkill(row: any) { return { id: row.id, name: row.name, slug: row.slug, description: row.description ?? "", category: row.category, author: row.author ?? "", metadata: row.metadata ?? {}, isFeatured: Boolean(row.is_featured) }; }
-function mapInspiration(row: any) { return { id: row.id, sourceUrl: row.source_url, sourceKind: row.source_kind, title: row.title, imageUrl: row.image_url ?? null, description: row.description ?? "", metadata: row.metadata ?? {}, createdAt: row.created_at }; }
-function unauthorized(reply: FastifyReply) { return reply.code(401).send({ error: { code: "unauthorized", message: "Missing or invalid bearer token." } }); }
-function invalid(reply: FastifyReply, error: unknown, fallback = "Invalid request.") { const message = error instanceof Error ? error.message : fallback; return reply.code(400).send({ error: { code: "invalid_request", message } }); }
+function mapProfile(row: any) {
+  return {
+    id: row.id,
+    ...(row.email ? { email: row.email } : {}),
+    displayName: row.display_name ?? "Creator",
+    bio: row.bio ?? "",
+    avatarUrl: row.avatar_url ?? null,
+    publicSlug: row.public_slug ?? null,
+    isPublic: Boolean(row.is_public),
+  };
+}
+function mapWork(row: any) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    imageUrl: row.image_url,
+    description: row.description ?? "",
+    projectId: row.project_id ?? null,
+    isPublic: Boolean(row.is_public),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+function mapSkill(row: any) {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description ?? "",
+    category: row.category,
+    author: row.author ?? "",
+    metadata: row.metadata ?? {},
+    isFeatured: Boolean(row.is_featured),
+  };
+}
+function mapInspiration(row: any) {
+  return {
+    id: row.id,
+    sourceUrl: row.source_url,
+    sourceKind: row.source_kind,
+    title: row.title,
+    imageUrl: row.image_url ?? null,
+    description: row.description ?? "",
+    metadata: row.metadata ?? {},
+    createdAt: row.created_at,
+  };
+}
+function unauthorized(reply: FastifyReply) {
+  return reply.code(401).send({
+    error: {
+      code: "unauthorized",
+      message: "Missing or invalid bearer token.",
+    },
+  });
+}
+function invalid(
+  reply: FastifyReply,
+  error: unknown,
+  fallback = "Invalid request.",
+) {
+  const message = error instanceof Error ? error.message : fallback;
+  return reply.code(400).send({ error: { code: "invalid_request", message } });
+}

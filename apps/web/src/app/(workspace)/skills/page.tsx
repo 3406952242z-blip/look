@@ -21,6 +21,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth-context";
+import { startSkill } from "@/lib/community-api";
+import { useLocale } from "@/lib/i18n";
 import {
   ApiAuthError,
   createSkill,
@@ -33,8 +35,6 @@ import {
   uninstallSkill,
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
-import { startSkill } from "@/lib/community-api";
-import { useLocale } from "@/lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Tab types
@@ -467,6 +467,7 @@ export default function SkillsPage() {
                 {/* Card 2 (overlapping) */}
                 <div className="absolute left-5 top-0 h-14 w-12 rounded-lg border border-border bg-card shadow-sm flex items-center justify-center">
                   <svg
+                    aria-hidden="true"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -540,7 +541,10 @@ export default function SkillsPage() {
       {/* === Marketplace Tab === */}
       {activeTab === "marketplace" && (
         <div className="space-y-6">
-          <PublishedPanel accessToken={getToken} onInstalled={handleExternalInstall} />
+          <PublishedPanel
+            accessToken={getToken}
+            onInstalled={handleExternalInstall}
+          />
           <MarketplacePanel
             accessToken={getToken}
             onInstalled={handleExternalInstall}

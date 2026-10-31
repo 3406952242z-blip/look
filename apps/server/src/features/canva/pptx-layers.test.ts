@@ -1,4 +1,4 @@
-import { zipSync, strToU8 } from "fflate";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { parsePptx } from "./pptx-layers.js";
@@ -44,7 +44,11 @@ describe("parsePptx", () => {
   });
 
   it("三种层都能认出来，且按文档顺序", () => {
-    expect(parsed.layers.map((l) => l.kind)).toEqual(["text", "shape", "image"]);
+    expect(parsed.layers.map((l) => l.kind)).toEqual([
+      "text",
+      "shape",
+      "image",
+    ]);
   });
 
   it("文字层带内容/字号/颜色/位置", () => {
@@ -71,7 +75,9 @@ describe("parsePptx", () => {
   });
 
   it("没有 slide 也不炸，返回空层而不是抛错", () => {
-    const empty = parsePptx(Buffer.from(zipSync({ "ppt/presentation.xml": strToU8("<p/>") })));
+    const empty = parsePptx(
+      Buffer.from(zipSync({ "ppt/presentation.xml": strToU8("<p/>") })),
+    );
     expect(empty.layers).toEqual([]);
   });
 });

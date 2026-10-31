@@ -1,18 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AgentSection } from "@/components/agent-section";
 import { BillingSection } from "@/components/billing-section";
 import { CreditUsageHistory } from "@/components/credits/credit-usage-history";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { MyApiSection } from "@/components/my-api-section";
 import { ProfileSection } from "@/components/profile-section";
 import { ProvidersSection } from "@/components/providers-section";
-import { MyApiSection } from "@/components/my-api-section";
-import { useLocale } from "@/lib/i18n";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { SettingsSkeleton } from "@/components/skeletons/settings-skeleton";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 import {
   ApiAuthError,
   fetchModels,
@@ -150,16 +150,18 @@ export default function SettingsPage() {
       <div className="max-w-xl">
         {activeTab === "profile" ? (
           <>
-          <div className="mb-4">
-            <p className="mb-2 text-sm font-medium">{t("界面语言")}</p>
-            <p className="mb-3 text-xs text-muted-foreground">{t("选择界面语言，随时可在顶栏切换。")}</p>
-            <LanguageSwitcher />
-          </div>
-          <ProfileSection
-            displayName={profile.displayName}
-            email={profile.email}
-            onSave={handleProfileSave}
-          />
+            <div className="mb-4">
+              <p className="mb-2 text-sm font-medium">{t("界面语言")}</p>
+              <p className="mb-3 text-xs text-muted-foreground">
+                {t("选择界面语言，随时可在顶栏切换。")}
+              </p>
+              <LanguageSwitcher />
+            </div>
+            <ProfileSection
+              displayName={profile.displayName}
+              email={profile.email}
+              onSave={handleProfileSave}
+            />
           </>
         ) : activeTab === "agent" ? (
           <AgentSection

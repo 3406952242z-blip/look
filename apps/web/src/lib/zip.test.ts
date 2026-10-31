@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { crc32, createZip, toDosDateTime, type ZipEntry } from "./zip";
+import { type ZipEntry, crc32, createZip, toDosDateTime } from "./zip";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
 function readU32(bytes: Uint8Array, offset: number): number {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
+  return new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  ).getUint32(offset, true);
 }
 function readU16(bytes: Uint8Array, offset: number): number {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(offset, true);
+  return new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  ).getUint16(offset, true);
 }
 
 describe("crc32", () => {
@@ -49,7 +57,7 @@ describe("createZip", () => {
 
     // 中央目录大小 = 每条 46 + 文件名长度
     const expectedCentralSize =
-      (46 + "1x1.png".length) + (46 + "16x9.png".length);
+      46 + "1x1.png".length + (46 + "16x9.png".length);
     expect(readU32(zip, eocdOffset + 12)).toBe(expectedCentralSize);
 
     // 中央目录起点可直接跳过去并读到签名
@@ -67,7 +75,9 @@ describe("createZip", () => {
     expect(text).toContain("16x9.png");
     // 内容字节紧跟文件名之后
     const localHeaderSize = 30 + "1x1.png".length;
-    expect(Array.from(zip.slice(localHeaderSize, localHeaderSize + 3))).toEqual([1, 2, 3]);
+    expect(Array.from(zip.slice(localHeaderSize, localHeaderSize + 3))).toEqual(
+      [1, 2, 3],
+    );
   });
 
   it("重名自动加序号，不覆盖", () => {

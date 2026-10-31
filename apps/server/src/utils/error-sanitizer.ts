@@ -31,7 +31,8 @@ const INFRA_PATTERN =
   /econnrefused|econnreset|etimedout|dns|socket|tls|certificate|connection terminated/i;
 // 只认「整轮任务超时」这类特征，裸的 timeout 太泛：
 // "postgres statement timeout" 是数据库问题，"etimedout" 是网络问题，都不该进这一类。
-const TIMEOUT_PATTERN = /timed out after|aborted after|exceeded \d+ ?s|run timeout|request timeout/i;
+const TIMEOUT_PATTERN =
+  /timed out after|aborted after|exceeded \d+ ?s|run timeout|request timeout/i;
 
 const TOOL_SCHEMA_MESSAGE =
   "模型这次给的参数格式不对（不是服务故障），点「重试」通常就能继续；如果反复出现，把需求说得更具体一点。";
@@ -47,10 +48,17 @@ const MESSAGES: Record<ErrorClass, string> = {
   unknown_error: "请求处理失败，请重试。",
 };
 
-export type ClassifiedError = { code: ErrorClass; message: string; raw: string };
+export type ClassifiedError = {
+  code: ErrorClass;
+  message: string;
+  raw: string;
+};
 
 /** 只判定不打印，供需要自行决定日志级别的调用点使用 */
-export function classifyErrorOnly(error: unknown): { code: ErrorClass; message: string } {
+export function classifyErrorOnly(error: unknown): {
+  code: ErrorClass;
+  message: string;
+} {
   const raw = error instanceof Error ? error.message : String(error);
 
   // 必须是一条链。之前这里是两条独立的 if/else，第二条会把第一条的结果整个覆盖掉，
@@ -62,7 +70,8 @@ export function classifyErrorOnly(error: unknown): { code: ErrorClass; message: 
   //   3. provider → db → 网络 → 认证 —— 有具体关键词的在前
   let code: ErrorClass;
   if (TIMEOUT_PATTERN.test(raw)) code = "timeout_error";
-  else if (raw.includes("abort") || raw.includes("cancel")) code = "run_aborted";
+  else if (raw.includes("abort") || raw.includes("cancel"))
+    code = "run_aborted";
   else if (TOOL_SCHEMA_PATTERN.test(raw)) code = "tool_schema_error";
   else if (PROVIDER_PATTERN.test(raw)) code = "provider_error";
   else if (DB_PATTERN.test(raw)) code = "db_error";
@@ -83,11 +92,15 @@ export function classifyError(error: unknown): ClassifiedError {
     let cause = (error as { cause?: unknown }).cause as Error | undefined;
     let depth = 0;
     while (cause && depth < 5) {
-      console.error(`[error-classifier]   caused by: ${cause.message ?? String(cause)}`);
+      console.error(
+        `[error-classifier]   caused by: ${cause.message ?? String(cause)}`,
+      );
       cause = (cause as { cause?: unknown }).cause as Error | undefined;
       depth += 1;
     }
-    const withResponse = error as { response?: { status?: number; data?: unknown } };
+    const withResponse = error as {
+      response?: { status?: number; data?: unknown };
+    };
     if (withResponse.response) {
       console.error(
         `[error-classifier]   response status=${withResponse.response.status} body=${JSON.stringify(
@@ -96,7 +109,9 @@ export function classifyError(error: unknown): ClassifiedError {
       );
     }
     if (error.stack) {
-      console.error(`[error-classifier]   stack: ${error.stack.split("\n").slice(0, 4).join(" | ")}`);
+      console.error(
+        `[error-classifier]   stack: ${error.stack.split("\n").slice(0, 4).join(" | ")}`,
+      );
     }
   }
 

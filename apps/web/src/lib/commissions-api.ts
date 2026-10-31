@@ -43,8 +43,12 @@ async function unwrap<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function fetchCommissions(accessToken: string): Promise<Commission[]> {
-  const response = await fetch(`${base()}/api/commissions`, { headers: authHeaders(accessToken) });
+export async function fetchCommissions(
+  accessToken: string,
+): Promise<Commission[]> {
+  const response = await fetch(`${base()}/api/commissions`, {
+    headers: authHeaders(accessToken),
+  });
   const body = await unwrap<{ commissions: Commission[] }>(response);
   return body.commissions;
 }
@@ -61,7 +65,10 @@ export async function createCommission(
 ): Promise<Commission> {
   const response = await fetch(`${base()}/api/commissions`, {
     method: "POST",
-    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+    headers: {
+      ...authHeaders(accessToken),
+      "content-type": "application/json",
+    },
     body: JSON.stringify(input),
   });
   const body = await unwrap<{ commission: Commission }>(response);
@@ -72,19 +79,28 @@ export async function updateCommission(
   accessToken: string,
   id: string,
   patch: Partial<
-    Pick<Commission, "name" | "prompt" | "cadence" | "aspectRatio" | "enabled" | "projectId">
+    Pick<
+      Commission,
+      "name" | "prompt" | "cadence" | "aspectRatio" | "enabled" | "projectId"
+    >
   >,
 ): Promise<Commission> {
   const response = await fetch(`${base()}/api/commissions/${id}`, {
     method: "PATCH",
-    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+    headers: {
+      ...authHeaders(accessToken),
+      "content-type": "application/json",
+    },
     body: JSON.stringify(patch),
   });
   const body = await unwrap<{ commission: Commission }>(response);
   return body.commission;
 }
 
-export async function deleteCommission(accessToken: string, id: string): Promise<void> {
+export async function deleteCommission(
+  accessToken: string,
+  id: string,
+): Promise<void> {
   const response = await fetch(`${base()}/api/commissions/${id}`, {
     method: "DELETE",
     headers: authHeaders(accessToken),
@@ -121,7 +137,10 @@ export type RunResult = {
   placementWarning?: string;
 };
 
-export async function testCommission(accessToken: string, id: string): Promise<RunResult> {
+export async function testCommission(
+  accessToken: string,
+  id: string,
+): Promise<RunResult> {
   const response = await fetch(`${base()}/api/commissions/${id}/test`, {
     method: "POST",
     headers: authHeaders(accessToken),
@@ -134,7 +153,9 @@ export async function fetchCommissionRuns(
   id: string,
 ): Promise<CommissionRun[]> {
   const body = await unwrap<{ runs: CommissionRun[] }>(
-    await fetch(`${base()}/api/commissions/${id}/runs`, { headers: authHeaders(accessToken) }),
+    await fetch(`${base()}/api/commissions/${id}/runs`, {
+      headers: authHeaders(accessToken),
+    }),
   );
   return body.runs;
 }

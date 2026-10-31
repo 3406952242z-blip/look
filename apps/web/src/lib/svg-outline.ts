@@ -66,7 +66,9 @@ export async function outlineSvgText(
   const keptFamilies = new Set<string>();
 
   for (const node of nodes) {
-    const family = parseFamily(node.getAttribute("font-family") ?? node.getAttribute("style"));
+    const family = parseFamily(
+      node.getAttribute("font-family") ?? node.getAttribute("style"),
+    );
     const weight = /bold|700/i.test(
       `${node.getAttribute("font-weight") ?? ""} ${node.getAttribute("style") ?? ""}`,
     )
@@ -76,7 +78,12 @@ export async function outlineSvgText(
     const content = node.textContent ?? "";
     const font = family ? await loadFont(family, weight, fontUrl) : null;
 
-    if (!font || !Number.isFinite(fontSize) || fontSize <= 0 || content.length === 0) {
+    if (
+      !font ||
+      !Number.isFinite(fontSize) ||
+      fontSize <= 0 ||
+      content.length === 0
+    ) {
       kept += 1;
       keptFamilies.add(family || "(no font-family)");
       continue;
@@ -86,9 +93,15 @@ export async function outlineSvgText(
     const y = Number.parseFloat(node.getAttribute("y") ?? "0");
     const anchor = node.getAttribute("text-anchor");
     const advance = font.getAdvanceWidth(content, fontSize);
-    const dx = anchor === "middle" ? -advance / 2 : anchor === "end" ? -advance : 0;
+    const dx =
+      anchor === "middle" ? -advance / 2 : anchor === "end" ? -advance : 0;
 
-    const paths = font.getPaths(content, (Number.isFinite(x) ? x : 0) + dx, Number.isFinite(y) ? y : 0, fontSize);
+    const paths = font.getPaths(
+      content,
+      (Number.isFinite(x) ? x : 0) + dx,
+      Number.isFinite(y) ? y : 0,
+      fontSize,
+    );
     const d = paths
       .map((path) => path.toPathData(2))
       .filter((segment) => segment.length > 0)
@@ -102,7 +115,13 @@ export async function outlineSvgText(
     const outline = doc.createElementNS("http://www.w3.org/2000/svg", "path");
     outline.setAttribute("d", d);
     outline.setAttribute("fill", node.getAttribute("fill") ?? "#000000");
-    for (const attr of ["transform", "opacity", "fill-opacity", "clip-path", "mask"]) {
+    for (const attr of [
+      "transform",
+      "opacity",
+      "fill-opacity",
+      "clip-path",
+      "mask",
+    ]) {
       const value = node.getAttribute(attr);
       if (value) outline.setAttribute(attr, value);
     }

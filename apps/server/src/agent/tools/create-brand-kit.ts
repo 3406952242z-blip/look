@@ -29,12 +29,15 @@ export function createBrandKitCreateTool(deps: {
   createUserClient: (accessToken: string) => any;
 }) {
   return tool(
-    async (input: {
-      name: string;
-      guidanceText?: string;
-      colors?: z.infer<typeof brandKitAssetSchema>[];
-      fonts?: z.infer<typeof fontAssetSchema>[];
-    }, config) => {
+    async (
+      input: {
+        name: string;
+        guidanceText?: string;
+        colors?: z.infer<typeof brandKitAssetSchema>[];
+        fonts?: z.infer<typeof fontAssetSchema>[];
+      },
+      config,
+    ) => {
       const accessToken = (config as any)?.configurable?.access_token;
       if (!accessToken) {
         return JSON.stringify({ error: "No access token available" });
@@ -114,7 +117,9 @@ export function createBrandKitCreateTool(deps: {
       description:
         "创建一个新的品牌套件（Brand Kit）。当用户要求生成/创建品牌套件、品牌规范时使用：一次调用写入套件名称、设计指导、主色板与字体。只写文字资产；logo 图片请另行用 generate_image 生成后提示用户在品牌套件页上传。",
       schema: z.object({
-        name: z.string().describe("品牌套件名称，例如 '公司品牌' 或 'XX 视觉规范'"),
+        name: z
+          .string()
+          .describe("品牌套件名称，例如 '公司品牌' 或 'XX 视觉规范'"),
         guidanceText: z
           .string()
           .optional()

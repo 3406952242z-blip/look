@@ -13,24 +13,41 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
 );
 
-const login = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: "POST",
-  headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "content-type": "application/json" },
-  body: JSON.stringify({ email: "test@loomic.dev", password: env.TEST_ACCOUNT_PASSWORD }),
-});
+const login = await fetch(
+  `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  {
+    method: "POST",
+    headers: {
+      apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email: "test@loomic.dev",
+      password: env.TEST_ACCOUNT_PASSWORD,
+    }),
+  },
+);
 const { access_token } = await login.json();
-const H = { Authorization: `Bearer ${access_token}`, "content-type": "application/json" };
+const H = {
+  Authorization: `Bearer ${access_token}`,
+  "content-type": "application/json",
+};
 const base = "http://127.0.0.1:8080";
 
-const list = await fetch(`${base}/api/projects`, { headers: H }).then((r) => r.json());
+const list = await fetch(`${base}/api/projects`, { headers: H }).then((r) =>
+  r.json(),
+);
 const projects = list.projects ?? [];
 
 const rows = [];
 for (const project of projects) {
-  const canvasId = project.primaryCanvas?.id ?? project.canvases?.[0]?.id ?? null;
+  const canvasId =
+    project.primaryCanvas?.id ?? project.canvases?.[0]?.id ?? null;
   let elementIds = [];
   if (canvasId) {
-    const body = await fetch(`${base}/api/canvases/${canvasId}`, { headers: H }).then((r) => r.json());
+    const body = await fetch(`${base}/api/canvases/${canvasId}`, {
+      headers: H,
+    }).then((r) => r.json());
     const content = body.canvas?.content ?? body.content;
     const parsed = typeof content === "string" ? safeParse(content) : content;
     elementIds = (parsed?.elements ?? []).map((element) => element.id);
@@ -69,6 +86,11 @@ if (targets.length > 0) {
     const body = res.status === 204 ? "" : await res.text();
     console.log(`DELETE ${id} → ${res.status} ${body.slice(0, 200)}`);
   }
-  const after = await fetch(`${base}/api/projects`, { headers: H }).then((r) => r.json());
-  console.log("remaining:", (after.projects ?? []).map((p) => p.name).join(", ") || "(none)");
+  const after = await fetch(`${base}/api/projects`, { headers: H }).then((r) =>
+    r.json(),
+  );
+  console.log(
+    "remaining:",
+    (after.projects ?? []).map((p) => p.name).join(", ") || "(none)",
+  );
 }

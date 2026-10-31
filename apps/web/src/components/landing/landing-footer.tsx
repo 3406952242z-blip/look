@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { cn } from "@/lib/utils";
 import { useLocale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 // ---------------------------------------------------------------------------
 // Logo mark -- reused from nav
@@ -17,7 +17,12 @@ function LogoMark({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <rect width="28" height="28" rx="6" fill="oklch(0.90 0.17 115)" />
-      <g stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        stroke="white"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M5 10 V7.5 Q5 5 7.5 5 H10" />
         <path d="M18 5 H20.5 Q23 5 23 7.5 V10" />
         <path d="M23 18 V20.5 Q23 23 20.5 23 H18" />

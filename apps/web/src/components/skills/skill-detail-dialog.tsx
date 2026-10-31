@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -11,12 +10,11 @@ import {
   UserPen,
   Users,
 } from "lucide-react";
+import { useCallback, useState } from "react";
 
 import type { SkillDetail, SkillFileEntry, SkillSource } from "@loomic/shared";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useLocale } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +23,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useLocale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Source badge config (mirrors skill-card)
@@ -122,8 +122,9 @@ export function SkillDetailDialog({
   // SOURCE_CONFIG exhaustively covers all SkillSource values ("system" | "community" | "user")
   // Non-null assertion is safe: every possible SkillSource key is present in SOURCE_CONFIG.
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-  const sourceEntry =
-    (SOURCE_CONFIG[skill.source as keyof typeof SOURCE_CONFIG] ?? SOURCE_CONFIG.system)!;
+  const sourceEntry = (SOURCE_CONFIG[
+    skill.source as keyof typeof SOURCE_CONFIG
+  ] ?? SOURCE_CONFIG.system)!;
   const { label: sourceLabel, icon: SourceIcon } = sourceEntry;
   const isUserSkill = skill.source === "user";
   const isInstalled = skill.installed ?? false;
@@ -180,13 +181,49 @@ export function SkillDetailDialog({
         </div>
 
         {/* Task skill metadata */}
-        {skill.metadata && (Array.isArray(skill.metadata.inputs) || Array.isArray(skill.metadata.outputs) || Array.isArray(skill.metadata.examples)) && (
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
-            {Array.isArray(skill.metadata.inputs) && <div><p className="font-semibold text-foreground">Inputs</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.inputs.map((item, index) => <li key={index}>• {typeof item === "string" ? item : (item as { label?: string; hint?: string }).label ?? "输入"}</li>)}</ul></div>}
-            {Array.isArray(skill.metadata.outputs) && <div><p className="font-semibold text-foreground">Outputs</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.outputs.map((item, index) => <li key={index}>• {String(item)}</li>)}</ul></div>}
-            {Array.isArray(skill.metadata.examples) && <div><p className="font-semibold text-foreground">Examples</p><ul className="mt-1 space-y-1 text-muted-foreground">{skill.metadata.examples.map((item, index) => <li key={index}>• {String(item)}</li>)}</ul></div>}
-          </div>
-        )}
+        {skill.metadata &&
+          (Array.isArray(skill.metadata.inputs) ||
+            Array.isArray(skill.metadata.outputs) ||
+            Array.isArray(skill.metadata.examples)) && (
+            <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+              {Array.isArray(skill.metadata.inputs) && (
+                <div>
+                  <p className="font-semibold text-foreground">Inputs</p>
+                  <ul className="mt-1 space-y-1 text-muted-foreground">
+                    {skill.metadata.inputs.map((item, index) => (
+                      <li key={index}>
+                        •{" "}
+                        {typeof item === "string"
+                          ? item
+                          : ((item as { label?: string; hint?: string })
+                              .label ?? "输入")}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {Array.isArray(skill.metadata.outputs) && (
+                <div>
+                  <p className="font-semibold text-foreground">Outputs</p>
+                  <ul className="mt-1 space-y-1 text-muted-foreground">
+                    {skill.metadata.outputs.map((item, index) => (
+                      <li key={index}>• {String(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {Array.isArray(skill.metadata.examples) && (
+                <div>
+                  <p className="font-semibold text-foreground">Examples</p>
+                  <ul className="mt-1 space-y-1 text-muted-foreground">
+                    {skill.metadata.examples.map((item, index) => (
+                      <li key={index}>• {String(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
 
         {/* SKILL.md content */}
         <div className="space-y-1.5">
@@ -215,10 +252,32 @@ export function SkillDetailDialog({
         {/* Footer actions */}
         {onStart && (
           <div className="rounded-lg border border-accent/30 bg-accent/10 p-3">
-            <p className="mb-2 text-xs font-medium text-foreground">{t("任务技能：填入结构化输入后直接开始")}</p>
+            <p className="mb-2 text-xs font-medium text-foreground">
+              {t("任务技能：填入结构化输入后直接开始")}
+            </p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => handleAction(() => onStart(skill.id, "canvas"), "start-canvas")} disabled={actionLoading !== null}>{t("一键进入画布")}</Button>
-              <Button variant="outline" size="sm" onClick={() => handleAction(() => onStart(skill.id, "brief"), "start-brief")} disabled={actionLoading !== null}>{t("生成 Brief")}</Button>
+              <Button
+                size="sm"
+                onClick={() =>
+                  handleAction(
+                    () => onStart(skill.id, "canvas"),
+                    "start-canvas",
+                  )
+                }
+                disabled={actionLoading !== null}
+              >
+                {t("一键进入画布")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  handleAction(() => onStart(skill.id, "brief"), "start-brief")
+                }
+                disabled={actionLoading !== null}
+              >
+                {t("生成 Brief")}
+              </Button>
             </div>
           </div>
         )}
@@ -234,16 +293,15 @@ export function SkillDetailDialog({
                   animate={{ opacity: 1, scale: 1 }}
                   className="mr-auto flex items-center gap-2"
                 >
-                  <span className="text-xs text-destructive">{t("确认删除?")}</span>
+                  <span className="text-xs text-destructive">
+                    {t("确认删除?")}
+                  </span>
                   <Button
                     variant="destructive"
                     size="xs"
                     disabled={actionLoading === "delete"}
                     onClick={() =>
-                      handleAction(
-                        () => onDelete(skill.id),
-                        "delete",
-                      )
+                      handleAction(() => onDelete(skill.id), "delete")
                     }
                   >
                     {actionLoading === "delete" ? "删除中..." : "确认"}
@@ -285,10 +343,7 @@ export function SkillDetailDialog({
               size="sm"
               disabled={actionLoading === "uninstall"}
               onClick={() =>
-                handleAction(
-                  () => onUninstall(skill.id),
-                  "uninstall",
-                )
+                handleAction(() => onUninstall(skill.id), "uninstall")
               }
             >
               {actionLoading === "uninstall" ? "卸载中..." : "卸载"}
@@ -297,12 +352,7 @@ export function SkillDetailDialog({
             <Button
               size="sm"
               disabled={actionLoading === "install"}
-              onClick={() =>
-                handleAction(
-                  () => onInstall(skill.id),
-                  "install",
-                )
-              }
+              onClick={() => handleAction(() => onInstall(skill.id), "install")}
             >
               {actionLoading === "install" ? "安装中..." : "安装"}
             </Button>

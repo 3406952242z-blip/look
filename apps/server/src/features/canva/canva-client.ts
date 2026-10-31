@@ -15,14 +15,23 @@ export type CanvaToken = {
   expiresAt?: string | null;
 };
 
-export type CanvaDesign = { id: string; title: string; thumbnailUrl?: string; updatedAt?: string };
+export type CanvaDesign = {
+  id: string;
+  title: string;
+  thumbnailUrl?: string;
+  updatedAt?: string;
+};
 
 type Fetcher = typeof fetch;
 
 export class CanvaError extends Error {
   constructor(
     message: string,
-    readonly code: "not_connected" | "token_expired" | "api_error" | "export_failed",
+    readonly code:
+      | "not_connected"
+      | "token_expired"
+      | "api_error"
+      | "export_failed",
   ) {
     super(message);
   }
@@ -42,10 +51,14 @@ async function canvaFetch(
       ...(init.headers ?? {}),
     },
   });
-  if (response.status === 401) throw new CanvaError("canva token expired", "token_expired");
+  if (response.status === 401)
+    throw new CanvaError("canva token expired", "token_expired");
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    throw new CanvaError(`canva ${path} ${response.status}: ${body.slice(0, 200)}`, "api_error");
+    throw new CanvaError(
+      `canva ${path} ${response.status}: ${body.slice(0, 200)}`,
+      "api_error",
+    );
   }
   return response.json();
 }
@@ -55,9 +68,16 @@ export async function listDesigns(
   options: { query?: string; limit?: number } = {},
   fetcher: Fetcher = fetch,
 ): Promise<CanvaDesign[]> {
-  const params = new URLSearchParams({ limit: String(Math.min(100, options.limit ?? 20)) });
+  const params = new URLSearchParams({
+    limit: String(Math.min(100, options.limit ?? 20)),
+  });
   if (options.query) params.set("query", options.query);
-  type DesignRef = { id: string; title?: string; thumbnail?: { url?: string }; updated_at?: number };
+  type DesignRef = {
+    id: string;
+    title?: string;
+    thumbnail?: { url?: string };
+    updated_at?: number;
+  };
   const data = (await canvaFetch(fetcher, token, `/designs?${params}`)) as {
     items?: { design?: DesignRef }[];
   };
@@ -68,7 +88,9 @@ export async function listDesigns(
       id: design.id,
       title: design.title ?? "(untitled)",
       ...(design.thumbnail?.url ? { thumbnailUrl: design.thumbnail.url } : {}),
-      ...(design.updated_at ? { updatedAt: new Date(design.updated_at * 1000).toISOString() } : {}),
+      ...(design.updated_at
+        ? { updatedAt: new Date(design.updated_at * 1000).toISOString() }
+        : {}),
     }));
 }
 
@@ -88,7 +110,8 @@ export async function exportDesign(
     body: JSON.stringify({ design_id: designId, format: { type: format } }),
   })) as { job?: { id?: string } };
   const jobId = created.job?.id;
-  if (!jobId) throw new CanvaError("canva export job not created", "export_failed");
+  if (!jobId)
+    throw new CanvaError("canva export job not created", "export_failed");
 
   const deadline = Date.now() + (options.timeoutMs ?? 120_000);
   let url: string | undefined;
@@ -102,14 +125,18 @@ export async function exportDesign(
       break;
     }
     if (state === "failed") {
-      throw new CanvaError(status.job?.error?.message ?? "canva export failed", "export_failed");
+      throw new CanvaError(
+        status.job?.error?.message ?? "canva export failed",
+        "export_failed",
+      );
     }
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
   if (!url) throw new CanvaError("canva export timed out", "export_failed");
 
   const file = await fetcher(url);
-  if (!file.ok) throw new CanvaError(`download ${file.status}`, "export_failed");
+  if (!file.ok)
+    throw new CanvaError(`download ${file.status}`, "export_failed");
   return { bytes: Buffer.from(await file.arrayBuffer()), format };
 }
 
@@ -120,7 +147,8 @@ export async function refreshToken(
 ): Promise<CanvaToken> {
   const clientId = process.env.CANVA_CLIENT_ID ?? "";
   const clientSecret = process.env.CANVA_CLIENT_SECRET ?? "";
-  if (!clientId || !clientSecret) throw new CanvaError("canva client not configured", "not_connected");
+  if (!clientId || !clientSecret)
+    throw new CanvaError("canva client not configured", "not_connected");
   const body = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: refresh,
@@ -133,17 +161,21 @@ export async function refreshToken(
     },
     body,
   });
-  if (!response.ok) throw new CanvaError("canva refresh failed", "token_expired");
+  if (!response.ok)
+    throw new CanvaError("canva refresh failed", "token_expired");
   const data = (await response.json()) as {
     access_token?: string;
     refresh_token?: string;
     expires_in?: number;
   };
-  if (!data.access_token) throw new CanvaError("canva refresh returned no token", "token_expired");
+  if (!data.access_token)
+    throw new CanvaError("canva refresh returned no token", "token_expired");
   return {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? refresh,
-    expiresAt: new Date(Date.now() + (data.expires_in ?? 3600) * 1000).toISOString(),
+    expiresAt: new Date(
+      Date.now() + (data.expires_in ?? 3600) * 1000,
+    ).toISOString(),
   };
 }
 
@@ -161,12 +193,17 @@ export async function importDesign(
 ): Promise<{ designId: string | null; url: string | null }> {
   const metadata = JSON.stringify({
     // header 只允许 ASCII，中文标题必须转码
-    title_base64: Buffer.from(input.title.slice(0, 50), "utf8").toString("base64"),
+    title_base64: Buffer.from(input.title.slice(0, 50), "utf8").toString(
+      "base64",
+    ),
     mime_type: input.mimeType,
   });
   const created = (await canvaFetch(fetcher, token, "/imports", {
     method: "POST",
-    headers: { "content-type": "application/octet-stream", "import-metadata": metadata },
+    headers: {
+      "content-type": "application/octet-stream",
+      "import-metadata": metadata,
+    },
     body: input.bytes as unknown as BodyInit,
   })) as { job?: { id?: string } };
   const jobId = created.job?.id;
@@ -188,7 +225,10 @@ export async function importDesign(
       return { designId: design?.id ?? null, url: design?.url ?? null };
     }
     if (state === "failed") {
-      throw new CanvaError(status.job?.error?.message ?? "canva import failed", "api_error");
+      throw new CanvaError(
+        status.job?.error?.message ?? "canva import failed",
+        "api_error",
+      );
     }
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }

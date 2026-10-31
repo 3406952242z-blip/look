@@ -1,6 +1,10 @@
-import { buildPsd, type CanvasFileRecord, type PsdElement } from "../export/psd-export.js";
+import {
+  type CanvasFileRecord,
+  type PsdElement,
+  buildPsd,
+} from "../export/psd-export.js";
 
-import { parsePptx, type PptxImport } from "./pptx-layers.js";
+import { type PptxImport, parsePptx } from "./pptx-layers.js";
 
 /**
  * 可画设计 → 分层 PSD。

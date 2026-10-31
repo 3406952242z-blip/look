@@ -40,7 +40,9 @@ export async function removeNearWhiteBackground(
   const threshold = Math.max(160, Math.min(255, options.threshold ?? 238));
   const feather = Math.max(0, Math.min(64, options.feather ?? 18));
   const image = sharp(input).ensureAlpha();
-  const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await image
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const mask = Buffer.alloc(info.width * info.height);
   const low = threshold - feather;
 
@@ -97,7 +99,7 @@ export async function compositeBackground(
       .png()
       .toBuffer();
   } else {
-    const angle = Number.isFinite(options.angle) ? options.angle ?? 135 : 135;
+    const angle = Number.isFinite(options.angle) ? (options.angle ?? 135) : 135;
     const radians = (angle * Math.PI) / 180;
     const x = 50 + Math.cos(radians) * 50;
     const y = 50 + Math.sin(radians) * 50;

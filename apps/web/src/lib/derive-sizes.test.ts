@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "./derive-sizes";
+import {
+  SIZE_PRESETS,
+  computeCropForAspect,
+  layoutDerivedPosition,
+} from "./derive-sizes";
 
 describe("computeCropForAspect", () => {
   it("横图改 1:1 只裁宽度，高度整幅保留", () => {

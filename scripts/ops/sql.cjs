@@ -8,7 +8,8 @@ const { Client } = require(path.join(__dirname, "../../node_modules/pg"));
 
 const envPath = path.join(__dirname, "../../.env.local");
 const env = fs.readFileSync(envPath, "utf8");
-const pick = (k) => (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
+const pick = (k) =>
+  (env.match(new RegExp("^" + k + "=(.*)$", "m")) || [])[1]?.trim();
 
 const rawUrl = pick("SUPABASE_DB_URL");
 const u = new URL(rawUrl);
@@ -22,7 +23,10 @@ if (!sql) {
   process.exit(1);
 }
 
-const client = new Client({ connectionString: pgUrl, ssl: { rejectUnauthorized: false } });
+const client = new Client({
+  connectionString: pgUrl,
+  ssl: { rejectUnauthorized: false },
+});
 (async () => {
   await client.connect();
   try {
