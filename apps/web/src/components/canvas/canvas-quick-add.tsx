@@ -5,6 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { TemplatePicker } from "./canvas-templates";
 
 import { insertImageOnCanvas, measureImage } from "@/lib/canvas-elements";
+import {
+  collectReferenceImages,
+  insertGeneratingPlaceholder,
+  removeGeneratingPlaceholder,
+  resolveSourceIds,
+} from "@/lib/canvas-generation";
 import { useLocale } from "@/lib/i18n";
 import { generateImageDirect } from "@/lib/server-api";
 import { randomId } from "../../lib/random-id";
@@ -115,13 +121,26 @@ export function CanvasQuickAdd({
     const trimmed = prompt.trim();
     if (!trimmed || busy) return;
     setBusy("generate");
-    report({ kind: "busy", text: "正在生成图片…" });
     onClose();
+    // 先看这次生成是以哪张图为依据：点之前选中的 + 现在选中的，取并集
+    const selectedIds = resolveSourceIds(excalidrawApi, sourceIdsRef.current);
+    const references = collectReferenceImages(excalidrawApi, selectedIds);
+    // 占位框直接落在双击的位置：进度要发生在画布上，而不是只有右下角一行字
+    const placeholder = insertGeneratingPlaceholder(
+      excalidrawApi,
+      sceneCoords,
+      t(references.length ? "正在按选中的图重画…" : "正在生成图片…"),
+    );
+    report({
+      kind: "busy",
+      text: references.length ? t("正在按选中的图重画…") : t("正在生成图片…"),
+    });
     try {
       const result = await generateImageDirect(accessToken, trimmed, {
         aspectRatio: "1:1",
+        ...(references.length ? { inputImages: references } : {}),
       });
-      const selectedIds = sourceIdsRef.current;
+      removeGeneratingPlaceholder(excalidrawApi, placeholder);
       await insertImageOnCanvas(
         excalidrawApi,
         {
@@ -139,12 +158,14 @@ export function CanvasQuickAdd({
         },
         selectedIds,
       );
-      report({ kind: "ok", text: "图片已添加到画布" });
+      report({ kind: "ok", text: t("图片已添加到画布") });
       onConsumeSelection?.();
       window.setTimeout(() => onStatus?.(null), 2000);
     } catch (err) {
       console.warn("[quick-add] generate failed:", err);
-      report({ kind: "error", text: "生成失败，请重试" });
+      // 失败也要把占位框清掉，否则画布上会永远留一个空框
+      removeGeneratingPlaceholder(excalidrawApi, placeholder);
+      report({ kind: "error", text: t("生成失败，请重试") });
       window.setTimeout(() => onStatus?.(null), 4000);
     } finally {
       setBusy(null);

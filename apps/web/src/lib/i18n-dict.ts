@@ -600,6 +600,32 @@ export const EN_DICT: Record<string, string> = {
   推送到可画: "Push to Canva",
   "推送中…": "Pushing…",
   "打开可画设计 →": "Open in Canva →",
+  素材: "Assets",
+  探索: "Explore",
+  首页: "Home",
+  品牌套件: "Brand Kit",
+  委托: "Commissions",
+  调研: "Research",
+  设置: "Settings",
+  调研报告: "Research report",
+  "AI 编辑": "AI edit",
+  存为主体: "Save as subject",
+  正在生成图片: "Generating image",
+  重发上一条消息: "Resend last message",
+  重新登录: "Sign in again",
+  "登录已过期，请重新登录后继续。":
+    "Your session expired, sign in again to continue.",
+  "还没有主体。在画布上选中一张图片，点下方的「存为主体」。":
+    "No subjects yet. Select an image on the canvas, then choose Save as subject below.",
+  "「存为主体」即可加入。": "to add it.",
+  工具: "Tools",
+  画布工具: "Canvas tools",
+  展开或收起画布工具: "Show or hide canvas tools",
+  "正在按选中的图重画…": "Redrawing from the selected image…",
+  "品牌套件: 无": "Brand kit: none",
+  风格已设: "Style set",
+  切换到浅色版: "Switch to light mode",
+  切换到深色版: "Switch to dark mode",
 };
 
 export const ZH_DICT: Record<string, string> = {

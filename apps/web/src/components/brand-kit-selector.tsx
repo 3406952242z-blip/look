@@ -62,7 +62,7 @@ export function BrandKitSelector({
   }, [open]);
 
   const currentKit = kits.find((k) => k.id === currentBrandKitId);
-  const label = currentKit ? currentKit.name : "品牌套件: 无";
+  const label = currentKit ? currentKit.name : t("品牌套件: 无");
 
   const handleSelect = useCallback(
     async (kitId: string | null) => {

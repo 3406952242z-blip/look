@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
@@ -8,6 +9,7 @@ import { useEffect, useState } from "react";
  * choice; the canvas + whole app follow via the `.dark` class).
  */
 export function ThemeToggle() {
+  const { t } = useLocale();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -17,8 +19,8 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      title={isDark ? "切换到浅色版" : "切换到深色版"}
-      aria-label={isDark ? "切换到浅色版" : "切换到深色版"}
+      title={t(isDark ? "切换到浅色版" : "切换到深色版")}
+      aria-label={t(isDark ? "切换到浅色版" : "切换到深色版")}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card/70 text-foreground/70 shadow-card backdrop-blur-lg transition-colors hover:bg-card hover:text-foreground cursor-pointer sm:h-8 sm:w-8"
     >

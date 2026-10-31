@@ -597,7 +597,13 @@ export async function fetchVideoModels(): Promise<{
 export async function generateImageDirect(
   accessToken: string,
   prompt: string,
-  options?: { model?: string; aspectRatio?: string; quality?: string },
+  options?: {
+    model?: string;
+    aspectRatio?: string;
+    quality?: string;
+    /** 参考图（画布上选中的图片）。服务端上限 3 张。 */
+    inputImages?: string[];
+  },
 ): Promise<GenerateImageResponse> {
   const response = await fetch(
     `${getServerBaseUrl()}/api/agent/generate-image`,
@@ -609,6 +615,9 @@ export async function generateImageDirect(
         ...(options?.model ? { model: options.model } : {}),
         ...(options?.aspectRatio ? { aspectRatio: options.aspectRatio } : {}),
         ...(options?.quality ? { quality: options.quality } : {}),
+        ...(options?.inputImages?.length
+          ? { inputImages: options.inputImages }
+          : {}),
       }),
     },
   );

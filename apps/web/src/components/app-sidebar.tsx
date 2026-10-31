@@ -30,7 +30,7 @@ interface NavItem {
 const TOP_NAV_ITEMS: NavItem[] = [
   {
     href: "/assets",
-    label: "Assets",
+    label: "素材",
     description: "全局素材库：上传文件、生成物与品牌素材",
     descriptionEn: "Global library for uploads, outputs & brand assets",
     viewBox: 20,
@@ -38,7 +38,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/explore",
-    label: "Explore",
+    label: "探索",
     description: "浏览公开案例、技能与创作者作品",
     descriptionEn: "Browse public cases, skills & creators",
     viewBox: 20,
@@ -47,7 +47,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
 
   {
     href: "/home",
-    label: "Home",
+    label: "首页",
     description: "创作入口：输入想法，AI 即刻出图",
     descriptionEn: "Start creating — type an idea, AI delivers",
     viewBox: 20,
@@ -55,7 +55,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/projects",
-    label: "Projects",
+    label: "项目",
     description: "管理你的所有创作项目与画布",
     descriptionEn: "Manage every project and canvas",
     viewBox: 20,
@@ -63,7 +63,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/brand-kit",
-    label: "Brand Kit",
+    label: "品牌套件",
     description: "保存品牌色、字体与风格，生成自动贴合",
     descriptionEn: "Brand colours, fonts & style — auto-applied",
     viewBox: 18,
@@ -87,7 +87,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/skills",
-    label: "Skills",
+    label: "技能",
     description: "可复用的创作技能，/ 一键调用",
     descriptionEn: "Reusable creation skills, invoke with /",
     viewBox: 24,
@@ -111,7 +111,7 @@ const MOBILE_NAV_ITEMS = TOP_NAV_ITEMS.filter((item) =>
 
 const SETTINGS_ITEM: NavItem = {
   href: "/settings",
-  label: "Settings",
+  label: "设置",
   description: "账号、模型与 API 配置",
   descriptionEn: "Account, models & API keys",
   viewBox: 20,
@@ -138,7 +138,7 @@ function NavButton({
     <Link
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
-      aria-label={item.label}
+      aria-label={t(item.label)}
       className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
     >
       {/* Animated active background */}

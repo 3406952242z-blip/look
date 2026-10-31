@@ -2,6 +2,7 @@
 
 import "@excalidraw/excalidraw/index.css";
 
+import { useLocale } from "@/lib/i18n";
 import { useTheme } from "next-themes";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -86,6 +87,7 @@ export function CanvasEditor({
   onSelectionChange,
   onLocalEdit,
 }: CanvasEditorProps) {
+  const { locale } = useLocale();
   const { resolvedTheme } = useTheme();
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thumbnailTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -755,6 +757,7 @@ export function CanvasEditor({
         className="h-full w-full relative loomic-dotgrid"
       >
         <Excalidraw
+          langCode={locale === "en" ? "en" : "zh-CN"}
           theme={resolvedTheme === "dark" ? "dark" : "light"}
           initialData={{
             elements: initialContent.elements as any,
