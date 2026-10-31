@@ -183,6 +183,7 @@ export function SessionSelector({
                 </p>
               )}
               {filtered.map((s) => (
+                /* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */
                 <div
                   key={s.id}
                   role="button"

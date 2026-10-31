@@ -51,6 +51,7 @@ export function BrandKitSidebar({
         {kits.map((kit) => {
           const isSelected = kit.id === selectedKitId;
           return (
+            /* biome-ignore lint/a11y/useSemanticElements: 行内嵌着删除按钮，改成 button 会按钮套按钮 */
             <div
               role="button"
               tabIndex={0}

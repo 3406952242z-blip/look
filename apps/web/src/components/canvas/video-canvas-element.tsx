@@ -69,6 +69,7 @@ export function VideoCanvasElement({
   }, []);
 
   return (
+    /* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */
     <div
       style={{ width, height }}
       className="relative flex items-center justify-center overflow-hidden rounded-lg bg-black"

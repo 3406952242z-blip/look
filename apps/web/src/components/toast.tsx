@@ -72,6 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
 
       {/* Toast container — fixed bottom-center */}
+      {/* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */}
       <div
         // 读屏用户以前完全收不到 toast：没有 role 也没有 aria-live。
         // 保存失败/额度不足这类关键反馈只在这 3 秒里出现一次。
@@ -154,6 +155,7 @@ function ToastItem({
   const { bg, icon } = variantStyles[toast.variant];
 
   return (
+    /* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */
     <motion.div
       layout
       role="status"

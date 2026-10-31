@@ -422,6 +422,7 @@ export function HeroSection() {
           >
             {t("开始创作")}
           </Link>
+          {/* biome-ignore lint/a11y/useValidAnchor: 外观与行为等同跳转，保留 a 以复用样式并支持中键新标签 */}
           <a
             href="#showcase"
             onClick={(e) => {

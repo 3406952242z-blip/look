@@ -126,8 +126,9 @@ export function LandingFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-border" role="contentinfo">
+    <footer className="border-t border-border">
       <div className="max-w-6xl mx-auto px-6 py-12 md:py-16">
+        {/* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {/* Brand column */}
           <div className="col-span-2 md:col-span-1">

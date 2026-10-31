@@ -931,11 +931,9 @@ export function CanvasToolMenu({
       {/* Shimmer overlays for generating elements */}
       {generatingElements.length > 0 &&
         createPortal(
-          <>
-            {generatingElements.map((el) => (
-              <GeneratingOverlay key={el.id} {...el} />
-            ))}
-          </>,
+          generatingElements.map((el) => (
+            <GeneratingOverlay key={el.id} {...el} />
+          )),
           document.body,
         )}
     </>

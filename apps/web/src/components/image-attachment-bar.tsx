@@ -52,6 +52,7 @@ export function ImageAttachmentBar({
 
           {/* Error overlay with retry */}
           {att.error && (
+            /* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */
             <div
               className={`absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-red-500/20 ${onRetry && att.file ? "cursor-pointer" : ""}`}
               onClick={onRetry && att.file ? () => onRetry(att.id) : undefined}

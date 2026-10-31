@@ -333,7 +333,6 @@ export async function* adaptDeepAgentStream(
             timestamp: now(),
           } satisfies StreamEvent;
         }
-        continue;
       }
     }
   } catch (error) {

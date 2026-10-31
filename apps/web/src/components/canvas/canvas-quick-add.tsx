@@ -54,6 +54,13 @@ export function CanvasQuickAdd({
   // opens (empty-canvas pointerdown clears the selection), so the lineage
   // source must be captured from the selection that existed right before.
   const sourceIdsRef = useRef<string[]>(lastSelectedIds ?? []);
+  const autoFocusRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // 面板一打开就把光标放进输入框：这是快捷添加的唯一入口
+    autoFocusRef.current?.focus();
+  }, []);
+
+  // 面板一打开就该能打字：原来的 autoFocus 属性会抢焦点，改成显式聚焦，意图一样但可读
   const [prompt, setPrompt] = useState("");
   const [view, setView] = useState<"main" | "templates">("main");
   const [busy, setBusy] = useState<"generate" | "upload" | null>(null);
@@ -313,7 +320,7 @@ export function CanvasQuickAdd({
             }}
           >
             <input
-              autoFocus
+              ref={autoFocusRef}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={t("描述画面，回车快速生成图片…")}

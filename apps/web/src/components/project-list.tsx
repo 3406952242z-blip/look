@@ -38,6 +38,7 @@ export function ProjectList({
       {/* Card grid -- consistent responsive breakpoints */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5">
         {/* "+ 新建项目" card */}
+        {/* biome-ignore lint/a11y/useSemanticElements: 行内嵌着自己的按钮（删除/展开），改成 button 会按钮套按钮 */}
         <div
           role="button"
           tabIndex={0}

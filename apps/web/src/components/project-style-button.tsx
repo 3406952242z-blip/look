@@ -82,10 +82,12 @@ export function ProjectStyleButton({
 
       {open &&
         createPortal(
+          /* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */
           <div
             className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
             onClick={() => !saving && setOpen(false)}
           >
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
             <div
               className="w-[520px] max-w-[95vw] rounded-2xl border-[0.5px] border-border bg-card p-4 shadow-card"
               onClick={(e) => e.stopPropagation()}

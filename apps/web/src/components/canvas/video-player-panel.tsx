@@ -108,6 +108,7 @@ export function VideoPlayerPanel({
 
       {/* Video Player */}
       <div className="bg-black">
+        {/* biome-ignore lint/a11y/useMediaCaption: 视频由模型即时生成，没有字幕轨可挂 */}
         <video
           src={videoUrl}
           controls

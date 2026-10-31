@@ -34,7 +34,7 @@ const HEX = /^#?([0-9a-f]{6})$/i;
 export function normalizeHex(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const match = HEX.exec(value.trim());
-  return match && match[1] ? `#${match[1].toUpperCase()}` : null;
+  return match?.[1] ? `#${match[1].toUpperCase()}` : null;
 }
 
 /** Loads a kit and resolves logo asset URLs to something the image API can fetch. */

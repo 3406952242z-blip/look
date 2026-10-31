@@ -224,8 +224,8 @@ const report = await rest(
   "home_discovery_cases?select=category_key,cover_image_url&limit=1000",
 );
 const byCat = {};
-for (const r of report.body ?? [])
-  (byCat[r.category_key] ??= []).push(r.cover_image_url);
+for (const r of report.body ?? []) byCat[r.category_key] ??= [];
+byCat[r.category_key].push(r.cover_image_url);
 for (const [k, v] of Object.entries(byCat).sort()) {
   console.log(
     `${k.padEnd(20)} n=${String(v.length).padStart(2)} uniq_covers=${new Set(v).size}`,

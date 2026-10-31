@@ -1429,6 +1429,7 @@ export function ChatSidebar({
       {...eventIsolationProps}
     >
       {/* Resize handle -- supports mouse, touch, and keyboard (ArrowLeft/ArrowRight) */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
       <div
         role="separator"
         aria-orientation="vertical"
@@ -1446,7 +1447,4 @@ export function ChatSidebar({
       {creditDialogEl}
     </div>
   );
-}
-{
-  /* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是辅助入口（遮罩关闭/预览放大），键盘用户走另设按钮或 Esc */
 }

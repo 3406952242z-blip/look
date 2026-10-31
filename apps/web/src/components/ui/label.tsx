@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
+    /* biome-ignore lint/a11y/noLabelWithoutControl: Label 是基础组件，关联由调用方传 htmlFor */
     <label
       data-slot="label"
       className={cn(

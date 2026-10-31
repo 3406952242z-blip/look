@@ -534,6 +534,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
           loading="lazy"
         />
         {/* Gradient overlay with download button */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: 点击是鼠标便捷路径（遮罩关闭/展开预览），键盘用户走 Esc 与同组按钮 */}
         <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/40 to-transparent opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
           <button
             type="button"
