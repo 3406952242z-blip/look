@@ -1,3 +1,5 @@
+import { readSelectedIds } from "./excalidraw-selection";
+
 /**
  * 导出 SVG。
  *
@@ -42,12 +44,18 @@ export async function exportCanvasAsSvg(
     getSceneElements?: () => unknown[];
     getSelection?: () => unknown[];
     getFiles?: () => Record<string, unknown>;
-    getAppState?: () => { viewBackgroundColor?: string };
+    getAppState?: () => {
+      viewBackgroundColor?: string;
+      selectedElementIds?: Record<string, boolean>;
+    };
   },
   options: { fileNamePrefix?: string } = {},
 ): Promise<SvgExportResult> {
   const scene = (api.getSceneElements?.() ?? []) as { id: string; type?: string; isDeleted?: boolean }[];
-  const selectionIds = ((api.getSelection?.() ?? []) as { id?: string }[])
+  const fromAppState = Object.entries(api.getAppState?.()?.selectedElementIds ?? {})
+    .filter(([, selected]) => selected === true)
+    .map(([id]) => id);
+  const selectionIds = (api.getSelection?.() ?? fromAppState ? (api.getSelection?.() ?? []) as { id?: string }[] : [])
     .map((el) => el.id)
     .filter((id): id is string => typeof id === "string");
   const chosen = pickSvgElements(scene, selectionIds);

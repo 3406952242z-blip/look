@@ -395,6 +395,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
               key={block.toolCallId}
               block={block}
               canvasId={canvasId}
+              stale={!isStreaming}
             />
           );
         }

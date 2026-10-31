@@ -8,6 +8,7 @@
  */
 
 import { createZipBlob, type ZipEntry } from "./zip";
+import { readSelectedIds } from "./excalidraw-selection";
 
 export type CanvasImageLike = {
   id: string;
@@ -95,14 +96,13 @@ export async function exportCanvasImagesAsZip(
   api: {
     getSceneElements?: () => unknown[];
     getSelection?: () => unknown[];
+    getAppState?: () => { selectedElementIds?: Record<string, boolean> } | undefined;
     getFiles?: () => Record<string, unknown>;
   },
   options: { fileNamePrefix?: string; mimeType?: "image/png" | "image/jpeg" } = {},
 ): Promise<BatchExportResult> {
   const scene = (api.getSceneElements?.() ?? []) as CanvasImageLike[];
-  const selectionIds = ((api.getSelection?.() ?? []) as { id?: string }[])
-    .map((el) => el.id)
-    .filter((id): id is string => typeof id === "string");
+  const selectionIds = readSelectedIds(api);
   const targets = pickExportTargets(scene, selectionIds);
 
   if (targets.length === 0) {

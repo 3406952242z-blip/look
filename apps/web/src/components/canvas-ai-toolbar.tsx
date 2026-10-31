@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { readSelectedElements, readSelectedIds } from "../lib/excalidraw-selection";
 
 import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
 import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
@@ -30,7 +31,7 @@ export function CanvasAIToolbar({
       window.setTimeout(() => setTemplateToast(null), 2400);
       return;
     }
-    const selectedIds = excalidrawApi.getSelection?.()?.map((el: any) => el.id) ?? [];
+    const selectedIds = readSelectedIds(excalidrawApi);
     const selected = selectedIds.length
       ? all.filter((el: any) => selectedIds.includes(el.id))
       : all;
@@ -71,7 +72,7 @@ export function CanvasAIToolbar({
 
   const handleSaveTemplate = useCallback(() => {
     if (!excalidrawApi) return;
-    const selectionCount = (excalidrawApi.getSelection?.() ?? []).length;
+    const selectionCount = readSelectedIds(excalidrawApi).length;
     if (selectionCount === 0) {
       showToast("请先选中要存为模板的元素");
       return;

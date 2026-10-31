@@ -3,6 +3,7 @@
 
 
 import dynamic from "next/dynamic";
+import { readSelectedElements } from "../../lib/excalidraw-selection";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -441,7 +442,8 @@ function CanvasPageContent() {
   const handleDeriveSizes = useCallback(() => {
     const api = excalidrawApiRef.current;
     if (!api) return;
-    const selection = (api.getSelection?.() ?? []) as Record<string, unknown>[];
+    // 选中项从 appState 读（画布 API 没有 getSelection）
+    const selection = readSelectedElements<Record<string, unknown> & { id: string; type?: string }>(api);
     const sources = selection.filter(
       (el) => el.type === "image" && !el.isDeleted && typeof el.fileId === "string",
     ) as Array<Record<string, unknown> & { id: string; x: number; y: number; width: number; height: number }>;
@@ -618,7 +620,7 @@ function CanvasPageContent() {
 
     try {
 
-      sourceIds = (api.getSelection?.() ?? []).map(
+      sourceIds = readSelectedElements<{ id: string }>(api).map(
 
         (el: any) => el.id as string,
 

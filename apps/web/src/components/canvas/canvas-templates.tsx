@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readSelectedElements, readSelectedIds } from "../../lib/excalidraw-selection";
 import { Layers, Trash2 } from "lucide-react";
 import { randomId } from "../../lib/random-id";
 import { useLocale } from "@/lib/i18n";
@@ -36,7 +37,7 @@ function saveTemplates(list: CanvasTemplate[]) {
 
 /** Snapshot the current selection as a reusable template. */
 export function saveTemplateFromSelection(api: any, name: string): boolean {
-  const selection: any[] = api.getSelection?.() ?? [];
+  const selection: any[] = readSelectedElements(api);
   if (selection.length === 0) return false;
   const alive = selection.filter((el) => !el?.isDeleted);
   if (alive.length === 0) return false;

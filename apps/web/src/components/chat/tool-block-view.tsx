@@ -140,10 +140,19 @@ function findSidebarRect(el: HTMLElement | null): DOMRect | null {
 export const ToolBlockView = React.memo(function ToolBlockView({
   block,
   canvasId,
+  stale = false,
 }: {
   block: ToolBlock;
   /** Session-bound canvas — enables the "view on canvas" jump after generation. */
   canvasId?: string | undefined;
+  /**
+   * 这条消息来自历史（不是正在流式的那条）。
+   *
+   * 历史里状态停在 running 的工具块不可能是"还在生成"——那轮 run 早结束了。
+   * 继续转圈会让人以为任务还活着（刷新一下还是转），所以这里当作"已结束、结果未知"，
+   * 并且明确说结果可能已经在画布上。真实情况只有 worker 知道，我们只说知道的那部分。
+   */
+  stale?: boolean;
 }) {
   const { t } = useLocale();
   const router = useRouter();
@@ -155,9 +164,11 @@ export const ToolBlockView = React.memo(function ToolBlockView({
   // 有图就等于完成：图片可能已经落到画布上，而"完成"事件因为断流/超时没到 ——
   // 那不该继续显示"生成中"，否则用户看到成品了、卡片还在转。
   const imageArtifactEarly = block.artifacts?.find((a: { type: string }) => a.type === "image");
+  const isStaleRunning = stale && block.status === "running";
   const isCompleted =
     block.status === "completed" ||
-    (block.toolName === "generate_image" && Boolean(imageArtifactEarly));
+    (block.toolName === "generate_image" && Boolean(imageArtifactEarly)) ||
+    isStaleRunning;
   const hasOutput = block.output && Object.keys(block.output).length > 0;
   const hasInput = block.input && Object.keys(block.input).length > 0;
   const hasDetails = hasOutput || hasInput;
