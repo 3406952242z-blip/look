@@ -69,3 +69,6 @@ scripts/content/state/
 
 # 字体缓存（随包体积会失控，且是 Google 的字节）
 .font-cache/
+
+# 临时探针脚本，不进版本库
+.scratch/
