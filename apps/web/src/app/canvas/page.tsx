@@ -73,7 +73,8 @@ import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../..
 import { randomId } from "../../lib/random-id";
 import { exportCanvasImagesAsZip } from "../../lib/batch-export";
 import { exportCanvasAsSvg } from "../../lib/svg-export";
-import { exportCanvasPsd, exportCanvasPsdBatch } from "../../lib/server-api";
+import { exportCanvasPsd, exportCanvasPsdBatch, traceCanvasElement } from "../../lib/server-api";
+import { ensureCanvasFonts } from "../../lib/canvas-fonts";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -508,6 +509,45 @@ function CanvasPageContent() {
   const [psdCompress, setPsdCompress] = useState(false);
   // 文字转曲：默认开。SVG 的 <text> 不嵌字体，客户机器上没这字体就换字，刀模机直接吞掉整段。
   const [svgOutline, setSvgOutline] = useState(true);
+  const [tracing, setTracing] = useState(false);
+
+  /**
+   * 描摹：把选中的那张图转成 SVG 路径。
+   * 只对 logo / 字标 / 图标有意义 —— 照片转出来是色块马赛克，这不是参数问题，是方法本身的边界。
+   */
+  const handleTrace = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    const api = excalidrawApiRef.current;
+    const selected = api ? readSelectedElements<{ id: string; type?: string }>(api) : [];
+    const image = selected.find((el) => el.type === "image");
+    if (!image) {
+      showDeriveHint("先选中一张图片再描摹");
+      return;
+    }
+    setTracing(true);
+    try {
+      const result = await traceCanvasElement(token, canvasId, { elementId: image.id, maxColors: 12 });
+      const url = URL.createObjectURL(new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `look-trace-${new Date().toISOString().slice(0, 10)}.svg`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      // 判据是"路径碎不碎"：logo 几百条以内，照片能到上千条
+      showDeriveHint(
+        result.paths > 400
+          ? `已描摹：${result.paths} 段路径、${result.colors} 种颜色、${Math.round(result.bytes / 1024)}KB —— 路径这么多说明这张不是 logo 而是照片，导出来的是一堆色块，不适合拿去印刷`
+          : `已描摹成 SVG：${result.paths} 段路径、${result.colors} 种颜色、${Math.round(result.bytes / 1024)}KB`,
+      );
+    } catch (err) {
+      console.warn("[canvas] trace failed:", err);
+      showDeriveHint("描摹失败，换一张边缘更干净的图试试");
+    } finally {
+      setTracing(false);
+    }
+  }, [canvasId, showDeriveHint]);
+
 
   const handleSvgExport = useCallback(async () => {
     const api = excalidrawApiRef.current;
@@ -673,6 +713,11 @@ function CanvasPageContent() {
   const [reviewIssueCount, setReviewIssueCount] = useState(0);
   const briefRef = useRef(brief);
   briefRef.current = brief;
+
+  // 画布字体：先注入再渲染，中文才不会一台电脑一个样
+  useEffect(() => {
+    ensureCanvasFonts();
+  }, []);
 
   useEffect(() => {
     if (!excalidrawApi) return;
@@ -1397,6 +1442,15 @@ function CanvasPageContent() {
             />
             {t("转曲")}
           </label>
+          <button
+            type="button"
+            onClick={() => void handleTrace()}
+            disabled={tracing}
+            title={t("把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            {tracing ? t("描摹中…") : t("描摹")}
+          </button>
           <button
             type="button"
             onClick={() => void handlePsdExport()}

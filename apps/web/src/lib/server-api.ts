@@ -1085,3 +1085,23 @@ export async function exportCanvasPsdBatch(
     skipped: Number(response.headers.get("x-skipped-elements") ?? 0) || 0,
   };
 }
+
+/** 描摹：把画布上的一张位图转成 SVG（logo/字标用，照片会翻车） */
+export async function traceCanvasElement(
+  accessToken: string,
+  canvasId: string,
+  options: { elementId?: string; maxColors?: number; binary?: boolean } = {},
+): Promise<{ svg: string; bytes: number; colors: number; paths: number }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/trace`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(options),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return {
+    svg: await response.text(),
+    bytes: Number(response.headers.get("x-trace-bytes") ?? 0) || 0,
+    colors: Number(response.headers.get("x-trace-colors") ?? 0) || 0,
+    paths: Number(response.headers.get("x-trace-paths") ?? 0) || 0,
+  };
+}

@@ -74,6 +74,28 @@ function proxyDispatcher() {
 }
 
 /** 只允许安全的字体族名，避免被当成路径/查询注入 */
+/** 浏览器要的 woff2：从缓存 ttf 压回去，一次生成长期复用 */
+export async function loadFontWoff2(family: string, weight = 400): Promise<{ key: string; data: Buffer } | null> {
+  const font = await loadFontFile(family, weight);
+  if (!font) return null;
+  const cachedFile = path.join(CACHE_DIR, `${font.key}.woff2`);
+  try {
+    return { key: font.key, data: await readFile(cachedFile) };
+  } catch {
+    // 还没压
+  }
+  try {
+    const { compress } = await import("wawoff2");
+    const woff2 = Buffer.from(await compress(font.data));
+    if (woff2.length < 512) return null;
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachedFile, woff2);
+    return { key: font.key, data: woff2 };
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizeFamily(family: string): string {
   return family
     .trim()

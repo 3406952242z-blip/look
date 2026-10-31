@@ -479,6 +479,9 @@ export const EN_DICT: Record<string, string> = {
   "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体": "SVG: vectors lossless, images embedded; text outlined by default so no client fonts needed",
   "转曲": "Outline",
   "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字": "Outlined text needs no fonts on the client and works with cutting machines; uncheck to keep editable text",
+  "描摹": "Trace",
+  "描摹中…": "Tracing…",
+  "把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克": "Trace the selected image into SVG paths: good for logos and wordmarks, a photo becomes colour-block mosaic",
 };
 
 export const ZH_DICT: Record<string, string> = {

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { ProxyAgent, fetch as undiciFetch } from "undici";
 import type { ServerEnv } from "../config/env.js";
-import { loadFontFile, sanitizeFamily } from "../features/fonts/font-file.js";
+import { loadFontFile, loadFontWoff2, sanitizeFamily } from "../features/fonts/font-file.js";
 
 type GoogleFontItem = {
   family: string;
@@ -104,6 +104,32 @@ export function registerFontsRoutes(
       .header("content-type", "font/ttf")
       .header("cache-control", "public, max-age=604800")
       .header("x-font-key", font.key);
+    return reply.send(font.data);
+  });
+
+  /**
+   * 给画布用的 woff2。
+   *
+   * 目的不是"好看"，是"每台机器上长得一样"：画布文字原来落到系统字体上，
+   * 同一份设计在两台电脑上字宽、字形都不同，导出的路径也跟着不同。
+   * 这里把随包的开源字体发给浏览器，画布、SVG 转曲、PSD 位图三处吃同一份文件。
+   */
+  app.get("/api/fonts/web", async (request, reply) => {
+    const { family, weight } = request.query as { family?: string; weight?: string };
+    const safe = sanitizeFamily(family ?? "");
+    if (!safe) {
+      reply.code(400);
+      return { error: "family_required" };
+    }
+    const font = await loadFontWoff2(safe, Number(weight ?? 400) >= 600 ? 700 : 400);
+    if (!font) {
+      reply.code(404);
+      return { error: "font_unavailable", family: safe };
+    }
+    reply
+      .header("content-type", "font/woff2")
+      .header("cache-control", "public, max-age=31536000, immutable")
+      .header("access-control-allow-origin", "*");
     return reply.send(font.data);
   });
 }

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { buildPsd, type CanvasFileRecord, type PsdElement } from "../features/export/psd-export.js";
 import { createZip } from "../features/export/zip.js";
+import { traceImage } from "../features/export/vector-trace.js";
 
 import {
   applicationErrorResponseSchema,
@@ -231,6 +232,57 @@ export async function registerCanvasRoutes(
       }
     },
   );
+  /**
+   * 描摹：把画布上的一张位图转成 SVG 路径。
+   *
+   * 只对 logo / 字标 / 图标有意义；照片转出来是色块马赛克，所以入口文案写「描摹」不写「矢量化」。
+   */
+  app.post<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/trace",
+    async (request, reply) => {
+    const canvasId = request.params.canvasId;
+    const body = (request.body ?? {}) as { elementId?: string; maxColors?: number; binary?: boolean };
+    const user = await options.auth.authenticate(request);
+    if (!user) return sendUnauthorized(reply);
+    const canvas = await options.canvasService.getCanvas(user, canvasId);
+    const content = (canvas?.content ?? {}) as {
+      elements?: Record<string, unknown>[];
+      files?: Record<string, { dataURL?: string; mimeType?: string }>;
+    };
+    const elements = (content.elements ?? []).filter((el) => !el.isDeleted);
+    const target = body.elementId
+      ? elements.find((el) => el.id === body.elementId)
+      : elements.filter((el) => el.type === "image").at(-1);
+    if (!target || target.type !== "image") {
+      reply.code(404);
+      return { error: "no_image_selected" };
+    }
+    const file = content.files?.[String(target.fileId ?? "")];
+    if (!file?.dataURL?.startsWith("data:")) {
+      reply.code(404);
+      return { error: "missing_image_bytes" };
+    }
+    const comma = file.dataURL.indexOf(",");
+    const bytes = Buffer.from(comma > 0 ? file.dataURL.slice(comma + 1) : "", "base64");
+    if (bytes.length === 0) {
+      reply.code(404);
+      return { error: "missing_image_bytes" };
+    }
+    try {
+      const result = traceImage(bytes, file.mimeType, { maxColors: body.maxColors, binary: body.binary });
+      reply
+        .header("x-trace-bytes", String(result.bytes))
+        .header("x-trace-colors", String(result.colors))
+        .header("x-trace-paths", String(result.paths))
+        .header("content-type", "image/svg+xml; charset=utf-8");
+      return reply.send(result.svg);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "trace_failed";
+      reply.code(message === "unsupported_image" ? 415 : 500);
+      return { error: message };
+    }
+    },
+  );
 }
 
 function sendUnauthorized(reply: FastifyReply) {
@@ -282,4 +334,5 @@ function isZodError(
     "issues" in error &&
     Array.isArray(error.issues)
   );
+
 }
