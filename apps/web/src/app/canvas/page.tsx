@@ -72,6 +72,7 @@ import { computeCropForAspect, layoutDerivedPosition, SIZE_PRESETS } from "../..
 import { randomId } from "../../lib/random-id";
 import { exportCanvasImagesAsZip } from "../../lib/batch-export";
 import { exportCanvasAsSvg } from "../../lib/svg-export";
+import { exportCanvasPsd } from "../../lib/server-api";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -487,6 +488,35 @@ function CanvasPageContent() {
     showDeriveHint(`已派生 ${created.length} 个尺寸（不消耗积分）`);
   }, [showDeriveHint]);
   /**
+   * 分层 PSD 导出。文字是真文字层，图片是独立图层，同一次生成的在同一个组里。
+   * 点了会明确报数：几个文字层、几个图片层、几个元素没进去（矢量形状在 PSD 里没有等价语义）。
+   */
+  const handlePsdExport = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    setPsdExporting(true);
+    try {
+      const result = await exportCanvasPsd(token, canvasId);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `look-${new Date().toISOString().slice(0, 10)}.psd`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const parts = [`${result.textLayers} 个文字层`, `${result.imageLayers} 个图片层`];
+      if (result.skipped > 0) parts.push(`${result.skipped} 个矢量元素未包含（PSD 无等价可编辑语义）`);
+      if (result.missingImages > 0) parts.push(`${result.missingImages} 张图取字节失败`);
+      showDeriveHint(`已导出 PSD：${parts.join(" · ")}`);
+    } catch (err) {
+      console.warn("[canvas] psd export failed:", err);
+      showDeriveHint("PSD 导出失败，请重试");
+    } finally {
+      setPsdExporting(false);
+    }
+  }, [canvasId, showDeriveHint]);
+
+
+  /**
    * 导出 SVG。矢量元素是真矢量，图片以 base64 内嵌（Excalidraw 的导出语义）。
    * 会明确告诉用户这图里有几张位图 —— 否则他以为整张都能无损放大。
    */
@@ -516,6 +546,7 @@ function CanvasPageContent() {
    * 跳过空占位/生成中/已删除，同一文件只打一次 —— 客户要的是「把这批图发我」。
    */
   const [exporting, setExporting] = useState(false);
+  const [psdExporting, setPsdExporting] = useState(false);
   const handleBatchExport = useCallback(async () => {
     const api = excalidrawApiRef.current;
     if (!api || exporting) return;
@@ -1310,6 +1341,15 @@ function CanvasPageContent() {
             className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
           >
             {t("导出 SVG")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePsdExport()}
+            disabled={psdExporting}
+            title={t("导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            {psdExporting ? t("导出中…") : t("导出 PSD")}
           </button>
           {deriveHint && (
             <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{deriveHint}</span>

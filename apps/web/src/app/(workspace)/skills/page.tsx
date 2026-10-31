@@ -10,6 +10,7 @@ import { SkillsSkeleton } from "@/components/skeletons/skills-skeleton";
 import { CreateSkillDialog } from "@/components/skills/create-skill-dialog";
 import { ImportPanel } from "@/components/skills/import-panel";
 import { MarketplacePanel } from "@/components/skills/marketplace-panel";
+import { PublishedPanel } from "@/components/skills/published-panel";
 import { SkillCard } from "@/components/skills/skill-card";
 import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
 import { Button } from "@/components/ui/button";
@@ -538,10 +539,13 @@ export default function SkillsPage() {
 
       {/* === Marketplace Tab === */}
       {activeTab === "marketplace" && (
-        <MarketplacePanel
-          accessToken={getToken}
-          onInstalled={handleExternalInstall}
-        />
+        <div className="space-y-6">
+          <PublishedPanel accessToken={getToken} onInstalled={handleExternalInstall} />
+          <MarketplacePanel
+            accessToken={getToken}
+            onInstalled={handleExternalInstall}
+          />
+        </div>
       )}
 
       {/* === Import Tab === */}

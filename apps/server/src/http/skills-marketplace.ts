@@ -14,6 +14,13 @@ import {
   MarketplaceError,
 } from "../features/skills/marketplace-service.js";
 
+import {
+  installPublished,
+  listPublished,
+  publishSkill,
+  unpublishSkill,
+  PublishError,
+} from "../features/skills/publish-service.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type {
   RequestAuthenticator,
@@ -119,6 +126,67 @@ export async function registerMarketplaceRoutes(
     viewerService: ViewerService;
   },
 ) {
+
+  // ── 本站市场：自己人发布的技能 ────────────────────────────────────────
+  // 与上面的 skills.sh 搜索并列，不互相替代：那边是开源包，这边是团队里做出来的东西。
+
+  app.get("/api/skills/published", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+      const viewer = await options.viewerService.ensureViewer(user);
+      const { q, limit } = request.query as Record<string, string | undefined>;
+      const skills = await listPublished(
+        options.createUserClient(user.accessToken),
+        viewer.workspace.id,
+        user.id,
+        { ...(q ? { q } : {}), ...(limit ? { limit: Number(limit) } : {}) },
+      );
+      return reply.code(200).send({ skills });
+    } catch (error) {
+      return handlePublishError(error, request, reply);
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/skills/:id/publish", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+      await publishSkill(options.createUserClient(user.accessToken), request.params.id, user.id);
+      return reply.code(200).send({ published: true });
+    } catch (error) {
+      return handlePublishError(error, request, reply);
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/skills/:id/unpublish", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+      await unpublishSkill(options.createUserClient(user.accessToken), request.params.id, user.id);
+      return reply.code(200).send({ published: false });
+    } catch (error) {
+      return handlePublishError(error, request, reply);
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/skills/published/:id/install", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+      const viewer = await options.viewerService.ensureViewer(user);
+      const result = await installPublished(
+        options.createUserClient(user.accessToken),
+        viewer.workspace.id,
+        user.id,
+        request.params.id,
+      );
+      return reply.code(200).send(result);
+    } catch (error) {
+      return handlePublishError(error, request, reply);
+    }
+  });
+
   // GET /api/skills/marketplace/search — search skills.sh via npm registry
   app.get("/api/skills/marketplace/search", async (request, reply) => {
     try {
@@ -275,4 +343,17 @@ function sendError(
       error: { code, message },
     }),
   );
+}
+
+function handlePublishError(error: unknown, request: { log: { error: (obj: unknown, msg?: string) => void } }, reply: FastifyReply) {
+  if (error instanceof PublishError) {
+    // 共享错误码是枚举，新域的错误码进不去 —— 对外用 application_error 承载，
+    // 具体原因放在 message 里（否则响应体 schema 校验失败，用户只会看到 502）
+    // 只有 skill_not_found 在共享错误码枚举里；其余一律用 application_error 承载，
+    // 具体原因在 message 里。否则响应体过不了 schema 校验，用户看到的是 502。
+    const code = error.code === "skill_not_found" ? "skill_not_found" : "application_error";
+    return sendError(reply, code as never, error.message, error.status);
+  }
+  request.log.error({ err: error }, "skill publishing error");
+  return sendError(reply, "publish_failed", "技能市场操作失败，请稍后重试。");
 }

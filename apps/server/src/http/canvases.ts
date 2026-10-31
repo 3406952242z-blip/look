@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { buildPsd, type CanvasFileRecord, type PsdElement } from "../features/export/psd-export.js";
 
 import {
   applicationErrorResponseSchema,
@@ -34,6 +35,56 @@ export async function registerCanvasRoutes(
         return reply
           .code(200)
           .send(canvasGetResponseSchema.parse({ canvas }));
+      } catch (error) {
+        return sendCanvasError(error, reply);
+      }
+    },
+  );
+
+  /**
+   * 分层 PSD 导出。
+   *
+   * 为什么在服务端做：图层信息（哪些是文字、哪些同属一次生成）只有画布数据结构知道，
+   * 前端拿到的已经是渲染结果；在服务端导出才能保证文字是**可编辑文字层**而不是一张图。
+   *
+   * 服务端不栅格化矢量形状，也不假装能：矩形/箭头会被跳过并在响应头里报数，
+   * 界面照实告诉用户有几个元素没进去。
+   */
+  app.post<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/export/psd",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthorized(reply);
+        const canvas = await options.canvasService.getCanvas(user, request.params.canvasId);
+        const content = (canvas?.content ?? {}) as {
+          elements?: PsdElement[];
+          files?: CanvasFileRecord;
+          appState?: { viewBackgroundColor?: string };
+        };
+        const result = buildPsd({
+          elements: content.elements ?? [],
+          files: content.files ?? {},
+          ...(content.appState?.viewBackgroundColor
+            ? { background: content.appState.viewBackgroundColor }
+            : {}),
+        });
+        if (result.buffer.length === 0) {
+          return reply.code(422).send({
+            error: "nothing_to_export",
+            message: "画布上没有可导出为 PSD 的内容（文字或图片）。",
+          });
+        }
+        const skippedTotal = Object.values(result.skipped).reduce((a, b) => a + b, 0);
+        reply
+          .header("content-type", "image/vnd.adobe.photoshop")
+          .header("content-disposition", `attachment; filename="look-${request.params.canvasId.slice(0, 8)}.psd"`)
+          .header("x-layer-count", String(result.textLayers + result.imageLayers))
+          .header("x-text-layers", String(result.textLayers))
+          .header("x-image-layers", String(result.imageLayers))
+          .header("x-skipped-elements", String(skippedTotal))
+          .header("x-missing-images", String(result.missingImages));
+        return reply.send(result.buffer);
       } catch (error) {
         return sendCanvasError(error, reply);
       }

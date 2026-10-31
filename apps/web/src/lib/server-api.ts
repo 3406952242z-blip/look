@@ -1033,3 +1033,26 @@ export async function saveUserApiConfig(
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as { ok: boolean };
 }
+
+/**
+ * 分层 PSD 下载。响应头带着图层统计，所以这里把 counts 一起返回 ——
+ * 用户点完要能知道"几个文字层、几个图片层、几个没进去"。
+ */
+export async function exportCanvasPsd(
+  accessToken: string,
+  canvasId: string,
+): Promise<{ blob: Blob; textLayers: number; imageLayers: number; skipped: number; missingImages: number }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/canvases/${canvasId}/export/psd`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  const numberHeader = (name: string) => Number(response.headers.get(name) ?? 0) || 0;
+  return {
+    blob: await response.blob(),
+    textLayers: numberHeader("x-text-layers"),
+    imageLayers: numberHeader("x-image-layers"),
+    skipped: numberHeader("x-skipped-elements"),
+    missingImages: numberHeader("x-missing-images"),
+  };
+}
