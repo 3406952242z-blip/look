@@ -75,6 +75,7 @@ import { exportCanvasImagesAsZip } from "../../lib/batch-export";
 import { exportCanvasAsSvg } from "../../lib/svg-export";
 import { exportCanvasPsd, exportCanvasPsdBatch, traceCanvasElement } from "../../lib/server-api";
 import { ensureCanvasFonts } from "../../lib/canvas-fonts";
+import { CanvaImportPanel } from "../../components/canva-import-panel";
 import { useLocale } from "@/lib/i18n";
 
 
@@ -510,6 +511,7 @@ function CanvasPageContent() {
   // 文字转曲：默认开。SVG 的 <text> 不嵌字体，客户机器上没这字体就换字，刀模机直接吞掉整段。
   const [svgOutline, setSvgOutline] = useState(true);
   const [tracing, setTracing] = useState(false);
+  const [canvaOpen, setCanvaOpen] = useState(false);
 
   /**
    * 描摹：把选中的那张图转成 SVG 路径。
@@ -1453,6 +1455,14 @@ function CanvasPageContent() {
           </button>
           <button
             type="button"
+            onClick={() => setCanvaOpen(true)}
+            title={t("从可画导入：挑一个可画设计，直接出分层 PSD")}
+            className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+          >
+            {t("可画")}
+          </button>
+          <button
+            type="button"
             onClick={() => void handlePsdExport()}
             disabled={psdExporting}
             title={t("导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组")}
@@ -1653,6 +1663,12 @@ onLocalEdit={() => { lastLocalEditAt.current = Date.now(); }}
 
       />
 
+      <CanvaImportPanel
+        open={canvaOpen}
+        onClose={() => setCanvaOpen(false)}
+        accessToken={() => accessTokenRef.current}
+        onDone={(message) => showDeriveHint(message)}
+      />
     </div>
 
   );

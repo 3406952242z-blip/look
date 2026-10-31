@@ -80,6 +80,7 @@ import { registerAllProviders } from "./generation/providers/register-all.js";
 import { registerAuthRoutes } from "./http/auth.js";
 import { registerAssetRoutes } from "./http/assets.js";
 import { registerBrandKitRoutes } from "./http/brand-kits.js";
+import { registerCanvaRoutes } from "./http/canva.js";
 import { registerCanvasRoutes } from "./http/canvases.js";
 import { registerChatRoutes } from "./http/chat.js";
 import { registerCreditRoutes } from "./http/credits.js";
@@ -105,6 +106,7 @@ import { registerCommunityRoutes } from "./http/community.js";
 import { registerCommissionRoutes } from "./http/commissions.js";
 import { registerMemoryRoutes } from "./http/memories.js";
 import { registerShareRoutes } from "./http/share.js";
+import { createCanvaService } from "./features/canva/canva-service.js";
 import { createCommissionService } from "./features/commissions/commission-service.js";
 import { createMemoryService } from "./features/memory/memory-service.js";
 import { createShareService } from "./features/share/share-service.js";
@@ -329,6 +331,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     researchService,
     viewerService,
   });
+  const canvaService = createCanvaService({ getAdminClient: getAdminClient });
+  void registerCanvaRoutes(app, { auth, canva: canvaService });
   void registerCanvasRoutes(app, {
     auth,
     canvasService,

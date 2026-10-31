@@ -79,3 +79,16 @@
    只对 AI 生成的平面图开放，写实照片默认关闭；加质量门，拆不干净就直说。
 4. **位图描摹**：`@visioncortex/vtracer`（wasm，无原生依赖）半天能接，但只开「logo/字标」
    窄入口、限色数，明确标「风格化转换」。照片转矢量所有引擎都翻车，不给入口。
+
+## 五、可画（Canva）能不能当插件用
+
+- **我们的分层 PSD → 可画**：`POST https://api.canva.com/rest/v1/imports`，`application/octet-stream`
+  + `Import-Metadata`（base64 标题 + `mime_type: image/vnd.adobe.photoshop`），scope `design:content:write`，
+  限流 20 次/分。`.psd` 是官方支持格式，导入后是**可编辑设计**。
+- **可画的 Magic Layers 当分层引擎**：能发起（`Create image-to-design import job` 就是 Magic Layers），
+  但结果**拿不回分层** —— Connect API 的导出只有整页 pdf/jpg/png/gif/pptx/mp4，没有逐元素导出。
+- **所以我们的做法**：用 **PPTX 导出**当入口。可画导出的 PPTX 里文字还是文字、图形还是矢量、
+  图片还是原图，位置尺寸都在 XML 里 —— 这是读回来的结构，不是截图猜层。
+  解析 `ppt/slides/slide1.xml` + `_rels` + `media/`，把 sp/pic 变成图层，再走已有的 PSD 写入器。
+- 已知边界：组合（`grpSp`）内部的形状先不递归（组内是相对坐标，搞错整体错位）；
+  渐变/阴影/混合模式 PPTX 表达不了，会丢；一张图铺满的设计没有层可拆，那种只能走 Seedream。

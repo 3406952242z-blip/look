@@ -1105,3 +1105,67 @@ export async function traceCanvasElement(
     paths: Number(response.headers.get("x-trace-paths") ?? 0) || 0,
   };
 }
+
+// ── 可画连接器 ────────────────────────────────────────────────────────────
+export type CanvaDesignSummary = { id: string; title: string; thumbnailUrl?: string; updatedAt?: string };
+
+export async function canvaStatus(accessToken: string): Promise<{ connected: boolean; expiresAt: string | null }> {
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/status`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  return res.json();
+}
+
+export async function canvaConnect(
+  accessToken: string,
+  payload: { accessToken: string; refreshToken?: string; scope?: string },
+): Promise<{ connected: boolean }> {
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/connect`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  return res.json();
+}
+
+export async function canvaDisconnect(accessToken: string): Promise<{ connected: boolean }> {
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/disconnect`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  return res.json();
+}
+
+export async function canvaDesigns(accessToken: string, query?: string): Promise<CanvaDesignSummary[]> {
+  const suffix = query ? `?query=${encodeURIComponent(query)}` : "";
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/designs${suffix}`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  const data = (await res.json()) as { designs: CanvaDesignSummary[] };
+  return data.designs ?? [];
+}
+
+/** 可画设计 → 分层 PSD（下载字节） */
+export async function canvaLayerDesign(
+  accessToken: string,
+  designId: string,
+): Promise<{ blob: Blob; layers: number; textLayers: number; imageLayers: number; shapeLayers: number }> {
+  const res = await fetch(`${getServerBaseUrl()}/api/integrations/canva/layer`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ designId }),
+  });
+  if (!res.ok) return handleErrorResponse(res);
+  const read = (key: string) => Number(res.headers.get(key) ?? 0) || 0;
+  return {
+    blob: await res.blob(),
+    layers: read("x-layer-count"),
+    textLayers: read("x-text-layers"),
+    imageLayers: read("x-image-layers"),
+    shapeLayers: read("x-shape-layers"),
+  };
+}
