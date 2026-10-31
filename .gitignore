@@ -72,3 +72,7 @@ scripts/content/state/
 
 # 临时探针脚本，不进版本库
 .scratch/
+
+# 环境变量备份永远不进版本库
+.env.local.bak-*
+*.bak-*
