@@ -545,14 +545,18 @@ export function ChatSidebar({
 
         // 终态事件是唯一出口，而它依赖一条可能已经断掉的 WebSocket：
         // 断线后 run.completed 永远不来 → streaming 永远 true → 输入框永久禁用、
-        // onEvent 监听器也不清理。这里放一个看门狗：只要连续 90 秒没有任何事件，
-        // 就按「连接失联」收尾，让用户至少能重新发送。
+        // onEvent 监听器也不清理。这里放一个看门狗兜底。
+        //
+        // 但它不能只盯"有没有 StreamEvent"：出图这种长工具调用本身就要 40 秒以上，
+        // 中途服务端只有每 15 秒一帧 keep-alive，没有任何业务事件。所以订阅
+        // ws.onActivity（任何帧都算活着）来喂它，阈值也提到 180 秒——
+        // 真正断线时 socket 自己会断，这个兜底只管"连得上但一声不响"的病态情况。
         const armWatchdog = () => {
           if (watchdog) clearTimeout(watchdog);
           watchdog = setTimeout(() => {
             if (streamSettled) return;
             console.warn(
-              "[stream] no event for 90s — closing this run locally",
+              "[stream] no activity for 180s — closing this run locally",
             );
             updateSessionMessages(currentSessionId, (prev) =>
               prev.map((m) => {
@@ -592,9 +596,14 @@ export function ChatSidebar({
               }),
             );
             resolveStream();
-          }, 90_000);
+          }, 180_000);
         };
         armWatchdog();
+
+        // 服务端每 15 秒发一帧 keep-alive；任何入站帧都重置看门狗
+        const stopActivity = ws.onActivity(() => {
+          if (!streamSettled) armWatchdog();
+        });
 
         const runIdRef = { current: "" };
 
@@ -709,6 +718,8 @@ export function ChatSidebar({
         const runId = await new Promise<string>((resolve, reject) => {
           const timeout = setTimeout(() => {
             cleanup();
+            stopActivity();
+            stopActivity();
             reject(new Error("WebSocket ack timeout — connection may be down"));
           }, 10_000);
 

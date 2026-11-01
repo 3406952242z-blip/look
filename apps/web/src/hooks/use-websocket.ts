@@ -11,6 +11,8 @@ import type {
 import { getServerBaseUrl } from "../lib/env";
 
 type EventCallback = (event: StreamEvent) => void;
+/** 任何一条入站帧（含 keep-alive）都算一次"服务端还活着"，用来喂前端的静默看门狗。 */
+type ActivityCallback = () => void;
 type RPCHandler = (
   params: Record<string, unknown>,
 ) => Promise<Record<string, unknown>>;
@@ -23,6 +25,7 @@ export type WebSocketHandle = {
   ) => void;
   cancelRun: (runId: string) => void;
   onEvent: (cb: EventCallback) => () => void;
+  onActivity: (cb: ActivityCallback) => () => void;
   registerRPC: (method: string, handler: RPCHandler) => () => void;
   resumeCanvas: (canvasId: string, onAck?: (ack: WsCommandAck) => void) => void;
 };
@@ -52,6 +55,8 @@ export function useWebSocket(getToken: () => string | null): WebSocketHandle {
   const disposed = useRef(false);
 
   const eventListeners = useRef<Set<EventCallback>>(new Set());
+  // 心跳订阅者：不做事件分发，只回答"连接还通着吗"
+  const activityListeners = useRef<Set<ActivityCallback>>(new Set());
   const ackListeners = useRef<Map<string, (ack: WsCommandAck) => void>>(
     new Map(),
   );
@@ -102,6 +107,17 @@ export function useWebSocket(getToken: () => string | null): WebSocketHandle {
       } catch (err) {
         console.warn("[ws] failed to parse incoming message:", err);
         return;
+      }
+
+      // 任何帧都证明连接活着——keep-alive / ack / rpc 都算。
+      // 之前这里只认 "event"，服务端每 15 秒的心跳被当成未知类型丢掉，
+      // 长工具调用（出图 40s+）期间前端收不到事件，90 秒看门狗就误判成"连接中断"。
+      for (const cb of activityListeners.current) {
+        try {
+          cb();
+        } catch (err) {
+          console.error("[ws] activity listener threw:", err);
+        }
       }
 
       if (msg.type === "event") {
@@ -279,6 +295,13 @@ export function useWebSocket(getToken: () => string | null): WebSocketHandle {
     };
   }, []);
 
+  const onActivity = useCallback((cb: ActivityCallback) => {
+    activityListeners.current.add(cb);
+    return () => {
+      activityListeners.current.delete(cb);
+    };
+  }, []);
+
   const registerRPC = useCallback((method: string, handler: RPCHandler) => {
     rpcHandlers.current.set(method, handler);
     return () => {
@@ -286,5 +309,13 @@ export function useWebSocket(getToken: () => string | null): WebSocketHandle {
     };
   }, []);
 
-  return { connected, startRun, cancelRun, onEvent, registerRPC, resumeCanvas };
+  return {
+    connected,
+    startRun,
+    cancelRun,
+    onEvent,
+    onActivity,
+    registerRPC,
+    resumeCanvas,
+  };
 }

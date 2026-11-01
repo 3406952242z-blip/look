@@ -382,8 +382,9 @@ async function handleRunCommand(
   // Track active run so reconnecting clients can detect it
   connectionManager.setActiveRun(canvasId, runId);
 
+  // 心跳发给所有在看这块画布的连接，而不是只发给发起 run 的那一条
   const keepAlive = setInterval(() => {
-    connectionManager.sendTo(connectionId, { type: "keep-alive" });
+    connectionManager.keepAliveToCanvas(canvasId);
   }, 15_000);
 
   // Accumulate assistant content blocks for server-side persistence

@@ -81,6 +81,7 @@ function createMockWs(): WebSocketHandle {
     }),
     cancelRun: vi.fn(),
     onEvent: vi.fn(() => () => {}),
+    onActivity: vi.fn(() => () => {}),
     registerRPC: vi.fn(() => () => {}),
   };
 }

@@ -89,6 +89,18 @@ export class ConnectionManager {
     canvasSet.add(connectionId);
   }
 
+  /**
+   * 给正在观看这块画布的所有连接发一帧 keep-alive。
+   * 只发给发起 run 的那一条连接是不够的：手机上切后台再回来、桌面端刷新标签页，
+   * connectionId 都换成了新的，旧的心跳打在死连接上，新连接就听不到任何声音。
+   */
+  keepAliveToCanvas(canvasId: string): void {
+    const ids = this.canvasIndex.get(canvasId);
+    if (!ids || ids.size === 0) return;
+    const message = { type: "keep-alive" };
+    for (const connectionId of ids) this.sendTo(connectionId, message);
+  }
+
   /** Mark a run as active for a canvas. */
   setActiveRun(canvasId: string, runId: string): void {
     this.activeRuns.set(canvasId, { runId, startedAt: Date.now() });

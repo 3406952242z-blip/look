@@ -1104,292 +1104,295 @@ function CanvasPageContent() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden">
-      {/* Top-left navigation bar */}
+      {/* 左列 = 顶栏 + 工具条 + 画布，全部在正常文档流里。
+          之前这里是 absolute top-3 left-3 z-20 的浮层，无论展开与否都盖在画布上，
+          用户连着两轮反馈"工具栏挡住作品"——浮层这个形态本身就是错的，改成占位后
+          画布自己让出高度，任何位置都不会再被挡。 */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="z-20 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 bg-card/80 px-3 py-2 backdrop-blur">
+          <CanvasLogoMenu
+            accessToken={accessToken}
+            projectId={canvasData.projectId}
+            canvasId={canvasData.id}
+            excalidrawApi={excalidrawApi}
+          />
 
-      <div className="absolute top-3 left-3 z-20 flex max-w-[calc(100%-7.5rem)] items-center gap-1.5">
-        <CanvasLogoMenu
-          accessToken={accessToken}
-          projectId={canvasData.projectId}
-          canvasId={canvasData.id}
-          excalidrawApi={excalidrawApi}
-        />
+          <EditableProjectName
+            accessToken={accessToken}
+            projectId={canvasData.projectId}
+            initialName={projectName}
+          />
 
-        <EditableProjectName
-          accessToken={accessToken}
-          projectId={canvasData.projectId}
-          initialName={projectName}
-        />
-
-        {/* On phones these two drop to their own row: side by side with the
+          {/* On phones these two drop to their own row: side by side with the
 
             logo menu they ran under the theme/credits cluster, and taps at the
 
             "风格" button landed on a control from the other group. */}
 
-        {/* 工具栏默认收起：十几个按钮排成一行会把作品压住。
+          {/* 工具栏默认收起：十几个按钮排成一行会把作品压住。
             点「工具」展开成一块可换行的浮动面板，关掉就只剩 logo / 项目名 / 工具。 */}
-        <button
-          type="button"
-          onClick={() => setToolsOpen((v) => !v)}
-          aria-pressed={toolsOpen}
-          aria-expanded={toolsOpen}
-          title={t("展开或收起画布工具")}
-          className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-            toolsOpen
-              ? "border-foreground/30 bg-muted text-foreground"
-              : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-          }`}
-        >
-          {t("工具")}
-          {svgOutline ? (
-            <span className="text-[10px] opacity-70">·{t("转曲")}</span>
-          ) : null}
-        </button>
-
-        {toolsOpen && (
-          <div
-            className="absolute left-0 top-[calc(100%+0.5rem)] z-30 flex max-w-[min(92vw,46rem)] flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur-md"
-            role="toolbar"
-            aria-label={t("画布工具")}
+          <button
+            type="button"
+            onClick={() => setToolsOpen((v) => !v)}
+            aria-pressed={toolsOpen}
+            aria-expanded={toolsOpen}
+            title={t("展开或收起画布工具")}
+            className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+              toolsOpen
+                ? "border-foreground/30 bg-muted text-foreground"
+                : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+            }`}
           >
-            <BrandKitSelector
-              accessToken={accessToken}
-              projectId={canvasData.projectId}
-              currentBrandKitId={brandKitId}
-              onBrandKitChange={(kitId) => setBrandKitId(kitId)}
-            />
+            {t("工具")}
+            {svgOutline ? (
+              <span className="text-[10px] opacity-70">·{t("转曲")}</span>
+            ) : null}
+          </button>
 
-            <ProjectStyleButton
-              accessToken={accessToken}
-              projectId={canvasData.projectId}
-            />
-
-            <button
-              type="button"
-              onClick={() => setReviewOpen((v) => !v)}
-              aria-pressed={reviewOpen}
-              title={t("检查字号、对比度、出血与遮挡")}
-              className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-                reviewOpen
-                  ? "border-foreground/30 bg-muted text-foreground"
-                  : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-              }`}
+          {toolsOpen && (
+            <div
+              className="flex w-full flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 p-1.5"
+              role="toolbar"
+              aria-label={t("画布工具")}
             >
-              {t("巡检")}
-              {reviewIssueCount > 0 ? ` ${reviewIssueCount}` : ""}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShareOpen((v) => !v)}
-              aria-pressed={shareOpen}
-              title={t("生成甲方可见链接、收评论、写项目要求")}
-              className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-                shareOpen
-                  ? "border-foreground/30 bg-muted text-foreground"
-                  : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-              }`}
-            >
-              {t("分享")}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLineageOpen((v) => !v)}
-              aria-pressed={lineageOpen}
-              title={t("查看生成来源、版本与父子关系")}
-              className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
-                lineageOpen
-                  ? "border-foreground/30 bg-muted text-foreground"
-                  : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
-              }`}
-            >
-              {t("来源")}
-            </button>
-            <button
-              type="button"
-              onClick={handleDeriveSizes}
-              title={t(
-                "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）",
-              )}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
-            >
-              {t("派生尺寸")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleBatchExport()}
-              disabled={exporting}
-              title={t("把画布上的图片打包成 zip 下载（跳过空白与生成中）")}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              {exporting ? t("打包中…") : t("批量导出")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSvgExport()}
-              title={t(
-                "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体",
-              )}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
-            >
-              {t("导出 SVG")}
-            </button>
-            <label
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
-              title={t(
-                "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={svgOutline}
-                onChange={(event) => setSvgOutline(event.target.checked)}
-                className="h-3 w-3"
+              <BrandKitSelector
+                accessToken={accessToken}
+                projectId={canvasData.projectId}
+                currentBrandKitId={brandKitId}
+                onBrandKitChange={(kitId) => setBrandKitId(kitId)}
               />
-              {t("转曲")}
-            </label>
-            <button
-              type="button"
-              onClick={() => void handleTrace()}
-              disabled={tracing}
-              title={t(
-                "把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克",
-              )}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              {tracing ? t("描摹中…") : t("描摹")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCanvaOpen(true)}
-              title={t("从可画导入：挑一个可画设计，直接出分层 PSD")}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
-            >
-              {t("可画")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handlePsdExport()}
-              disabled={psdExporting}
-              title={t(
-                "导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组",
-              )}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              {psdExporting ? t("导出中…") : t("导出 PSD")}
-            </button>
-            <label
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
-              title={t("压缩后体积约小一半，但部分旧软件可能打不开 PSD")}
-            >
-              <input
-                type="checkbox"
-                checked={psdCompress}
-                onChange={(event) => setPsdCompress(event.target.checked)}
-                className="h-3 w-3"
+
+              <ProjectStyleButton
+                accessToken={accessToken}
+                projectId={canvasData.projectId}
               />
-              {t("压缩")}
-            </label>
-            <button
-              type="button"
-              onClick={() => void handlePsdBatch()}
-              disabled={psdBatchExporting}
-              title={t("每张图导成一个独立 PSD，打包成 zip")}
-              className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
-            </button>
-            {deriveHint && (
-              <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
-                {deriveHint}
-              </span>
-            )}
+
+              <button
+                type="button"
+                onClick={() => setReviewOpen((v) => !v)}
+                aria-pressed={reviewOpen}
+                title={t("检查字号、对比度、出血与遮挡")}
+                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                  reviewOpen
+                    ? "border-foreground/30 bg-muted text-foreground"
+                    : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+                }`}
+              >
+                {t("巡检")}
+                {reviewIssueCount > 0 ? ` ${reviewIssueCount}` : ""}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShareOpen((v) => !v)}
+                aria-pressed={shareOpen}
+                title={t("生成甲方可见链接、收评论、写项目要求")}
+                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                  shareOpen
+                    ? "border-foreground/30 bg-muted text-foreground"
+                    : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+                }`}
+              >
+                {t("分享")}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLineageOpen((v) => !v)}
+                aria-pressed={lineageOpen}
+                title={t("查看生成来源、版本与父子关系")}
+                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                  lineageOpen
+                    ? "border-foreground/30 bg-muted text-foreground"
+                    : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
+                }`}
+              >
+                {t("来源")}
+              </button>
+              <button
+                type="button"
+                onClick={handleDeriveSizes}
+                title={t(
+                  "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+              >
+                {t("派生尺寸")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleBatchExport()}
+                disabled={exporting}
+                title={t("把画布上的图片打包成 zip 下载（跳过空白与生成中）")}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {exporting ? t("打包中…") : t("批量导出")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSvgExport()}
+                title={t(
+                  "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+              >
+                {t("导出 SVG")}
+              </button>
+              <label
+                className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                title={t(
+                  "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={svgOutline}
+                  onChange={(event) => setSvgOutline(event.target.checked)}
+                  className="h-3 w-3"
+                />
+                {t("转曲")}
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleTrace()}
+                disabled={tracing}
+                title={t(
+                  "把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {tracing ? t("描摹中…") : t("描摹")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCanvaOpen(true)}
+                title={t("从可画导入：挑一个可画设计，直接出分层 PSD")}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+              >
+                {t("可画")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handlePsdExport()}
+                disabled={psdExporting}
+                title={t(
+                  "导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {psdExporting ? t("导出中…") : t("导出 PSD")}
+              </button>
+              <label
+                className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                title={t("压缩后体积约小一半，但部分旧软件可能打不开 PSD")}
+              >
+                <input
+                  type="checkbox"
+                  checked={psdCompress}
+                  onChange={(event) => setPsdCompress(event.target.checked)}
+                  className="h-3 w-3"
+                />
+                {t("压缩")}
+              </label>
+              <button
+                type="button"
+                onClick={() => void handlePsdBatch()}
+                disabled={psdBatchExporting}
+                title={t("每张图导成一个独立 PSD，打包成 zip")}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
+              </button>
+              {deriveHint && (
+                <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                  {deriveHint}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="ml-auto flex items-center gap-1.5">
+            <ThemeToggle />
+
+            <CreditHeaderButton />
           </div>
-        )}
-      </div>
-
-      {/* Canvas always takes full width; on mobile/tablet, ChatSidebar overlays instead of side-by-side */}
-
-      <div className="flex-1 relative min-w-0 overflow-hidden">
-        {/* Credits button — canvas area top-right, NOT chatbar */}
-
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-          <ThemeToggle />
-
-          <CreditHeaderButton />
         </div>
 
-        {shareOpen && (
-          <CanvasSharePanel
-            canvasId={canvasData.id}
-            accessToken={accessToken ?? ""}
-            onClose={() => setShareOpen(false)}
-            onBriefSaved={setBrief}
+        {/* 画布本体：顶栏和工具条都在流里占好了高度，这里只剩画布
+          （原先右上角的主题/积分按钮已并进顶栏，画布上方不再有浮层） */}
+
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {shareOpen && (
+            <CanvasSharePanel
+              canvasId={canvasData.id}
+              accessToken={accessToken ?? ""}
+              onClose={() => setShareOpen(false)}
+              onBriefSaved={setBrief}
+            />
+          )}
+
+          <ResearchReportsPanel
+            accessToken={accessToken}
+            projectId={canvasData.projectId}
           />
-        )}
 
-        <ResearchReportsPanel
-          accessToken={accessToken}
-          projectId={canvasData.projectId}
-        />
+          <CanvasLineagePanel
+            api={excalidrawApi}
+            open={lineageOpen}
+            onClose={() => setLineageOpen(false)}
+          />
 
-        <CanvasLineagePanel
-          api={excalidrawApi}
-          open={lineageOpen}
-          onClose={() => setLineageOpen(false)}
-        />
+          <CanvasReviewPanel
+            brief={brief}
+            open={reviewOpen}
+            onClose={() => setReviewOpen(false)}
+            getElements={getReviewElements}
+            getBackground={getReviewBackground}
+            onFocusElements={focusReviewElements}
+            onApplyFix={applyReviewFix}
+          />
 
-        <CanvasReviewPanel
-          brief={brief}
-          open={reviewOpen}
-          onClose={() => setReviewOpen(false)}
-          getElements={getReviewElements}
-          getBackground={getReviewBackground}
-          onFocusElements={focusReviewElements}
-          onApplyFix={applyReviewFix}
-        />
+          <CanvasEditor
+            key={canvasData.id}
+            onLocalEdit={() => {
+              lastLocalEditAt.current = Date.now();
+            }}
+            canvasId={canvasData.id}
+            projectId={canvasData.projectId}
+            accessToken={accessToken}
+            initialContent={canvasData.content}
+            onApiReady={handleApiReady}
+            ws={ws}
+            leftPanelOpen={layersOpen || filesOpen}
+            onSelectionChange={setSelectedCanvasElements}
+          />
 
-        <CanvasEditor
-          key={canvasData.id}
-          onLocalEdit={() => {
-            lastLocalEditAt.current = Date.now();
-          }}
-          canvasId={canvasData.id}
-          projectId={canvasData.projectId}
-          accessToken={accessToken}
-          initialContent={canvasData.content}
-          onApiReady={handleApiReady}
-          ws={ws}
-          leftPanelOpen={layersOpen || filesOpen}
-          onSelectionChange={setSelectedCanvasElements}
-        />
+          <CanvasEmptyHint
+            excalidrawApi={excalidrawApi}
+            onOpenChat={handleOpenChat}
+          />
 
-        <CanvasEmptyHint
-          excalidrawApi={excalidrawApi}
-          onOpenChat={handleOpenChat}
-        />
+          <CanvasBottomBar
+            excalidrawApi={excalidrawApi}
+            layersOpen={layersOpen}
+            onToggleLayers={handleToggleLayers}
+            filesOpen={filesOpen}
+            onToggleFiles={handleToggleFiles}
+            leftPanelOpen={layersOpen || filesOpen}
+          />
 
-        <CanvasBottomBar
-          excalidrawApi={excalidrawApi}
-          layersOpen={layersOpen}
-          onToggleLayers={handleToggleLayers}
-          filesOpen={filesOpen}
-          onToggleFiles={handleToggleFiles}
-          leftPanelOpen={layersOpen || filesOpen}
-        />
+          <CanvasLayersPanel
+            excalidrawApi={excalidrawApi}
+            open={layersOpen}
+            onClose={handleCloseLayers}
+          />
 
-        <CanvasLayersPanel
-          excalidrawApi={excalidrawApi}
-          open={layersOpen}
-          onClose={handleCloseLayers}
-        />
-
-        <CanvasFilesPanel
-          excalidrawApi={excalidrawApi}
-          open={filesOpen}
-          onClose={handleCloseFiles}
-        />
+          <CanvasFilesPanel
+            excalidrawApi={excalidrawApi}
+            open={filesOpen}
+            onClose={handleCloseFiles}
+          />
+        </div>
       </div>
 
       <ChatSidebar
