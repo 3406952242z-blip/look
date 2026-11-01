@@ -1144,9 +1144,6 @@ function CanvasPageContent() {
             }`}
           >
             {t("工具")}
-            {svgOutline ? (
-              <span className="text-[10px] opacity-70">·{t("转曲")}</span>
-            ) : null}
           </button>
 
           {toolsOpen && (

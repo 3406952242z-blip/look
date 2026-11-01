@@ -626,6 +626,14 @@ export const EN_DICT: Record<string, string> = {
   风格已设: "Style set",
   切换到浅色版: "Switch to light mode",
   切换到深色版: "Switch to dark mode",
+  件公开作品: "public works",
+  个公开技能: "public skills",
+  我也要发布: "Publish mine",
+  还没有公开作品: "No public works yet",
+  发布我的第一件作品: "Publish my first work",
+  查看作品: "View work",
+  了解这个技能: "See what this skill does",
+  在技能页打开: "Open in Skills",
 };
 
 export const ZH_DICT: Record<string, string> = {
