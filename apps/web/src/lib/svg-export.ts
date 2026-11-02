@@ -95,6 +95,8 @@ export async function exportCanvasAsSvg(
     outlineText?: boolean;
     /** 取字体的地址，默认走本服务的 /api/fonts/file */
     fontUrl?: OutlineFontSource;
+    /** svgo 瘦身，默认开；传 false 得到 Excalidraw 原稿 */
+    optimize?: boolean;
   } = {},
 ): Promise<SvgExportResult> {
   const scene = (api.getSceneElements?.() ?? []) as {
@@ -145,6 +147,23 @@ export async function exportCanvasAsSvg(
     outlinedText = result.outlined;
     keptText = result.kept;
     keptFonts = result.keptFamilies;
+  }
+
+  // svgo 砍掉 Excalidraw 导出里的冗余属性（典型省 30%–60%）。
+  // 走 browser 版，出错就让原稿直接过——宁可文件大，不能导不出来。
+  if (options.optimize !== false) {
+    try {
+      const { optimize } = await import("svgo/browser");
+      const optimized = optimize(markup, {
+        multipass: true,
+        floatPrecision: 2,
+      });
+      if (optimized.data.length > 0 && optimized.data.length < markup.length) {
+        markup = optimized.data;
+      }
+    } catch (error) {
+      console.warn("[svg-export] svgo 优化跳过", error);
+    }
   }
 
   const blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
