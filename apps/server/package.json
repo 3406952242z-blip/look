@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fastify/compress": "^9.3.0",
     "@fastify/multipart": "^9.4.0",
     "@fastify/websocket": "^11.2.0",
     "@google/genai": "^1.47.0",

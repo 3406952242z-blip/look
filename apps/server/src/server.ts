@@ -13,7 +13,7 @@ import { buildApp } from "./app.js";
 import { loadServerEnv } from "./config/env.js";
 
 const env = loadServerEnv();
-const app = buildApp({
+const app = await buildApp({
   env,
 });
 

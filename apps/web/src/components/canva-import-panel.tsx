@@ -2,7 +2,7 @@
 
 import { Modal } from "@/components/ui/modal";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getServerBaseUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
@@ -48,8 +48,14 @@ export function CanvaImportPanel({
   const [pushedUrl, setPushedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // accessToken 是父组件传进来的内联函数，每次渲染都是新引用。直接把它写进依赖，
+  // effect 就会跟着父组件的每次渲染重跑 —— 实测 20 秒内打了 4 次 /canva/status
+  // （单次 0.4–1.7 秒）。用 ref 固定住，依赖只留 open。
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+
   const refreshStatus = useCallback(async () => {
-    const token = accessToken();
+    const token = tokenRef.current();
     if (!token) return;
     try {
       const status = await canvaStatus(token);
@@ -58,11 +64,11 @@ export function CanvaImportPanel({
     } catch {
       setConnected(false);
     }
-  }, [accessToken]);
+  }, []);
 
   const loadDesigns = useCallback(
     async (search?: string) => {
-      const token = accessToken();
+      const token = tokenRef.current();
       if (!token) return;
       setError(null);
       setBusy("designs");

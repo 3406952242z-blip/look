@@ -33,6 +33,15 @@ export type SharePayload = {
   allowComments: boolean;
 };
 
+/** readByToken 的返回值；缓存就存这个形状 */
+export type PublicShareRead = {
+  canvasId: string;
+  name: string;
+  content: unknown;
+  allowComments: boolean;
+  comments: PublicComment[];
+};
+
 export type PublicComment = {
   id: string;
   elementId: string | null;
@@ -89,6 +98,14 @@ export function createShareService(options: {
   createUserClient: (accessToken: string) => UserSupabaseClient;
   adminClient: AdminClient;
 }) {
+  // 公开分享的结果缓存 60 秒。
+  // 冷态实测：这机器到 Supabase 单次往返 1–4 秒，1.76MB 的图片 base64 要拉 10–19 秒
+  // （孤立文件已经在 publicCanvasContent 里裁掉了，剩下的都是真被引用的）。
+  // 分享页打开、刷新、被转发后再点开都是同一个 token，10 秒太短 —— 客户刷新一次就再等 20 秒。
+  // 代价：设计师改完画布，分享链接最多 60 秒后才看到新内容；发评论会立即失效缓存。
+  const READ_CACHE_MS = 60_000;
+  const readCache = new Map<string, { expiresAt: number; value: PublicShareRead }>();
+
   return {
     /** Creates (or returns the existing live) share link for a canvas. */
     async create(
@@ -178,6 +195,9 @@ export function createShareService(options: {
       allowComments: boolean;
       comments: PublicComment[];
     }> {
+      const hit = readCache.get(shareToken);
+      if (hit && hit.expiresAt > Date.now()) return hit.value;
+
       const { data: share } = await options.adminClient
         .from("canvas_shares")
         .select("id, canvas_id, allow_comments, revoked")
@@ -207,7 +227,7 @@ export function createShareService(options: {
       if (!canvas)
         throw new ShareError("canvas_not_found", "画布不存在。", 404);
 
-      return {
+      const value: PublicShareRead = {
         canvasId: canvas.id as string,
         name: (canvas.name as string) ?? "未命名",
         content: await publicCanvasContent(canvas.content),
@@ -234,6 +254,11 @@ export function createShareService(options: {
           createdAt: row.created_at,
         })),
       };
+      readCache.set(shareToken, {
+        expiresAt: Date.now() + READ_CACHE_MS,
+        value,
+      });
+      return value;
     },
 
     /** Public write, gated by the token and the share's comment flag. */
@@ -258,6 +283,8 @@ export function createShareService(options: {
       if (!share.allow_comments) {
         throw new ShareError("comments_disabled", "这个链接不接收评论。", 403);
       }
+      // 评论写进去之后，缓存的快照里就没有这条 —— 立刻失效，免得作者自己看不到
+      readCache.delete(shareToken);
 
       const body = input.body.trim();
       if (body.length < 1)

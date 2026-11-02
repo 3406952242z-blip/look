@@ -1,3 +1,4 @@
+import compress from "@fastify/compress";
 import multipart from "@fastify/multipart";
 import websocket from "@fastify/websocket";
 import type { BaseLanguageModel } from "@langchain/core/language_models/base";
@@ -149,7 +150,9 @@ export type BuildAppOptions = {
   viewerService?: ViewerService;
 };
 
-export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
+export async function buildApp(
+  options: BuildAppOptions = {},
+): Promise<FastifyInstance> {
   const env = loadServerEnv(options.env);
 
   // Register generation providers (shared with worker.ts)
@@ -157,6 +160,13 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   const app = Fastify({
     logger: { level: "info" },
+  });
+  // 分享 / 画布接口返回的是几百 KB 到 2 MB 的 JSON，不压缩就等着慢慢传。
+  // 实测分享响应 1.82MB → gzip 只剩零头；阈值 1KB 是为了不给小响应加开销。
+  await app.register(compress, {
+    global: true,
+    threshold: 1024,
+    encodings: ["gzip", "deflate"],
   });
   void app.register(multipart, {
     limits: { fileSize: 10 * 1024 * 1024 },

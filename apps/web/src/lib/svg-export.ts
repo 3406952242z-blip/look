@@ -79,6 +79,60 @@ export function pickSvgElements<T extends { id: string; isDeleted?: boolean }>(
   return chosen.length > 0 ? chosen : live;
 }
 
+/**
+ * 瘦身一张 SVG 文本。
+ *
+ * 优先交给 Worker（多 pass 在一张 1.8MB 的图上要几百毫秒，主线程扛不住）；
+ * Worker 起不来或者优化报错就原稿过 —— 宁可文件大，不能导不出来。
+ */
+async function optimizeSvgMarkup(markup: string): Promise<string> {
+  let worker: Worker | null = null;
+  if (typeof Worker !== "undefined") {
+    try {
+      worker = new Worker(new URL("./svg-optimize.worker.ts", import.meta.url));
+    } catch (error) {
+      console.warn("[svg-export] Worker 起不来，退回主线程", error);
+    }
+  }
+
+  if (worker) {
+    const w = worker;
+    const result = await new Promise<string | null>((resolve) => {
+      const id = Date.now();
+      const timer = setTimeout(() => {
+        w.terminate();
+        resolve(null);
+      }, 15_000);
+      w.onmessage = (
+        event: MessageEvent<{ id: number; ok: boolean; markup?: string }>,
+      ) => {
+        if (event.data.id !== id) return;
+        clearTimeout(timer);
+        w.terminate();
+        resolve(event.data.ok && event.data.markup ? event.data.markup : null);
+      };
+      w.onerror = () => {
+        clearTimeout(timer);
+        w.terminate();
+        resolve(null);
+      };
+      w.postMessage({ id, markup });
+    });
+    if (result) return result;
+  }
+
+  try {
+    const { optimize } = await import("svgo/browser");
+    const optimized = optimize(markup, { multipass: true, floatPrecision: 2 });
+    if (optimized.data.length > 0 && optimized.data.length < markup.length) {
+      return optimized.data;
+    }
+  } catch (error) {
+    console.warn("[svg-export] svgo 优化跳过", error);
+  }
+  return markup;
+}
+
 export async function exportCanvasAsSvg(
   api: {
     getSceneElements?: () => unknown[];
@@ -152,18 +206,7 @@ export async function exportCanvasAsSvg(
   // svgo 砍掉 Excalidraw 导出里的冗余属性（典型省 30%–60%）。
   // 走 browser 版，出错就让原稿直接过——宁可文件大，不能导不出来。
   if (options.optimize !== false) {
-    try {
-      const { optimize } = await import("svgo/browser");
-      const optimized = optimize(markup, {
-        multipass: true,
-        floatPrecision: 2,
-      });
-      if (optimized.data.length > 0 && optimized.data.length < markup.length) {
-        markup = optimized.data;
-      }
-    } catch (error) {
-      console.warn("[svg-export] svgo 优化跳过", error);
-    }
+    markup = await optimizeSvgMarkup(markup);
   }
 
   const blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
