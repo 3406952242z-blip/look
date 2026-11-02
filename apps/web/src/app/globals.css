@@ -5,10 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-display-stack);
+    --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
-    --font-display: var(--font-display-stack);
-    --font-mono: var(--font-mono-var), ui-monospace, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -57,102 +55,87 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   Look — 墨与纸 (Ink & Paper)
-   内容面是纸，工作区是墨。一个朱砂色只做"当前在哪 / 可以点我"。
-   纸：#f5f4ef（中性纸白，不是奶油）  墨：#16181c  朱：#b23a26
-   所有中性色带一点点黄绿偏向，让纯白显得像一张白纸而不是屏幕。
-   ══════════════════════════════════════════════════════════════════════════ */
 :root {
-    --background: #f5f4ef;
-    --foreground: #16181c;
-    --card: #fbfaf7;
-    --card-foreground: #16181c;
-    --popover: #fdfcfa;
-    --popover-foreground: #16181c;
-    --primary: #16181c;
-    --primary-foreground: #f7f6f1;
-    --secondary: #eceae2;
-    --secondary-foreground: #24262a;
-    --muted: #eceae2;
-    --muted-foreground: #63615c;
-    --accent: #b23a26;
-    --accent-foreground: #fdfbf7;
-    --destructive: #a3312a;
-    --success: #35704a;
-    --success-foreground: #fbfaf6;
-    --warning: #8f6520;
-    --warning-foreground: #fbfaf6;
-    --info: #2f5d8a;
-    --info-foreground: #fbfaf6;
-    --border: #dfdcd2;
-    --input: #e4e1d7;
-    --ring: #b23a26;
-    --border-light: #eae7de;
-    --input-border: #cdc9bd;
-    --chart-1: #16181c;
-    --chart-2: #b23a26;
-    --chart-3: #767066;
-    --chart-4: #35704a;
-    --chart-5: #2f5d8a;
-    --radius: 0.375rem;
-    --sidebar: #f1efe8;
-    --sidebar-foreground: #16181c;
-    --sidebar-primary: #16181c;
-    --sidebar-primary-foreground: #f7f6f1;
-    --sidebar-accent: #e6e3d9;
-    --sidebar-accent-foreground: #16181c;
-    --sidebar-border: #dfdcd2;
-    --sidebar-ring: #b23a26;
-    /* 展示字体栈：拉丁走 Instrument Serif，中文落到系统宋体。
-       中文标题用宋、正文用黑，这是中文排版里最经得起看的一组分工。 */
-    --font-display-stack: var(--font-display-var), "Songti SC", "Noto Serif SC",
-        "Source Han Serif SC", "SimSun", "STSong", var(--font-sans);
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.90 0.17 115);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --success: oklch(0.60 0.15 145);
+    --success-foreground: oklch(0.985 0 0);
+    --warning: oklch(0.75 0.15 85);
+    --warning-foreground: oklch(0.985 0 0);
+    --info: oklch(0.65 0.1 250);
+    --info-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.90 0.17 115);
+    --border-light: oklch(0.94 0 0);
+    --input-border: oklch(0.84 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* 墨版：画布工作区、深色模式。不是纯黑 —— #131519 带一点蓝，朱砂提亮一档 */
 .dark {
-    --background: #131519;
-    --foreground: #f0ede6;
-    --card: #1a1d22;
-    --card-foreground: #f0ede6;
-    --popover: #1d2026;
-    --popover-foreground: #f0ede6;
-    --primary: #f0ede6;
-    --primary-foreground: #16181c;
-    --secondary: #24272d;
-    --secondary-foreground: #f0ede6;
-    --muted: #24272d;
-    --muted-foreground: #a8a49b;
-    --accent: #d8563a;
-    --accent-foreground: #1a0f0b;
-    --destructive: #d35a4e;
-    --success: #5f9d74;
-    --success-foreground: #0f1a12;
-    --warning: #c79a4b;
-    --warning-foreground: #1c1409;
-    --info: #7aa6cf;
-    --info-foreground: #0d1620;
-    --border: #2b2f36;
-    --input: #2f343c;
-    --ring: #d8563a;
-    --border-light: #23262c;
-    --input-border: #3a3f48;
-    --chart-1: #f0ede6;
-    --chart-2: #d8563a;
-    --chart-3: #8e8a81;
-    --chart-4: #5f9d74;
-    --chart-5: #7aa6cf;
-    --sidebar: #16191e;
-    --sidebar-foreground: #f0ede6;
-    --sidebar-primary: #f0ede6;
-    --sidebar-primary-foreground: #16181c;
-    --sidebar-accent: #22262c;
-    --sidebar-accent-foreground: #f0ede6;
-    --sidebar-border: #2b2f36;
-    --sidebar-ring: #d8563a;
-    --font-display-stack: var(--font-display-var), "Songti SC", "Noto Serif SC",
-        "Source Han Serif SC", "SimSun", "STSong", var(--font-sans);
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --success: oklch(0.65 0.15 145);
+    --success-foreground: oklch(0.145 0 0);
+    --warning: oklch(0.80 0.12 85);
+    --warning-foreground: oklch(0.145 0 0);
+    --info: oklch(0.70 0.08 250);
+    --info-foreground: oklch(0.145 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
@@ -161,14 +144,7 @@
     }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "ss01", "cv01";
-    -webkit-font-smoothing: antialiased;
     }
-  /* 中文标题不靠合成粗体冒充字重 */
-  h1, h2, h3, .type-display, .type-display-sm, .type-h3 {
-    font-synthesis: none;
-  }
-  ::selection { background: color-mix(in oklab, var(--accent) 22%, transparent); }
   html {
     @apply font-sans;
     }
@@ -190,7 +166,7 @@
 
 /* ── Accent glow utility ── */
 @utility accent-glow {
-  box-shadow: 0 0 20px color-mix(in oklab, var(--accent) 10%, transparent);
+  box-shadow: 0 0 20px oklch(0.90 0.17 115 / 0.25);
 }
 
 @keyframes shimmer {
@@ -455,9 +431,9 @@
 
 /* Floating nav -- CTA glow pulse (one-shot) */
 @keyframes landing-nav-cta-glow {
-  0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 16%, transparent); }
-  50%  { box-shadow: 0 0 16px 4px color-mix(in oklab, var(--accent) 12%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 4%, transparent); }
+  0%   { box-shadow: 0 0 0 0 oklch(0.90 0.17 115 / 0.5); }
+  50%  { box-shadow: 0 0 16px 4px oklch(0.90 0.17 115 / 0.35); }
+  100% { box-shadow: 0 0 0 0 oklch(0.90 0.17 115 / 0); }
 }
 .landing-nav-cta-glow {
   animation: landing-nav-cta-glow 1.5s ease-in-out 1;
@@ -465,17 +441,17 @@
 
 /* How it works -- icon pulse (one-shot on scroll) */
 @keyframes landing-icon-pulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 12%, transparent); }
-  70%  { box-shadow: 0 0 0 10px color-mix(in oklab, var(--accent) 4%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 4%, transparent); }
+  0%   { box-shadow: 0 0 0 0 oklch(0.90 0.17 115 / 0.3); }
+  70%  { box-shadow: 0 0 0 10px oklch(0.90 0.17 115 / 0); }
+  100% { box-shadow: 0 0 0 0 oklch(0.90 0.17 115 / 0); }
 }
 
 /* Pricing -- highlighted card border color shift */
 @keyframes landing-border-shift {
-  0%   { border-color: color-mix(in oklab, var(--accent) 18%, transparent); }
-  33%  { border-color: color-mix(in oklab, var(--accent) 18%, transparent); }
-  66%  { border-color: color-mix(in oklab, var(--accent) 14%, transparent); }
-  100% { border-color: color-mix(in oklab, var(--accent) 18%, transparent); }
+  0%   { border-color: oklch(0.90 0.17 115 / 0.6); }
+  33%  { border-color: oklch(0.82 0.14 125 / 0.6); }
+  66%  { border-color: oklch(0.85 0.16 110 / 0.6); }
+  100% { border-color: oklch(0.90 0.17 115 / 0.6); }
 }
 
 /* Final CTA -- background orb drift (GPU-composited) */
@@ -580,133 +556,4 @@
   .animate-rise { animation: none; }
   .surface-card, .surface-card:hover, .press, .press:active { transition: none; transform: none; }
   .skeleton-shimmer { animation: none; }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   墨与纸 · 排版与动效系统
-   三条规矩：
-   1. 字号只走这几档，不在组件里随手写 text-[23px]。
-   2. 位移一律 4 的倍数；描边一律 1px，不用 2px 加粗当强调。
-   3. 动效只做四件事：出现、按下、切换、跟随。不做无限循环的装饰动画。
-   ══════════════════════════════════════════════════════════════════════════ */
-:root {
-  --dur-micro: 110ms;
-  --dur-1: 180ms;
-  --dur-2: 260ms;
-  --dur-3: 380ms;
-  --dur-4: 560ms;
-  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.2, 1.06, 0.3, 1);
-  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
-  --hairline: 1px;
-}
-
-@layer components {
-  /* ── 字 ── */
-  /* 字号上限按"一行塞得下 8 个汉字"倒推：行宽约 583px / 8 ≈ 72px。
-     中文不吃负字距，-0.008em 只够把字缝压紧一点，再多就糊了。 */
-  .type-display {
-    font-family: var(--font-display-stack);
-    font-weight: 600;
-    font-size: clamp(2.55rem, 5.3vw, 5rem);
-    line-height: 1.12;
-    letter-spacing: -0.008em;
-  }
-  .type-display-sm {
-    font-family: var(--font-display-stack);
-    font-weight: 600;
-    font-size: clamp(1.9rem, 3.2vw, 2.75rem);
-    line-height: 1.08;
-    letter-spacing: -0.006em;
-  }
-  .type-h3 {
-    font-family: var(--font-display-stack);
-    font-weight: 600;
-    font-size: 1.375rem;
-    line-height: 1.35;
-    letter-spacing: -0.004em;
-  }
-  /* 小标签：字号 12，字距 .1em —— 只用于"编号 / 分区"，不压在标题上方 */
-  .type-label {
-    font-family: var(--font-mono-var), ui-monospace, monospace;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
-  }
-  .type-lede {
-    font-size: 1.0625rem;
-    line-height: 1.75;
-    color: var(--muted-foreground);
-    letter-spacing: 0;
-  }
-
-  /* ── 面 ── */
-  .hair-t { border-top: var(--hairline) solid var(--border); }
-  .hair-b { border-bottom: var(--hairline) solid var(--border); }
-  .paper {
-    background-color: var(--background);
-    /* 极轻的纸纹，只有 2.5% 不透明度，作用是去掉屏幕的"塑料感" */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
-  }
-
-  /* 链接：下划线从左边长出来，不用 hover 变色这种老办法 */
-  .link-ink {
-    position: relative;
-    color: inherit;
-    text-decoration: none;
-  }
-  .link-ink::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--dur-2) var(--ease-out-quint);
-  }
-  .link-ink:hover::after { transform: scaleX(1); }
-  .link-ink[data-active="true"]::after { transform: scaleX(1); background: var(--accent); }
-
-  /* 按下：整块下沉 1px 再回弹，比缩放更像实体按键 */
-  .key-press {
-    transition:
-      transform var(--dur-1) var(--ease-spring),
-      box-shadow var(--dur-2) var(--ease-out-quint),
-      background-color var(--dur-1) linear;
-  }
-  .key-press:active { transform: translate3d(0, 1px, 0) scale(0.994); }
-
-  /* 出现：位移 + 淡入，位移固定 8px，不爬 */
-  .enter {
-    animation: ink-enter var(--dur-3) var(--ease-out-quint) both;
-    animation-delay: var(--enter-delay, 0ms);
-  }
-  @keyframes ink-enter {
-    from { opacity: 0; transform: translate3d(0, 8px, 0); }
-    to   { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-
-  /* 编号条：一个细横线 + 数字，做"图纸标注"的秩序感 */
-  .rule-num {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .rule-num::before {
-    content: "";
-    width: 28px;
-    height: 1px;
-    background: var(--accent);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .enter { animation: none; }
-  .link-ink::after, .key-press { transition: none; }
 }

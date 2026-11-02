@@ -103,32 +103,11 @@ const TOP_NAV_ITEMS: NavItem[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// 导航分组：入口多到十几个之后，一长条图标比什么都难找。
-// 分成「创作 / 工作 / 系统」三组，中间用一条细线断开，扫一眼就知道自己在哪。
-// ---------------------------------------------------------------------------
-
-const GROUPS: Array<{ key: string; zh: string; items: string[] }> = [
-  {
-    key: "create",
-    zh: "创作",
-    items: ["/home", "/projects", "/assets", "/skills"],
-  },
-  {
-    key: "work",
-    zh: "工作",
-    items: [
-      "/brand-kit",
-      "/commissions",
-      "/memories",
-      "/connectors",
-      "/explore",
-    ],
-  },
-];
-
-/** 手机上保留的入口：其余（品牌套件/委托/记忆/调研/探索）收进桌面侧栏 */
+// 手机上保留的入口：其余（品牌套件/委托/记忆/调研/探索）收进桌面侧栏
 const MOBILE_NAV_HREFS = ["/home", "/projects", "/assets", "/skills"];
+const MOBILE_NAV_ITEMS = TOP_NAV_ITEMS.filter((item) =>
+  MOBILE_NAV_HREFS.includes(item.href),
+);
 
 const SETTINGS_ITEM: NavItem = {
   href: "/settings",
@@ -139,11 +118,18 @@ const SETTINGS_ITEM: NavItem = {
   icon: "M10 1.667a5 5 0 0 1 2.525 9.313c3.355 1.035 5.844 4.047 6.03 7.37.013.22-.167.4-.388.4h-.5a.423.423 0 0 1-.414-.4C17.02 14.982 13.88 11.9 10 11.9s-7.02 3.082-7.252 6.45a.423.423 0 0 1-.414.4h-.501c-.22 0-.4-.18-.389-.4.187-3.323 2.675-6.333 6.029-7.369A5 5 0 0 1 10 1.667m0 1.3a3.7 3.7 0 1 0 .001 7.401A3.7 3.7 0 0 0 10 2.967",
 };
 
-/**
- * 一个入口。选中态是"图标变实 + 字变黑 + 底部一根朱砂短线"，
- * 不用色块铺底 —— 铺底会让整条侧栏看起来有十几个彩色按钮。
- */
-function NavButton({ item, active }: { item: NavItem; active: boolean }) {
+// ---------------------------------------------------------------------------
+// Reusable nav-button with active indicator
+// Touch target: min 44px on mobile, 36px on desktop (md+)
+// ---------------------------------------------------------------------------
+
+function NavButton({
+  item,
+  active,
+}: {
+  item: NavItem;
+  active: boolean;
+}) {
   const vb = `0 0 ${item.viewBox} ${item.viewBox}`;
   const { t, locale } = useLocale();
   const desc = locale === "zh" ? item.description : item.descriptionEn;
@@ -153,131 +139,105 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
       aria-label={t(item.label)}
-      aria-current={active ? "page" : undefined}
-      className="key-press group relative flex w-[62px] flex-col items-center gap-1.5 py-2"
+      className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
     >
-      {/* hover 底：轻轻一层，只提示"这块能点" */}
-      <span className="absolute inset-x-1 inset-y-0.5 rounded-[4px] bg-secondary opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-
+      {/* Animated active background */}
+      {active && (
+        <motion.span
+          layoutId="sidebar-active"
+          className="absolute inset-0 rounded-xl bg-accent/15 ring-1 ring-accent/40"
+          transition={{ type: "spring", stiffness: 350, damping: 30 }}
+        />
+      )}
       <motion.svg
         aria-hidden="true"
         viewBox={vb}
         fill="currentColor"
         xmlns="http://www.w3.org/2000/svg"
         className={cn(
-          "relative h-[19px] w-[19px] transition-colors duration-200",
+          "relative h-[22px] w-[22px]",
           active
             ? "text-foreground"
             : "text-muted-foreground group-hover:text-foreground",
         )}
-        whileTap={{ scale: 0.92 }}
-        transition={{ type: "spring", stiffness: 420, damping: 24 }}
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.9 }}
+        transition={{ type: "spring", stiffness: 400, damping: 17 }}
       >
         <path d={item.icon} />
       </motion.svg>
-
       <span
         className={cn(
-          "relative text-[11px] leading-none transition-colors duration-200",
-          active
-            ? "font-medium text-foreground"
-            : "text-muted-foreground group-hover:text-foreground/85",
+          "relative text-[12px] leading-none tracking-wide",
+          active ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
         {t(item.label)}
       </span>
-
-      {active ? (
-        <motion.span
-          layoutId="rail-active"
-          className="absolute bottom-0.5 h-[2px] w-4 bg-accent"
-          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        />
-      ) : null}
-
-      {/* 悬停说明：细边框小卡，不用阴影堆叠 */}
-      <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 translate-x-[-4px] whitespace-nowrap border border-border bg-popover px-2.5 py-1.5 text-[11.5px] text-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-hover:block">
+      {/* Hover intro card */}
+      <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-[11px] text-foreground shadow-md group-hover:block">
         {desc}
       </span>
     </Link>
   );
 }
 
-function RailButton({
-  onClick,
-  label,
-  children,
-}: {
-  onClick: () => void;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="key-press grid size-8 place-items-center text-muted-foreground hover:text-foreground"
-    >
-      {children}
-    </button>
-  );
-}
+// ---------------------------------------------------------------------------
+// Mobile bottom bar (visible below md breakpoint)
+// Each item has min 48px touch target for comfortable tapping.
+// ---------------------------------------------------------------------------
 
 function MobileBottomBar() {
   const pathname = usePathname();
+  // 桌面侧栏走 t()、手机底栏以前直出裸串：同一个导航两种语言，
+  // 而手机用户恰恰更可能看不懂另一种语言。
   const { t } = useLocale();
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
-  const items = TOP_NAV_ITEMS.filter((item) =>
-    MOBILE_NAV_HREFS.includes(item.href),
-  );
-
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-border bg-card/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       aria-label="Main navigation"
     >
-      {items.map((item) => {
+      {/* 10 个 48px 的项排在 375px 视口里必然互相挤压、文字折行压住图标，
+          所以手机上只保留 5 个高频入口，其余仍在桌面侧栏可达。 */}
+      {MOBILE_NAV_ITEMS.map((item) => {
         const active = isActive(item.href);
+        const vb = `0 0 ${item.viewBox} ${item.viewBox}`;
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-label={t(item.label)}
-            aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5",
+              "flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
               active ? "text-foreground" : "text-muted-foreground",
             )}
           >
             <svg
               aria-hidden="true"
-              viewBox={`0 0 ${item.viewBox} ${item.viewBox}`}
+              viewBox={vb}
               fill="currentColor"
               xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5"
+              className="h-6 w-6"
             >
               <path d={item.icon} />
             </svg>
-            <span className="max-w-full truncate text-[11px] leading-none">
+            <span className="max-w-full truncate text-[11px] font-medium leading-none">
               {t(item.label)}
             </span>
-            {active ? (
-              <span className="absolute inset-x-3 top-0 h-[2px] bg-accent" />
-            ) : null}
           </Link>
         );
       })}
 
+      {/* Settings in bottom bar */}
       <Link
         href={SETTINGS_ITEM.href}
         aria-label={t(SETTINGS_ITEM.label)}
         className={cn(
-          "relative flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5",
+          "flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
           isActive(SETTINGS_ITEM.href)
             ? "text-foreground"
             : "text-muted-foreground",
@@ -288,26 +248,26 @@ function MobileBottomBar() {
           viewBox={`0 0 ${SETTINGS_ITEM.viewBox} ${SETTINGS_ITEM.viewBox}`}
           fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"
-          className="h-5 w-5"
+          className="h-6 w-6"
         >
           <path d={SETTINGS_ITEM.icon} />
         </svg>
-        <span className="max-w-full truncate text-[11px] leading-none">
+        <span className="max-w-full truncate text-[11px] font-medium leading-none">
           {t(SETTINGS_ITEM.label)}
         </span>
-        {isActive(SETTINGS_ITEM.href) ? (
-          <span className="absolute inset-x-3 top-0 h-[2px] bg-accent" />
-        ) : null}
       </Link>
     </nav>
   );
 }
 
+// ---------------------------------------------------------------------------
+// AppSidebar (desktop: icon rail, mobile: bottom nav bar)
+// ---------------------------------------------------------------------------
+
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
-  const { t } = useLocale();
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -317,93 +277,66 @@ export function AppSidebar() {
     router.replace("/login");
   };
 
-  const byHref = new Map(TOP_NAV_ITEMS.map((item) => [item.href, item]));
-
   return (
     <>
-      <aside className="hidden h-screen w-[76px] flex-col items-center border-r border-border bg-card py-3 md:flex">
+      {/* Desktop sidebar rail -- hidden below md */}
+      <aside className="hidden md:flex h-screen w-[80px] flex-col items-center gap-1.5 border-r border-border bg-card py-4">
+        {/* Logo */}
         <Link
           href="/home"
           title="Look"
-          className="mb-2 flex h-8 items-center justify-center"
+          className="mb-1 flex h-9 w-9 items-center justify-center"
         >
-          <LoomicLogo className="size-7 text-foreground" />
+          <motion.div
+            whileHover={{ scale: 1.1, rotate: 8 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 400, damping: 17 }}
+          >
+            <LoomicLogo className="size-9 text-foreground" />
+          </motion.div>
         </Link>
 
-        {/* 新画布：侧栏里唯一一个实心块，因为它是最高频的入口 */}
-        <Link
-          href="/canvas"
-          title={t("新建画布")}
-          aria-label={t("新建画布")}
-          className="key-press mb-2 grid size-8 place-items-center bg-foreground text-background hover:bg-accent hover:text-accent-foreground"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          >
-            <path d="M8 2.5v11M2.5 8h11" strokeLinecap="square" />
-          </svg>
-        </Link>
-
-        <RailButton
-          onClick={() => window.dispatchEvent(new Event("look:palette"))}
-          label={t("命令面板")}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-          >
-            <circle cx="9" cy="9" r="5.4" />
-            <path d="M13.2 13.2 17 17" strokeLinecap="square" />
-          </svg>
-        </RailButton>
-
-        {GROUPS.map((group) => (
-          <div key={group.key} className="flex w-full flex-col items-center">
-            <span className="my-1 h-px w-6 bg-border" />
-            <span className="mb-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground/70">
-              {t(group.zh)}
-            </span>
-            {group.items.map((href) => {
-              const item = byHref.get(href);
-              if (!item) return null;
-              return (
-                <NavButton
-                  key={href}
-                  item={item}
-                  active={isActive(item.href)}
-                />
-              );
-            })}
-          </div>
+        {/* Top nav items */}
+        {TOP_NAV_ITEMS.map((item) => (
+          <NavButton key={item.href} item={item} active={isActive(item.href)} />
         ))}
 
+        {/* Spacer pushes bottom section down */}
         <div className="flex-1" />
 
+        {/* Credits balance */}
         <CreditBalance />
 
+        {/* Settings / Profile */}
         <NavButton item={SETTINGS_ITEM} active={isActive(SETTINGS_ITEM.href)} />
 
-        <RailButton onClick={handleSignOut} label={t("退出登录")}>
-          <svg
+        {/* Sign out */}
+        <button
+          type="button"
+          onClick={handleSignOut}
+          title="Sign out"
+          aria-label="Sign out"
+          className="flex h-11 w-11 items-center justify-center rounded-full md:h-9 md:w-9"
+        >
+          <motion.svg
             aria-hidden="true"
             viewBox="0 0 20 20"
             fill="currentColor"
-            className="size-4"
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-5 w-5 text-muted-foreground"
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
-            <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h5A2.5 2.5 0 0 1 13 4.5v1a.5.5 0 0 1-1 0v-1A1.5 1.5 0 0 0 10.5 3h-5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17h5a1.5 1.5 0 0 0 1.5-1.5v-1a.5.5 0 0 1 1 0v1A2.5 2.5 0 0 1 10.5 18h-5A2.5 2.5 0 0 1 3 15.5zm12.354-1.354a.5.5 0 0 0-.708.708L16.793 6H7.5a.5.5 0 0 0 0 1h9.293l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708z" />
-          </svg>
-        </RailButton>
+            <path
+              d="M3 4.5A2.5 2.5 0 0 1 5.5 2h5A2.5 2.5 0 0 1 13 4.5v1a.5.5 0 0 1-1 0v-1A1.5 1.5 0 0 0 10.5 3h-5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17h5a1.5 1.5 0 0 0 1.5-1.5v-1a.5.5 0 0 1 1 0v1A2.5 2.5 0 0 1 10.5 18h-5A2.5 2.5 0 0 1 3 15.5zm12.354-1.354a.5.5 0 0 0-.708.708L16.793 6H7.5a.5.5 0 0 0 0 1h9.293l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708z"
+              transform="translate(0, 4)"
+            />
+          </motion.svg>
+        </button>
       </aside>
 
+      {/* Mobile bottom navigation bar */}
       <MobileBottomBar />
     </>
   );

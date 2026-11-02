@@ -75,9 +75,9 @@ export function PricingCard({
           disabled={loading}
           onClick={handleCheckout}
           style={{
-            backgroundColor: "var(--accent)",
+            backgroundColor: "oklch(0.90 0.17 115)",
             color: "oklch(0.205 0 0)",
-            borderColor: "var(--accent)",
+            borderColor: "oklch(0.90 0.17 115)",
           }}
         >
           {buttonContent}
@@ -126,8 +126,8 @@ export function PricingCard({
       {...(tier.highlighted
         ? {
             style: {
-              borderColor: "var(--accent)",
-              boxShadow: "0 0 20px color-mix(in oklab, var(--accent) 6%, transparent)",
+              borderColor: "oklch(0.90 0.17 115)",
+              boxShadow: "0 0 20px oklch(0.90 0.17 115 / 0.15)",
             },
           }
         : {})}

@@ -35,7 +35,7 @@ function BackgroundOrbs() {
       <div
         className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl will-change-transform"
         style={{
-          background: "color-mix(in oklab, var(--accent) 8%, transparent)",
+          background: "oklch(0.90 0.17 115 / 0.20)",
           animation: "landing-orb-drift-1 14s ease-in-out infinite",
         }}
       />
@@ -43,7 +43,7 @@ function BackgroundOrbs() {
       <div
         className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full blur-3xl will-change-transform"
         style={{
-          background: "color-mix(in oklab, var(--accent) 6%, transparent)",
+          background: "oklch(0.90 0.17 115 / 0.15)",
           animation: "landing-orb-drift-2 18s ease-in-out infinite",
         }}
       />
@@ -51,7 +51,7 @@ function BackgroundOrbs() {
       <div
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full blur-3xl will-change-transform"
         style={{
-          background: "color-mix(in oklab, var(--accent) 4%, transparent)",
+          background: "oklch(0.90 0.17 115 / 0.08)",
           animation: "landing-orb-drift-3 22s ease-in-out infinite",
         }}
       />
@@ -66,7 +66,7 @@ function BackgroundOrbs() {
             bottom: p.bottom,
             width: p.size,
             height: p.size,
-            background: "color-mix(in oklab, var(--accent) 16%, transparent)",
+            background: "oklch(0.90 0.17 115 / 0.5)",
             animation: `landing-float-up ${p.duration} ease-in-out ${p.delay} infinite`,
           }}
         />
@@ -118,7 +118,7 @@ export function FinalCTA() {
               <div
                 className="absolute top-1/2 left-1/2 w-full h-full rounded-full pointer-events-none"
                 style={{
-                  border: "2px solid color-mix(in oklab, var(--accent) 12%, transparent)",
+                  border: "2px solid oklch(0.90 0.17 115 / 0.3)",
                   animation: "landing-cta-pulse-ring 2.5s ease-out infinite",
                 }}
                 aria-hidden="true"
@@ -127,9 +127,9 @@ export function FinalCTA() {
                 href="/register"
                 className="relative inline-flex items-center px-12 py-4 rounded-full text-lg font-medium transition-all duration-200 hover:scale-105 active:scale-95 hover:shadow-[0_0_40px_12px_oklch(0.90_0.17_115_/_0.35)]"
                 style={{
-                  background: "var(--accent)",
+                  background: "oklch(0.90 0.17 115)",
                   color: "oklch(0.18 0 0)",
-                  boxShadow: "0 0 24px 4px color-mix(in oklab, var(--accent) 8%, transparent)",
+                  boxShadow: "0 0 24px 4px oklch(0.90 0.17 115 / 0.2)",
                 }}
               >
                 {t("免费开始创作")}

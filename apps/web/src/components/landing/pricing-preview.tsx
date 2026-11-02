@@ -90,7 +90,7 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
         plan.highlighted
           ? {
               animation: "landing-border-shift 4s ease-in-out infinite",
-              boxShadow: "0 0 32px 0 color-mix(in oklab, var(--accent) 4%, transparent)",
+              boxShadow: "0 0 32px 0 oklch(0.90 0.17 115 / 0.12)",
             }
           : {}
       }
@@ -101,7 +101,7 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
           <span
             className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold"
             style={{
-              background: "var(--accent)",
+              background: "oklch(0.90 0.17 115)",
               color: "oklch(0.2 0 0)",
             }}
           >
@@ -131,12 +131,12 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
             <div
               className="size-5 rounded-full flex items-center justify-center shrink-0"
               style={{
-                background: "color-mix(in oklab, var(--accent) 4%, transparent)",
+                background: "oklch(0.90 0.17 115 / 0.15)",
               }}
             >
               <Check
                 className="size-3 shrink-0"
-                style={{ color: "var(--muted-foreground)" }}
+                style={{ color: "oklch(0.65 0.17 115)" }}
               />
             </div>
             <span className="text-sm text-muted-foreground">{feature}</span>
@@ -154,7 +154,7 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
               "hover:scale-[1.02] active:scale-[0.98]",
             )}
             style={{
-              background: "var(--accent)",
+              background: "oklch(0.90 0.17 115)",
               color: "oklch(0.2 0 0)",
             }}
           >
