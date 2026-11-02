@@ -1,5 +1,9 @@
 "use client";
 
+import { BackgroundSwapTool } from "@/components/tools/bg-swap-tool";
+import { EraseTool } from "@/components/tools/erase-tool";
+import { MultiSizeTool } from "@/components/tools/multi-size-tool";
+import { ProductCardTool } from "@/components/tools/product-card-tool";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
 import { recolorPixels, rgbToHex } from "@/lib/tools/color";
@@ -8,8 +12,12 @@ import { computeFit, contentBox } from "@/lib/tools/white-bg";
 import {
   ArrowUpRight,
   Download,
+  Eraser,
+  Frame,
   ImagePlus,
+  Layers,
   Loader2,
+  PaintBucket,
   Scan,
   Sparkles,
   Wand2,
@@ -24,7 +32,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * 客户发来一张图，要的是"白底 / 无缝 / 换个颜色"，不该先学一遍画布。
  */
 
-type ToolKey = "white-bg" | "seamless" | "recolor";
+type ToolKey =
+  | "white-bg"
+  | "seamless"
+  | "recolor"
+  | "multi-size"
+  | "bg-swap"
+  | "product-card"
+  | "erase";
 
 const CAPABILITY_CARDS = [
   {
@@ -547,30 +562,67 @@ function hexToRgbSafe(hex: string) {
 // 页面
 // ---------------------------------------------------------------------------
 
-const TOOLS: Array<{
-  key: ToolKey;
-  name: string;
-  note: string;
-  icon: typeof Wand2;
-}> = [
+const TOOL_META: Record<
+  ToolKey,
   {
-    key: "white-bg",
+    name: string;
+    note: string;
+    icon: typeof Wand2;
+    group: "commerce" | "image" | "ai";
+  }
+> = {
+  "product-card": {
+    name: "主图套版",
+    note: "产品图 + 标题 + 价格，直接出电商主图。字是画上去的，不会出错",
+    icon: Frame,
+    group: "commerce",
+  },
+  "multi-size": {
+    name: "多尺寸导出",
+    note: "一张图出淘宝、抖音、小红书、A4 印刷等六种尺寸",
+    icon: Layers,
+    group: "commerce",
+  },
+  "bg-swap": {
+    name: "换背景",
+    note: "纯色 / 渐变 / 原图虚化，主体不动",
+    icon: PaintBucket,
+    group: "commerce",
+  },
+  "white-bg": {
     name: "白底图",
     note: "白棚照片 → 干净电商主图，留白和比例可调",
     icon: Scan,
+    group: "image",
   },
-  {
-    key: "seamless",
+  seamless: {
     name: "四方连续",
     note: "一张图 → 可无限平铺的无缝图案（镜像拼贴）",
     icon: Sparkles,
+    group: "image",
   },
-  {
-    key: "recolor",
+  recolor: {
     name: "智能换色",
     note: "点取一个颜色，整片换掉，保留明暗层次",
     icon: Wand2,
+    group: "image",
   },
+  erase: {
+    name: "魔法擦除 / 去水印",
+    note: "涂掉不要的东西，AI 补全成周围的样子。按张计积分",
+    icon: Eraser,
+    group: "ai",
+  },
+};
+
+const GROUP_ORDER: Array<{
+  key: "commerce" | "image" | "ai";
+  title: string;
+  hint: string;
+}> = [
+  { key: "commerce", title: "电商主图", hint: "本地运行 · 不耗积分" },
+  { key: "image", title: "图像处理", hint: "本地运行 · 不耗积分" },
+  { key: "ai", title: "AI 工具", hint: "需要模型 · 按张计积分" },
 ];
 
 export default function ToolsPage() {
@@ -619,7 +671,7 @@ export default function ToolsPage() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold">
-                {t(TOOLS.find((x) => x.key === active)?.name ?? "")}
+                {t(TOOL_META[active].name)}
               </h2>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                 {t("本地运行")}
@@ -672,6 +724,10 @@ export default function ToolsPage() {
               {active === "white-bg" ? <WhiteBackgroundTool img={img} /> : null}
               {active === "seamless" ? <SeamlessTool img={img} /> : null}
               {active === "recolor" ? <RecolorTool img={img} /> : null}
+              {active === "multi-size" ? <MultiSizeTool img={img} /> : null}
+              {active === "bg-swap" ? <BackgroundSwapTool img={img} /> : null}
+              {active === "product-card" ? <ProductCardTool img={img} /> : null}
+              {active === "erase" ? <EraseTool img={img} /> : null}
             </div>
           )}
 
@@ -685,35 +741,50 @@ export default function ToolsPage() {
         </section>
       ) : null}
 
-      <section>
-        <h2 className="mb-3 text-sm font-medium text-muted-foreground">
-          {t("本地工具 · 不耗积分")}
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {TOOLS.map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <button
-                key={tool.key}
-                type="button"
-                onClick={() => {
-                  setActive(tool.key);
-                  setImg(null);
-                  setFilename("");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="group rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-foreground/25"
-              >
-                <Icon className="size-4 text-muted-foreground group-hover:text-foreground" />
-                <p className="mt-3 text-[15px] font-medium">{t(tool.name)}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {t(tool.note)}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {GROUP_ORDER.map((group) => {
+        const items = (Object.keys(TOOL_META) as ToolKey[]).filter(
+          (key) => TOOL_META[key].group === group.key,
+        );
+        return (
+          <section key={group.key} className="mb-8">
+            <div className="mb-3 flex items-baseline gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                {t(group.title)}
+              </h2>
+              <span className="font-mono text-[10px] uppercase tracking-[.12em] text-muted-foreground/70">
+                {t(group.hint)}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((key) => {
+                const meta = TOOL_META[key];
+                const Icon = meta.icon;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setActive(key);
+                      setImg(null);
+                      setFilename("");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="group rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-foreground/25"
+                  >
+                    <Icon className="size-4 text-muted-foreground group-hover:text-foreground" />
+                    <p className="mt-3 text-[15px] font-medium">
+                      {t(meta.name)}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {t(meta.note)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
 
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-medium text-muted-foreground">
