@@ -53,7 +53,13 @@ import {
   insertVideoOnCanvas,
 } from "../../lib/canvas-elements";
 
-import { ApiAuthError, fetchCanvas, fetchProject } from "../../lib/server-api";
+import { exportCanvasAsPdf } from "../../lib/pdf-export";
+import {
+  ApiAuthError,
+  fetchCanvas,
+  fetchProject,
+  ocrCanvasElement,
+} from "../../lib/server-api";
 
 import { useLocale } from "@/lib/i18n";
 import { CanvaImportPanel } from "../../components/canva-import-panel";
@@ -480,6 +486,9 @@ function CanvasPageContent() {
   // 文字转曲：默认开。SVG 的 <text> 不嵌字体，客户机器上没这字体就换字，刀模机直接吞掉整段。
   const [svgOutline, setSvgOutline] = useState(true);
   const [tracing, setTracing] = useState(false);
+  const [pdfExporting, setPdfExporting] = useState(false);
+  const [ocrRunning, setOcrRunning] = useState(false);
+  const [cutoutRunning, setCutoutRunning] = useState(false);
   const [canvaOpen, setCanvaOpen] = useState(false);
 
   /**
@@ -525,6 +534,205 @@ function CanvasPageContent() {
       setTracing(false);
     }
   }, [canvasId, showDeriveHint]);
+
+  /** 导出 PDF：一个元素一页，A4 竖版，宽图自动转横版。客户最后要的就是这个。 */
+  const handlePdfExport = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    setPdfExporting(true);
+    try {
+      const result = await exportCanvasAsPdf(api as never, {
+        fileNamePrefix: projectName || "look-canvas",
+      });
+      if (result.pages === 0) {
+        showDeriveHint(
+          "没有可导出的内容：先选中要导出的元素，或者把内容放到画布上",
+        );
+        return;
+      }
+      showDeriveHint(
+        `已导出 PDF：${result.pages} 页、${Math.round(result.bytes / 1024)}KB` +
+          (result.skipped > 0
+            ? `（${result.skipped} 个元素渲染失败已跳过）`
+            : ""),
+      );
+    } catch (error) {
+      console.warn("[canvas] pdf export failed:", error);
+      showDeriveHint("导出 PDF 失败，请重试");
+    } finally {
+      setPdfExporting(false);
+    }
+  }, [projectName, showDeriveHint]);
+
+  /**
+   * 文字提取：把图上的字抠成可编辑文字层，压在原图位置上。
+   * 只加图层不动原图 —— 客户要的是「能改字」，不是「换一张图」。
+   */
+  const handleOcrExtract = useCallback(async () => {
+    const token = accessTokenRef.current;
+    const api = excalidrawApiRef.current;
+    if (!token || !canvasId || !api) return;
+    const selected = readSelectedElements<
+      Record<string, unknown> & {
+        id: string;
+        type?: string;
+        fileId?: string;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      }
+    >(api);
+    const image = selected.find((el) => el.type === "image");
+    if (!image) {
+      showDeriveHint("先选中一张带文字的图片，再提取文字");
+      return;
+    }
+    setOcrRunning(true);
+    try {
+      const result = await ocrCanvasElement(token, canvasId, {
+        elementId: image.id,
+      });
+      if (!result.kept) {
+        showDeriveHint("这张图上没识别出文字，换一张更清晰、字更大的图再试");
+        return;
+      }
+      const naturalW = result.width || image.width;
+      const naturalH = result.height || image.height;
+      const scaleX = image.width / naturalW;
+      const scaleY = image.height / naturalH;
+      const { convertToExcalidrawElements } = await import(
+        "@excalidraw/excalidraw"
+      );
+      const skeletons = result.lines.map((line) => {
+        const w = Math.max(12, (line.bbox.x1 - line.bbox.x0) * scaleX);
+        const h = Math.max(10, (line.bbox.y1 - line.bbox.y0) * scaleY);
+        return {
+          type: "text" as const,
+          x: image.x + line.bbox.x0 * scaleX,
+          y: image.y + line.bbox.y0 * scaleY,
+          width: w,
+          height: h,
+          text: line.text,
+          fontSize: Math.max(8, Math.round(h * 1.02)),
+          textAlign: "left" as const,
+          verticalAlign: "top" as const,
+          customData: {
+            source: "ocr",
+            fromElementId: image.id,
+            confidence: Math.round(line.confidence),
+          },
+        };
+      });
+      const created = convertToExcalidrawElements(skeletons as never);
+      api.updateScene({
+        elements: [
+          ...((api.getSceneElements?.() ?? []) as never[]),
+          ...(created as never[]),
+        ],
+        captureUpdate: "IMMEDIATELY",
+      });
+      showDeriveHint(
+        `已提取 ${created.length} 行文字，作为可编辑文字层压在原图上（原图没动）`,
+      );
+    } catch (error) {
+      console.warn("[canvas] ocr failed:", error);
+      showDeriveHint("文字提取失败，换一张更清晰的图再试");
+    } finally {
+      setOcrRunning(false);
+    }
+  }, [canvasId, showDeriveHint]);
+
+  /**
+   * 去背：浏览器里跑模型（WASM），不依赖服务端。
+   * 结果作为新图片元素放在原图右边 —— 原图留着，对比着看才有意义。
+   */
+  const handleRemoveBackground = useCallback(async () => {
+    const api = excalidrawApiRef.current;
+    if (!api) return;
+    const selected = readSelectedElements<
+      Record<string, unknown> & { id: string; type?: string; fileId?: string }
+    >(api);
+    const image = selected.find((el) => el.type === "image") as
+      | (Record<string, unknown> & {
+          id: string;
+          fileId?: string;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+        })
+      | undefined;
+    if (!image?.fileId) {
+      showDeriveHint("先选中一张图，再去背");
+      return;
+    }
+    const files = (api.getFiles?.() ?? {}) as Record<
+      string,
+      { dataURL?: string } | undefined
+    >;
+    const source = files[image.fileId]?.dataURL;
+    if (!source?.startsWith("data:")) {
+      showDeriveHint("这张图没有可处理的像素数据");
+      return;
+    }
+    setCutoutRunning(true);
+    try {
+      // 走 worker：模型跑在后台线程，主线程不能卡死
+      const cut = await runCutoutInWorker(
+        await (await fetch(source)).blob(),
+        showDeriveHint,
+      );
+      const dataURL = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("read_cutout_failed"));
+        reader.readAsDataURL(cut);
+      });
+      const fileId = randomId();
+      api.addFiles?.([
+        {
+          id: fileId,
+          dataURL,
+          mimeType: "image/png",
+          created: Date.now(),
+          lastRetrieved: Date.now(),
+        },
+      ] as never);
+      const created = {
+        ...image,
+        id: randomId(),
+        fileId,
+        x: image.x + image.width + 40,
+        y: image.y,
+        version: 1,
+        versionNonce: Math.floor(Math.random() * 2 ** 31),
+        updated: Date.now(),
+        groupIds: [],
+        boundElements: null,
+        customData: {
+          ...((image.customData as Record<string, unknown> | undefined) ?? {}),
+          source: "cutout",
+          fromElementId: image.id,
+        },
+      };
+      api.updateScene({
+        elements: [
+          ...((api.getSceneElements?.() ?? []) as never[]),
+          created as never,
+        ],
+        captureUpdate: "IMMEDIATELY",
+      });
+      showDeriveHint("已去背，透明底新图放在原图右边（原图保留，方便对比）");
+    } catch (error) {
+      console.warn("[canvas] remove background failed:", error);
+      showDeriveHint(
+        "去背失败：第一次用要下载模型，网络不通或内存不足都会失败，稍后重试",
+      );
+    } finally {
+      setCutoutRunning(false);
+    }
+  }, [showDeriveHint]);
 
   const handleSvgExport = useCallback(async () => {
     const api = excalidrawApiRef.current;
@@ -1293,6 +1501,39 @@ function CanvasPageContent() {
               </label>
               <button
                 type="button"
+                onClick={() => void handlePdfExport()}
+                disabled={pdfExporting}
+                title={t(
+                  "导出 PDF：一个元素一页，A4 竖版，宽图自动转横版；提案和作品集直接发这个",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {pdfExporting ? t("导出中…") : t("导出 PDF")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleOcrExtract()}
+                disabled={ocrRunning}
+                title={t(
+                  "文字提取：把选中图片上的字识成可编辑文字层，原图不动（英文最准）",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {ocrRunning ? t("识别中…") : t("文字提取")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRemoveBackground()}
+                disabled={cutoutRunning}
+                title={t(
+                  "去背：在浏览器里本地跑模型，透明底新图放在原图右边（首次要下模型）",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {cutoutRunning ? t("去背中…") : t("去背")}
+              </button>
+              <button
+                type="button"
                 onClick={() => void handlePsdBatch()}
                 disabled={psdBatchExporting}
                 title={t("每张图导成一个独立 PSD，打包成 zip")}
@@ -1428,4 +1669,56 @@ export default function CanvasPage() {
       <CanvasPageContent />
     </Suspense>
   );
+}
+
+/**
+ * 去背跑在专门的 worker 里：模型下载和 ONNX 会话都在后台线程，
+ * 页面顶多转个圈，不会整个卡住点不动。
+ */
+async function runCutoutInWorker(
+  source: Blob,
+  onProgress?: (message: string) => void,
+): Promise<Blob> {
+  const worker = new Worker(
+    new URL("../../lib/cutout.worker.ts", import.meta.url),
+  );
+  const buffer = await source.arrayBuffer();
+  try {
+    return await new Promise<Blob>((resolve, reject) => {
+      let lastPercent = -10;
+      worker.onmessage = (event: MessageEvent) => {
+        const data = event.data as {
+          type: string;
+          key?: string;
+          current?: number;
+          total?: number;
+          buffer?: ArrayBuffer;
+          message?: string;
+        };
+        if (data.type === "progress") {
+          const total = data.total ?? 0;
+          const current = data.current ?? 0;
+          if (total > 0) {
+            const percent = Math.floor((current / total) * 100);
+            if (percent - lastPercent >= 10) {
+              lastPercent = percent;
+              onProgress?.(`正在下载去背模型 ${percent}%…`);
+            }
+          }
+        } else if (data.type === "done" && data.buffer) {
+          resolve(new Blob([data.buffer], { type: "image/png" }));
+        } else if (data.type === "error") {
+          reject(new Error(data.message ?? "cutout_failed"));
+        }
+      };
+      worker.onerror = (event) =>
+        reject(new Error(event.message || "cutout_worker_error"));
+      worker.postMessage(
+        { id: "cutout", buffer, mimeType: source.type || "image/png" },
+        [buffer],
+      );
+    });
+  } finally {
+    worker.terminate();
+  }
 }

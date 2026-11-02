@@ -1165,6 +1165,48 @@ export async function traceCanvasElement(
   };
 }
 
+/**
+ * 文字提取：把画布上的一张位图 OCR 成行，返回像素坐标，客户端自己换算落层。
+ * 语言默认英文；中文要 chi_sim，首次会下载语言包（服务端缓存）。
+ */
+export type OcrLineResult = {
+  text: string;
+  confidence: number;
+  bbox: { x0: number; y0: number; x1: number; y1: number };
+};
+
+export async function ocrCanvasElement(
+  accessToken: string,
+  canvasId: string,
+  options: { elementId?: string; lang?: string } = {},
+): Promise<{
+  lang: string;
+  width: number;
+  height: number;
+  lines: OcrLineResult[];
+  kept: number;
+}> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/ocr`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(options),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as {
+    lang: string;
+    width: number;
+    height: number;
+    lines: OcrLineResult[];
+    kept: number;
+  };
+}
+
 // ── 可画连接器 ────────────────────────────────────────────────────────────
 export type CanvaDesignSummary = {
   id: string;

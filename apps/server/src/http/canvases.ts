@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { extractTextFromImage } from "../features/export/ocr-extract.js";
 import {
   type CanvasFileRecord,
   type PsdElement,
@@ -309,6 +310,59 @@ export async function registerCanvasRoutes(
       } catch (error) {
         const message = error instanceof Error ? error.message : "trace_failed";
         reply.code(message === "unsupported_image" ? 415 : 500);
+        return { error: message };
+      }
+    },
+  );
+
+  /**
+   * 文字提取：把画布上的一张位图 OCR 成「行」，交给前端落成可编辑文字层。
+   * 不写回画布——落不落、落在哪、用多大字号，是客户端的事。
+   */
+  app.post<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/ocr",
+    async (request, reply) => {
+      const canvasId = request.params.canvasId;
+      const body = (request.body ?? {}) as {
+        elementId?: string;
+        lang?: string;
+      };
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthorized(reply);
+      const canvas = await options.canvasService.getCanvas(user, canvasId);
+      const content = (canvas?.content ?? {}) as {
+        elements?: Record<string, unknown>[];
+        files?: Record<string, { dataURL?: string; mimeType?: string }>;
+      };
+      const elements = (content.elements ?? []).filter((el) => !el.isDeleted);
+      const target = body.elementId
+        ? elements.find((el) => el.id === body.elementId)
+        : elements.filter((el) => el.type === "image").at(-1);
+      if (!target || target.type !== "image") {
+        reply.code(404);
+        return { error: "no_image_selected" };
+      }
+      const file = content.files?.[String(target.fileId ?? "")];
+      if (!file?.dataURL?.startsWith("data:")) {
+        reply.code(404);
+        return { error: "missing_image_bytes" };
+      }
+      const comma = file.dataURL.indexOf(",");
+      const bytes = Buffer.from(
+        comma > 0 ? file.dataURL.slice(comma + 1) : "",
+        "base64",
+      );
+      if (bytes.length === 0) {
+        reply.code(404);
+        return { error: "missing_image_bytes" };
+      }
+      try {
+        const result = await extractTextFromImage(bytes, { lang: body.lang });
+        reply.header("x-ocr-lines", String(result.kept));
+        return result;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "ocr_failed";
+        reply.code(500);
         return { error: message };
       }
     },

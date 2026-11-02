@@ -634,6 +634,17 @@ export const EN_DICT: Record<string, string> = {
   查看作品: "View work",
   了解这个技能: "See what this skill does",
   在技能页打开: "Open in Skills",
+  "导出 PDF": "Export PDF",
+  文字提取: "Extract text",
+  "识别中…": "Recognizing…",
+  去背: "Remove background",
+  "去背中…": "Removing…",
+  "导出 PDF：一个元素一页，A4 竖版，宽图自动转横版；提案和作品集直接发这个":
+    "Export PDF: one element per page, A4 portrait, wide images turn landscape — the file to send for proposals",
+  "文字提取：把选中图片上的字识成可编辑文字层，原图不动（英文最准）":
+    "Extract text: turn the words on the selected image into editable text layers, original untouched (English is most accurate)",
+  "去背：在浏览器里本地跑模型，透明底新图放在原图右边（首次要下模型）":
+    "Remove background: runs the model locally in your browser, transparent copy lands to the right of the original (first run downloads the model)",
 };
 
 export const ZH_DICT: Record<string, string> = {
