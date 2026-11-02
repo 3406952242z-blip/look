@@ -256,7 +256,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
               return (
                 <article
                   key={item.id}
-                  className={`mb-2 rounded-xl border p-2 ${selectedIds.includes(item.id) ? "border-accent bg-accent/5" : "border-border"}`}
+                  className={`mb-2 rounded-xl border p-2 ${selectedIds.includes(item.id) ? "border-accent bg-accent text-accent-foreground/5" : "border-border"}`}
                 >
                   <div className="flex items-start gap-2">
                     <button

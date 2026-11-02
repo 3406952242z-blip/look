@@ -90,7 +90,8 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
         plan.highlighted
           ? {
               animation: "landing-border-shift 4s ease-in-out infinite",
-              boxShadow: "0 0 32px 0 color-mix(in oklab, var(--accent) 4%, transparent)",
+              boxShadow:
+                "0 0 32px 0 color-mix(in oklab, var(--accent) 4%, transparent)",
             }
           : {}
       }
@@ -131,7 +132,8 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
             <div
               className="size-5 rounded-full flex items-center justify-center shrink-0"
               style={{
-                background: "color-mix(in oklab, var(--accent) 4%, transparent)",
+                background:
+                  "color-mix(in oklab, var(--accent) 4%, transparent)",
               }}
             >
               <Check

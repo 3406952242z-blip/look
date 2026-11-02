@@ -59,7 +59,7 @@ export function CanvasReviewPanel({
   if (!open) return null;
 
   return (
-    <div className="absolute top-16 right-3 z-30 flex max-h-[min(70vh,560px)] w-[320px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+    <div className="absolute top-16 right-3 z-30 flex max-h-[min(70vh,560px)] w-[320px] flex-col overflow-hidden rounded-[4px] border border-border bg-card shadow-xl">
       <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2.5">
         <div>
           <p className="text-[13px] font-semibold text-foreground">

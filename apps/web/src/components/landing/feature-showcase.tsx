@@ -100,20 +100,8 @@ function EditVisual() {
 function GradientBorderCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
-      {/* Subtle glow behind card */}
-      <div
-        className="absolute inset-0 -z-10 blur-3xl opacity-0 transition-opacity duration-700 group-[.in-view]:opacity-100"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, color-mix(in oklab, var(--accent) 5%, transparent), transparent 70%)",
-          transform: "scale(1.2)",
-        }}
-      />
-      {/* Gradient border wrapper */}
-      <div className="bg-gradient-to-br from-border via-transparent to-border p-px rounded-2xl">
-        <div className="bg-card rounded-[calc(1rem-1px)] overflow-hidden">
-          {children}
-        </div>
+      <div className="overflow-hidden border border-border bg-card">
+        {children}
       </div>
     </div>
   );
@@ -188,13 +176,13 @@ function FeatureItem({ feature }: { feature: Feature }) {
       variants={feature.textVariants}
       className="flex flex-col gap-5"
     >
-      {/* Icon */}
-      <div className="inline-flex w-fit rounded-xl bg-accent/10 p-2.5 text-accent">
-        <Icon className="size-5" />
+      {/* 图标不装进方块里 —— 方块＋图标的组合每个模板都有 */}
+      <div className="flex items-center gap-3 text-accent">
+        <Icon className="size-4" strokeWidth={1.6} />
+        <span className="h-px w-8 bg-border" />
       </div>
 
-      {/* Title */}
-      <h3 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
+      <h3 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.01em] text-foreground md:text-[32px]">
         {feature.title}
       </h3>
 
@@ -208,14 +196,7 @@ function FeatureItem({ feature }: { feature: Feature }) {
   const visualContent = (
     <ScrollReveal variants={feature.visualVariants} className="relative">
       <GradientBorderCard>
-        <div
-          className={cn(
-            "bg-gradient-to-br from-muted/50 to-muted/20",
-            "p-6 md:p-8",
-          )}
-        >
-          {feature.visual}
-        </div>
+        <div className={cn("bg-secondary", "p-6 md:p-8")}>{feature.visual}</div>
       </GradientBorderCard>
     </ScrollReveal>
   );

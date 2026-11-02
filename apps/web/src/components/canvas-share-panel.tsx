@@ -208,7 +208,7 @@ export function CanvasSharePanel({
   const openCount = comments.filter((c) => !c.resolved).length;
 
   return (
-    <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xl">
+    <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-[4px] border border-border bg-card p-3 shadow-xl">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-semibold text-foreground">
           {t("分享与评论")}

@@ -23,7 +23,7 @@ export function PricingCTA() {
         <h2 className="text-3xl font-bold text-primary-foreground">
           {t("准备好开始创作了吗？")}
         </h2>
-        <p className="mt-3 text-base text-primary-foreground/60">
+        <p className="mt-3 text-base text-primary-foreground/75">
           {t("免费开始，无需信用卡。随时升级解锁更多功能。")}
         </p>
 

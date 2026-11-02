@@ -1,22 +1,16 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { LoomicLogo } from "@/components/icons/loomic-logo";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { LoomicLogoInverted } from "../icons/loomic-logo";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      delay: i * 0.12,
-      duration: 0.5,
-      ease: [0.25, 0.46, 0.45, 0.94],
-    },
-  }),
-} as any;
+/**
+ * 登录/注册的外壳。
+ *
+ * 旧版是黑底 + 一个巨大毛玻璃圆斑 + 大圆 Logo，看着像 2021 年的 SaaS 模板。
+ * 新版把左边当作一张"说明页"：墨底、宋体大字、编号的能力清单，右边是表单。
+ * 只有一件事被强调 —— 你在登录一个能把文件交出去的工作台。
+ */
 
 interface AuthShellProps {
   title: string;
@@ -33,68 +27,80 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
-      <div className="relative hidden overflow-hidden bg-black px-16 text-white lg:flex lg:w-1/2 lg:flex-col lg:justify-center">
-        <div className="pointer-events-none absolute -left-1/4 -top-1/4 h-[80%] w-[80%] rounded-full bg-white/[0.03] blur-[100px]" />
+      {/* 左：墨底说明页 */}
+      <div className="relative hidden flex-col justify-between bg-[#131519] px-14 py-12 text-[#f0ede6] lg:flex lg:w-1/2">
+        <div className="enter flex items-center gap-3">
+          <LoomicLogo className="size-6" />
+          <span className="text-[15px] font-semibold tracking-[-0.02em]">
+            Look
+          </span>
+          <span className="ml-auto font-mono text-[11px] uppercase tracking-[0.12em] text-[#8b909a]">
+            canvas / delivery
+          </span>
+        </div>
 
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          className="relative z-10"
-        >
-          <motion.div
-            variants={fadeUp}
-            custom={0}
-            className="mb-4 flex items-center gap-4"
-          >
-            <LoomicLogoInverted className="size-14" />
-            <h1 className="text-4xl font-bold tracking-tight">Look</h1>
-          </motion.div>
-
-          <motion.p
-            variants={fadeUp}
-            custom={1}
-            className="mb-3 text-3xl font-semibold tracking-tight"
+        <div className="max-w-[30ch]">
+          <h1
+            className="enter type-display-sm"
+            style={{ "--enter-delay": "80ms" } as React.CSSProperties}
           >
             {title}
-          </motion.p>
+          </h1>
 
-          <motion.p
-            variants={fadeUp}
-            custom={2}
-            className="mb-10 max-w-md text-lg text-muted-foreground"
+          <p
+            className="enter mt-6 text-[15px] leading-[1.85] text-[#a8a49b]"
+            style={{ "--enter-delay": "160ms" } as React.CSSProperties}
           >
             {description}
-          </motion.p>
+          </p>
 
-          <ul className="space-y-4 text-sm text-muted-foreground/70">
-            {features.map((text, index) => (
-              <motion.li
+          <ul className="mt-12 border-t border-white/12">
+            {features.map((text, i) => (
+              <li
                 key={text}
-                variants={fadeUp}
-                custom={index + 3}
-                className="flex items-start gap-3"
+                className="enter flex items-baseline gap-4 border-b border-white/12 py-4"
+                style={
+                  {
+                    "--enter-delay": `${240 + i * 70}ms`,
+                  } as React.CSSProperties
+                }
               >
-                <span className="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-                {text}
-              </motion.li>
+                <span className="font-mono text-[11px] text-[#d8563a]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="text-[13.5px] leading-relaxed text-[#e6e2d9]">
+                  {text}
+                </span>
+              </li>
             ))}
           </ul>
-        </motion.div>
+        </div>
+
+        <div className="flex items-center justify-between font-mono text-[11px] text-[#9aa1ad]">
+          <span>psd · svg · pdf · zip</span>
+          <Link href="/" className="link-ink hover:text-[#f0ede6]">
+            返回首页
+          </Link>
+        </div>
       </div>
 
-      <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            delay: 0.3,
-            duration: 0.5,
-            ease: [0.25, 0.46, 0.45, 0.94],
-          }}
-          className="w-full max-w-sm"
-        >
+      {/* 右：表单 */}
+      <div className="flex w-full flex-col justify-center px-6 py-12 sm:px-12 lg:w-1/2">
+        <div className="enter mx-auto w-full max-w-[352px]">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <LoomicLogo className="size-6 text-foreground" />
+            <span className="text-[15px] font-semibold tracking-[-0.02em]">
+              Look
+            </span>
+          </div>
+
+          <div className="mb-7 flex items-center gap-4">
+            <span className="h-px w-8 bg-accent text-accent-foreground" />
+            <span className="type-label">登录 / sign in</span>
+          </div>
+
           {children}
-        </motion.div>
+        </div>
       </div>
     </div>
   );

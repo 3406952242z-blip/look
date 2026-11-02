@@ -251,7 +251,7 @@ export function SkillDetailDialog({
 
         {/* Footer actions */}
         {onStart && (
-          <div className="rounded-lg border border-accent/30 bg-accent/10 p-3">
+          <div className="rounded-lg border border-accent/30 bg-accent text-accent-foreground/10 p-3">
             <p className="mb-2 text-xs font-medium text-foreground">
               {t("任务技能：填入结构化输入后直接开始")}
             </p>
