@@ -819,6 +819,8 @@ export const EN_DICT: Record<string, string> = {
   "这张图处理不了，换一张试试": "This image cannot be processed — try another",
   "每张消耗积分。生成结果不保证产品细节 100% 不变，交付前自己核一遍。":
     "Costs credits per image. Details are not guaranteed to stay 100% identical — check before delivery.",
+  "预览": "Preview",
+  "下载按原始尺寸，上限": "downloads at original size, capped at",
 };
 
 export const ZH_DICT: Record<string, string> = {

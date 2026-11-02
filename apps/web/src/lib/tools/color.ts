@@ -106,45 +106,85 @@ export function recolorPixels(
 ): number {
   const from = rgbToHsl(options.from);
   const to = rgbToHsl(options.to);
+  const hueTol = options.hueTolerance;
+  const lightTol = options.lightTolerance;
+  const keepL = options.keepLightness;
+  const keepS = options.keepSaturation;
+  const toH = to.h;
+  const toS = to.s;
+  const toL = to.l;
   let changed = 0;
 
+  // 每像素都 new 一个 {h,s,l} 会把这里拖慢三倍以上（1400px 图实测近 1 秒）。
+  // 全部内联成局部变量，只在最后回写 RGB。
   for (let i = 0; i < data.length; i += 4) {
-    const alpha = data[i + 3] ?? 255;
-    if (alpha === 0) continue;
+    if ((data[i + 3] ?? 255) === 0) continue;
 
-    const px = rgbToHsl({
-      r: data[i] ?? 0,
-      g: data[i + 1] ?? 0,
-      b: data[i + 2] ?? 0,
-    });
+    const rn = (data[i] ?? 0) / 255;
+    const gn = (data[i + 1] ?? 0) / 255;
+    const bn = (data[i + 2] ?? 0) / 255;
+    const max = rn > gn ? (rn > bn ? rn : bn) : gn > bn ? gn : bn;
+    const min = rn < gn ? (rn < bn ? rn : bn) : gn < bn ? gn : bn;
+    const l = (max + min) / 2;
+    const d = max - min;
+    const sat = d === 0 ? 0 : l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    // 灰阶像素没有有意义的色相，跳过（否则黑边、白底一起被染）
+    if (sat < 0.08) continue;
 
-    // 灰阶像素没有有意义的色相，直接跳过（否则会把黑边一起染色）
-    if (px.s < 0.08) continue;
+    let h = 0;
+    if (d !== 0) {
+      if (max === rn) h = (((gn - bn) / d + (gn < bn ? 6 : 0)) * 60) % 360;
+      else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+      else h = ((rn - gn) / d + 4) * 60;
+    }
 
-    const dh = hueDistance(px.h, from.h);
-    const dl = Math.abs(px.l - from.l);
-    if (dh > options.hueTolerance || dl > options.lightTolerance) continue;
+    const raw = Math.abs(h - from.h) % 360;
+    const dh = raw > 180 ? 360 - raw : raw;
+    if (dh > hueTol) continue;
+    const dl = Math.abs(l - from.l);
+    if (dl > lightTol) continue;
 
-    // 离源色越近，替换越彻底；边缘像素做渐变，避免锯齿
-    const dhRatio =
-      options.hueTolerance === 0 ? 1 : 1 - dh / options.hueTolerance;
-    const dlRatio =
-      options.lightTolerance === 0 ? 1 : 1 - dl / options.lightTolerance;
-    const weight = Math.min(1, Math.max(0, dhRatio * dlRatio)) ** 0.5;
+    const dhRatio = hueTol === 0 ? 1 : 1 - dh / hueTol;
+    const dlRatio = lightTol === 0 ? 1 : 1 - dl / lightTol;
+    const weight = Math.sqrt(Math.max(0, Math.min(1, dhRatio * dlRatio)));
 
-    const next = hslToRgb({
-      h: to.h,
-      s: options.keepSaturation ? px.s : to.s,
-      l: options.keepLightness ? px.l : to.l,
-    });
+    const targetS = keepS ? sat : toS;
+    const targetL = keepL ? l : toL;
+    const c = (1 - Math.abs(2 * targetL - 1)) * targetS;
+    const hue = ((toH % 360) + 360) % 360;
+    const xv = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+    const m = targetL - c / 2;
+    const seg = Math.floor(hue / 60) % 6;
+    let nr = 0;
+    let ng = 0;
+    let nb = 0;
+    if (seg === 0) {
+      nr = c;
+      ng = xv;
+    } else if (seg === 1) {
+      nr = xv;
+      ng = c;
+    } else if (seg === 2) {
+      ng = c;
+      nb = xv;
+    } else if (seg === 3) {
+      ng = xv;
+      nb = c;
+    } else if (seg === 4) {
+      nr = xv;
+      nb = c;
+    } else {
+      nr = c;
+      nb = xv;
+    }
 
-    data[i] = Math.round((data[i] ?? 0) + (next.r - (data[i] ?? 0)) * weight);
-    data[i + 1] = Math.round(
-      (data[i + 1] ?? 0) + (next.g - (data[i + 1] ?? 0)) * weight,
-    );
-    data[i + 2] = Math.round(
-      (data[i + 2] ?? 0) + (next.b - (data[i + 2] ?? 0)) * weight,
-    );
+    const tr = (nr + m) * 255;
+    const tg = (ng + m) * 255;
+    const tb = (nb + m) * 255;
+
+    data[i] = (data[i] ?? 0) + (tr - (data[i] ?? 0)) * weight;
+    data[i + 1] = (data[i + 1] ?? 0) + (tg - (data[i + 1] ?? 0)) * weight;
+    data[i + 2] = (data[i + 2] ?? 0) + (tb - (data[i + 2] ?? 0)) * weight;
     changed += 1;
   }
 

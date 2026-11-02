@@ -7,9 +7,18 @@ import { MultiSizeTool } from "@/components/tools/multi-size-tool";
 import { ProductCardTool } from "@/components/tools/product-card-tool";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
+import {
+  cloneImageData,
+  cutoutBoxOnData,
+  downloadCanvas,
+  imageToCanvas,
+  mirrorTileCanvas,
+  repeatTileCanvas,
+} from "@/lib/tools/canvas-utils";
 import { recolorPixels, rgbToHex } from "@/lib/tools/color";
 import { mirrorTile, repeatTile } from "@/lib/tools/seamless";
-import { computeFit, contentBox } from "@/lib/tools/white-bg";
+import { useImageSource } from "@/lib/tools/use-image-source";
+import { computeFit } from "@/lib/tools/white-bg";
 import {
   ArrowUpRight,
   Box,
@@ -29,7 +38,7 @@ import {
   Wand2,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * 工具页：把"一次点击就出结果"的能力从画布里搬出来。
@@ -117,79 +126,89 @@ function drawToCanvas(img: HTMLImageElement, maxSide = 1600) {
 
 function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
   const { t } = useLocale();
+  const previewRef = useRef<HTMLCanvasElement>(null);
   const [threshold, setThreshold] = useState(246);
   const [padding, setPadding] = useState(0.08);
   const [aspect, setAspect] = useState(1);
   const [size, setSize] = useState(1200);
-  const [result, setResult] = useState<{ url: string; px: string } | null>(
-    null,
+  const [px, setPx] = useState("");
+
+  // 两个尺寸各缓存一份：预览碰 800 的（64 万像素），下载才用输出尺寸的
+  const previewSrc = useImageSource(img, 700);
+  const outSrc = useImageSource(img, Math.max(size, 1200));
+  const scratch = useMemo(() => document.createElement("canvas"), []);
+
+  /** 给定最长边合成一张：预览 900，下载按用户选的尺寸 */
+  const compose = useCallback(
+    (maxSide: number) => {
+      const src = maxSide <= 700 ? previewSrc : outSrc;
+      if (!src.raw) return null;
+      const data = cloneImageData(src.raw);
+      const box = cutoutBoxOnData(data, threshold);
+      scratch.width = src.width;
+      scratch.height = src.height;
+      const sctx = scratch.getContext("2d");
+      if (!sctx) return null;
+      sctx.putImageData(data, 0, 0);
+      const cut = scratch;
+      const fit = computeFit({
+        srcWidth: box.width,
+        srcHeight: box.height,
+        aspect,
+        padding,
+        size: maxSide,
+      });
+      const out = document.createElement("canvas");
+      out.width = fit.width;
+      out.height = fit.height;
+      const ctx = out.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, fit.width, fit.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(
+        cut,
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        fit.x,
+        fit.y,
+        fit.drawW,
+        fit.drawH,
+      );
+      return { canvas: out, px: `${fit.width} × ${fit.height}` };
+    },
+    [previewSrc, outSrc, scratch, threshold, padding, aspect],
   );
 
   useEffect(() => {
-    const { canvas, ctx, w, h } = drawToCanvas(img, 2000);
-    const data = ctx.getImageData(0, 0, w, h);
-    const px = data.data;
+    const target = previewRef.current;
+    if (!target) return;
+    const made = compose(700);
+    if (!made) return;
+    target.width = made.canvas.width;
+    target.height = made.canvas.height;
+    const ctx = target.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.drawImage(made.canvas, 0, 0);
+    setPx(made.px);
+  }, [compose]);
 
-    // 先把接近纯白的像素变透明（阈值法，够快，也够准：电商图多是白棚拍摄）
-    for (let i = 0; i < px.length; i += 4) {
-      const r = px[i] ?? 0;
-      const g = px[i + 1] ?? 0;
-      const b = px[i + 2] ?? 0;
-      const min = Math.min(r, g, b);
-      const max = Math.max(r, g, b);
-      if (min >= threshold && max - min < 12) px[i + 3] = 0;
-    }
-    ctx.putImageData(data, 0, 0);
-
-    const box = contentBox(px, w, h);
-    const fit = computeFit({
-      srcWidth: box.width,
-      srcHeight: box.height,
-      aspect,
-      padding,
-      size,
-    });
-
-    const out = document.createElement("canvas");
-    out.width = fit.width;
-    out.height = fit.height;
-    const octx = out.getContext("2d");
-    if (!octx) return;
-    octx.fillStyle = "#ffffff";
-    octx.fillRect(0, 0, fit.width, fit.height);
-    octx.imageSmoothingQuality = "high";
-    octx.drawImage(
-      canvas,
-      box.x,
-      box.y,
-      box.width,
-      box.height,
-      fit.x,
-      fit.y,
-      fit.drawW,
-      fit.drawH,
-    );
-
-    out.toBlob((blob) => {
-      if (!blob) return;
-      setResult({
-        url: URL.createObjectURL(blob),
-        px: `${fit.width} × ${fit.height}`,
-      });
-    }, "image/png");
-  }, [img, threshold, padding, aspect, size]);
+  function download() {
+    const made = compose(size);
+    if (made) downloadCanvas(made.canvas, `look-white-bg-${size}.png`);
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="rounded-xl border border-border bg-[conic-gradient(from_180deg,#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] p-3">
-        {result ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={result.url}
-            alt={t("白底图预览")}
-            className="mx-auto max-h-[460px] w-auto"
-          />
-        ) : null}
+        <canvas
+          ref={previewRef}
+          className="mx-auto block max-h-[460px] w-auto"
+          aria-label={t("白底图预览")}
+        />
       </div>
 
       <div className="space-y-5">
@@ -202,6 +221,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
             min={225}
             max={254}
             value={threshold}
+            aria-label={t("白底阈值")}
             onChange={(e) => setThreshold(Number(e.target.value))}
             className="w-full"
           />
@@ -219,6 +239,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
             min={0}
             max={25}
             value={Math.round(padding * 100)}
+            aria-label={t("四周留白")}
             onChange={(e) => setPadding(Number(e.target.value) / 100)}
             className="w-full"
           />
@@ -267,20 +288,14 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
           </select>
         </label>
 
-        {result ? (
-          <>
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {result.px}
-            </p>
-            <Button
-              className="w-full"
-              onClick={() => download(result.url, "look-white-bg.png")}
-            >
-              <Download className="mr-2 size-4" />
-              {t("下载 PNG")}
-            </Button>
-          </>
-        ) : null}
+        <p className="font-mono text-[11px] text-muted-foreground">
+          {t("预览")} {px} · {t("下载")} {size}px
+        </p>
+
+        <Button className="w-full" onClick={download}>
+          <Download className="mr-2 size-4" />
+          {t("下载 PNG")}
+        </Button>
       </div>
     </div>
   );
@@ -292,55 +307,37 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
 
 function SeamlessTool({ img }: { img: HTMLImageElement }) {
   const { t } = useLocale();
-  const [tile, setTile] = useState<{ url: string; px: string } | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const previewRef = useRef<HTMLCanvasElement>(null);
   const [times, setTimes] = useState(3);
+  const [tilePx, setTilePx] = useState("");
+
+  // 单块只跟图片有关；平铺次数只影响预览，别为了拖滑杆重算单块
+  const tiled = useMemo(() => mirrorTileCanvas(imageToCanvas(img, 900)), [img]);
 
   useEffect(() => {
-    const { ctx, w, h } = drawToCanvas(img, 1200);
-    const data = ctx.getImageData(0, 0, w, h);
-    const tiled = mirrorTile({ width: w, height: h, data: data.data });
-
-    const single = document.createElement("canvas");
-    single.width = tiled.width;
-    single.height = tiled.height;
-    const sctx = single.getContext("2d");
-    if (!sctx) return;
-    const singleData = sctx.createImageData(tiled.width, tiled.height);
-    singleData.data.set(tiled.data);
-    sctx.putImageData(singleData, 0, 0);
-    single.toBlob((blob) => {
-      if (!blob) return;
-      setTile({
-        url: URL.createObjectURL(blob),
-        px: `${tiled.width} × ${tiled.height}`,
-      });
-    }, "image/png");
-
-    const repeated = repeatTile(tiled, times);
-    const big = document.createElement("canvas");
-    big.width = repeated.width;
-    big.height = repeated.height;
-    const bctx = big.getContext("2d");
-    if (!bctx) return;
-    const repeatedData = bctx.createImageData(repeated.width, repeated.height);
-    repeatedData.data.set(repeated.data);
-    bctx.putImageData(repeatedData, 0, 0);
-    big.toBlob((blob) => {
-      if (blob) setPreview(URL.createObjectURL(blob));
-    }, "image/png");
-  }, [img, times]);
+    const target = previewRef.current;
+    if (!target) return;
+    const big = repeatTileCanvas(tiled, times);
+    target.width = big.width;
+    target.height = big.height;
+    const ctx = target.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.drawImage(big, 0, 0);
+    setTilePx(`${tiled.width} × ${tiled.height}`);
+  }, [tiled, times]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="space-y-3">
         <div className="overflow-hidden rounded-xl border border-border bg-muted">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt={t("平铺效果预览")} className="w-full" />
-          ) : null}
+          <canvas
+            ref={previewRef}
+            className="block w-full"
+            aria-label={t("平铺效果预览")}
+          />
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[11.5px] text-muted-foreground">
           {t("上图是平铺后的效果；接缝处应当看不到线。下载的是单块。")}
         </p>
       </div>
@@ -355,25 +352,23 @@ function SeamlessTool({ img }: { img: HTMLImageElement }) {
             min={2}
             max={6}
             value={times}
+            aria-label={t("预览平铺")}
             onChange={(e) => setTimes(Number(e.target.value))}
             className="w-full"
           />
         </label>
 
-        {tile ? (
-          <>
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {t("单块")} {tile.px}
-            </p>
-            <Button
-              className="w-full"
-              onClick={() => download(tile.url, "look-seamless.png")}
-            >
-              <Download className="mr-2 size-4" />
-              {t("下载单块 PNG")}
-            </Button>
-          </>
-        ) : null}
+        <p className="font-mono text-[11px] text-muted-foreground">
+          {t("单块")} {tilePx}
+        </p>
+
+        <Button
+          className="w-full"
+          onClick={() => downloadCanvas(tiled, "look-seamless.png")}
+        >
+          <Download className="mr-2 size-4" />
+          {t("下载单块 PNG")}
+        </Button>
       </div>
     </div>
   );
@@ -393,15 +388,20 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
   const [changed, setChanged] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
 
+  const src = useImageSource(img, 1200);
+
   const render = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const { ctx, w, h } = drawToCanvas(img, 1400);
+    if (!canvas || !src.raw) return;
+    const w = src.width;
+    const h = src.height;
     canvas.width = w;
     canvas.height = h;
     const view = canvas.getContext("2d");
     if (!view) return;
-    const data = ctx.getImageData(0, 0, w, h);
+
+    // 复制一份数据再改，原图那份保留给下一次滑杆用
+    const data = cloneImageData(src.raw);
     const fromRgb = hexToRgbSafe(from);
     const toRgb = hexToRgbSafe(to);
     if (fromRgb && toRgb) {
@@ -416,10 +416,12 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
       setChanged(Math.round((n / (w * h)) * 100));
     }
     view.putImageData(data, 0, 0);
-  }, [img, from, to, hueTol, lightTol]);
+  }, [src, from, to, hueTol, lightTol]);
 
+  // 滑杆连拖会把 render 排成一串；用 rAF 合并，一帧只算一次
   useEffect(() => {
-    render();
+    let raf = requestAnimationFrame(() => render());
+    return () => cancelAnimationFrame(raf);
   }, [render]);
 
   function onPick(e: React.MouseEvent<HTMLCanvasElement>) {
@@ -441,12 +443,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
 
   function onDownload() {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      download(url, "look-recolor.png");
-    }, "image/png");
+    if (canvas) downloadCanvas(canvas, "look-recolor.png");
   }
 
   return (
@@ -509,6 +506,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
             max={90}
             value={hueTol}
             onChange={(e) => setHueTol(Number(e.target.value))}
+            aria-label={t("色相容差")}
             className="w-full"
           />
           <span className="block text-[11px] leading-relaxed text-muted-foreground">
@@ -528,6 +526,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
             max={80}
             value={Math.round(lightTol * 100)}
             onChange={(e) => setLightTol(Number(e.target.value) / 100)}
+            aria-label={t("明度容差")}
             className="w-full"
           />
           <span className="block text-[11px] leading-relaxed text-muted-foreground">

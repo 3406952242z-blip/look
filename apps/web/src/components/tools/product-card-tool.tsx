@@ -26,19 +26,36 @@ function wrapText(
   maxWidth: number,
   maxLines: number,
 ) {
+  const chars = Array.from(text);
   const lines: string[] = [];
   let current = "";
-  for (const ch of Array.from(text)) {
+  let consumed = 0;
+  for (const ch of chars) {
     const next = current + ch;
     if (ctx.measureText(next).width > maxWidth && current) {
       lines.push(current);
       current = ch;
-      if (lines.length === maxLines - 1) break;
+      consumed += 1;
+      if (lines.length === maxLines) break;
     } else {
       current = next;
+      consumed += 1;
     }
   }
   if (current && lines.length < maxLines) lines.push(current);
+
+  // 还有没排进去的字就补省略号 —— 宁可少一个字，不能悄悄吞掉半句
+  if (consumed < chars.length && lines.length > 0) {
+    const last = lines[lines.length - 1] ?? "";
+    let trimmed = last;
+    while (
+      trimmed.length > 0 &&
+      ctx.measureText(`${trimmed}…`).width > maxWidth
+    ) {
+      trimmed = trimmed.slice(0, -1);
+    }
+    lines[lines.length - 1] = `${trimmed}…`;
+  }
   return lines;
 }
 

@@ -90,7 +90,8 @@ export function MultiSizeTool({ img }: { img: HTMLImageElement }) {
       a.href = url;
       a.download = `look-${p.key}-${p.w}x${p.h}.${transparent ? "png" : "jpg"}`;
       a.click();
-      URL.revokeObjectURL(url);
+      // 立刻 revoke 会让部分浏览器拿到写了一半的 blob，延迟几秒再回收
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
       made.push(`${p.label} ${p.w}×${p.h}`);
       // 连续触发下载要给浏览器一点间隙，否则只保存最后一张
       await new Promise((r) => setTimeout(r, 350));

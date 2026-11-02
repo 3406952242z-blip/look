@@ -2,9 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
-import { contentBox } from "@/lib/tools/white-bg";
+import {
+  cloneImageData,
+  cutoutBoxOnData,
+  downloadCanvas,
+} from "@/lib/tools/canvas-utils";
+import { useImageSource } from "@/lib/tools/use-image-source";
 import { Download } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * 换背景（本地）。
@@ -17,6 +22,10 @@ import { useEffect, useRef, useState } from "react";
 
 type Mode = "solid" | "gradient" | "blur";
 
+/** 预览用 900px（实测 1400px 时每次改动卡 5.4 秒），下载才按原始尺寸重算 */
+const PREVIEW_SIDE = 900;
+const OUTPUT_SIDE = 2400;
+
 export function BackgroundSwapTool({ img }: { img: HTMLImageElement }) {
   const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,100 +35,95 @@ export function BackgroundSwapTool({ img }: { img: HTMLImageElement }) {
   const [threshold, setThreshold] = useState(246);
   const [padding, setPadding] = useState(0.08);
   const [blur, setBlur] = useState(28);
+  const [outPx, setOutPx] = useState("");
 
+  // 原图缓存一次；阈值只改数据副本。之前每次改动都重新缩图 + 读像素，一次 269ms
+  // 两个尺寸各缓存一份：预览拿 900 的（改一次只碰 54 万像素），下载才用 2400 的
+  const previewSrc = useImageSource(img, PREVIEW_SIDE);
+  const outSrc = useImageSource(img, OUTPUT_SIDE);
+  const scratch = useMemo(() => document.createElement("canvas"), []);
+
+  /** 给定最长边画一张完成图：预览 900，下载 2400（上限） */
+  const compose = useCallback(
+    (maxSide: number) => {
+      const cached = maxSide <= PREVIEW_SIDE ? previewSrc : outSrc;
+      if (!cached.raw) return null;
+      const data = cloneImageData(cached.raw);
+      const box = cutoutBoxOnData(data, threshold);
+      scratch.width = cached.width;
+      scratch.height = cached.height;
+      const sctx = scratch.getContext("2d");
+      if (!sctx) return null;
+      sctx.putImageData(data, 0, 0);
+      const w = scratch.width;
+      const h = scratch.height;
+
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext("2d");
+      if (!ctx) return null;
+
+      if (mode === "solid") {
+        ctx.fillStyle = c1;
+        ctx.fillRect(0, 0, w, h);
+      } else if (mode === "gradient") {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        // 虚化要把源画大一圈，否则模糊后四边露底色
+        const grow = Math.min(maxSide * 0.12, 120);
+        ctx.save();
+        ctx.filter = `blur(${blur}px) saturate(1.05)`;
+        ctx.drawImage(scratch, -grow, -grow, w + grow * 2, h + grow * 2);
+        ctx.restore();
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      const innerW = w * (1 - padding * 2);
+      const innerH = h * (1 - padding * 2);
+      const scale = Math.min(innerW / box.width, innerH / box.height);
+      const dw = Math.round(box.width * scale);
+      const dh = Math.round(box.height * scale);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(
+        scratch,
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        Math.round((w - dw) / 2),
+        Math.round((h - dh) / 2),
+        dw,
+        dh,
+      );
+      return { canvas: out, px: `${w} × ${h}` };
+    },
+    [previewSrc, outSrc, scratch, mode, c1, c2, threshold, padding, blur],
+  );
+
+  // 预览只画到可见画布，不生成 blob（省掉一次编解码）
   useEffect(() => {
     const target = canvasRef.current;
     if (!target) return;
-
-    const scale = Math.min(
-      1,
-      1400 / Math.max(img.naturalWidth, img.naturalHeight),
-    );
-    const w = Math.round(img.naturalWidth * scale);
-    const h = Math.round(img.naturalHeight * scale);
-
-    const src = document.createElement("canvas");
-    src.width = w;
-    src.height = h;
-    const sctx = src.getContext("2d");
-    if (!sctx) return;
-    sctx.drawImage(img, 0, 0, w, h);
-
-    // 去底：近白且低彩度的像素变透明
-    const data = sctx.getImageData(0, 0, w, h);
-    const px = data.data;
-    for (let i = 0; i < px.length; i += 4) {
-      const r = px[i] ?? 0;
-      const g = px[i + 1] ?? 0;
-      const b = px[i + 2] ?? 0;
-      if (
-        Math.min(r, g, b) >= threshold &&
-        Math.max(r, g, b) - Math.min(r, g, b) < 12
-      ) {
-        px[i + 3] = 0;
-      }
-    }
-    sctx.putImageData(data, 0, 0);
-
-    const box = contentBox(px, w, h);
-
-    target.width = w;
-    target.height = h;
+    const made = compose(PREVIEW_SIDE);
+    if (!made) return;
+    target.width = made.canvas.width;
+    target.height = made.canvas.height;
     const ctx = target.getContext("2d");
     if (!ctx) return;
-
-    // 1) 背景
-    if (mode === "solid") {
-      ctx.fillStyle = c1;
-      ctx.fillRect(0, 0, w, h);
-    } else if (mode === "gradient") {
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, c1);
-      grad.addColorStop(1, c2);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    } else {
-      ctx.save();
-      ctx.filter = `blur(${blur}px) saturate(1.05)`;
-      // 虚化版本要略微放大，否则模糊后边缘会露出底色
-      ctx.drawImage(src, -w * 0.06, -h * 0.06, w * 1.12, h * 1.12);
-      ctx.restore();
-      ctx.fillStyle = "rgba(255,255,255,0.35)";
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // 2) 主体：按留白等比摆放
-    const innerW = w * (1 - padding * 2);
-    const innerH = h * (1 - padding * 2);
-    const scale2 = Math.min(innerW / box.width, innerH / box.height);
-    const dw = Math.round(box.width * scale2);
-    const dh = Math.round(box.height * scale2);
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(
-      src,
-      box.x,
-      box.y,
-      box.width,
-      box.height,
-      Math.round((w - dw) / 2),
-      Math.round((h - dh) / 2),
-      dw,
-      dh,
-    );
-  }, [img, mode, c1, c2, threshold, padding, blur]);
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.drawImage(made.canvas, 0, 0);
+    setOutPx(made.px);
+  }, [compose]);
 
   function download() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob((b) => {
-      if (!b) return;
-      const url = URL.createObjectURL(b);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "look-bg-swap.png";
-      a.click();
-      URL.revokeObjectURL(url);
-    }, "image/png");
+    const made = compose(OUTPUT_SIDE);
+    if (made) downloadCanvas(made.canvas, "look-bg-swap.png");
   }
 
   return (
@@ -132,6 +136,9 @@ export function BackgroundSwapTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("换背景预览")}
           />
         </div>
+        <p className="font-mono text-[11px] text-muted-foreground">
+          {t("预览")} {outPx} · {t("下载按原始尺寸，上限")} {OUTPUT_SIDE}px
+        </p>
         <p className="text-[11.5px] text-muted-foreground">
           {t("白棚照片最准；灰底或带投影的图，先用画布里的 AI 去背再进来。")}
         </p>

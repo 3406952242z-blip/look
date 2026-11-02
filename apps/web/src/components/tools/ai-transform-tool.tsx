@@ -223,7 +223,7 @@ export function AiTransformTool({
     a.href = url;
     a.download = `look-${mode}.png`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   return (

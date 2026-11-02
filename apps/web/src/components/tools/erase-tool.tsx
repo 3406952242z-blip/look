@@ -218,7 +218,7 @@ export function EraseTool({ img }: { img: HTMLImageElement }) {
     a.href = url;
     a.download = "look-erased.png";
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   return (
