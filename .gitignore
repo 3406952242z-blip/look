@@ -79,3 +79,6 @@ scripts/content/state/
 
 # OCR 语言包（运行时下载，不进版本库）
 *.traineddata
+
+# OCR 语言包本地缓存（每个约 2-5MB，不进版本库）
+apps/server/ocr-langs/

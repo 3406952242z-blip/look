@@ -645,6 +645,11 @@ export const EN_DICT: Record<string, string> = {
     "Extract text: turn the words on the selected image into editable text layers, original untouched (English is most accurate)",
   "去背：在浏览器里本地跑模型，透明底新图放在原图右边（首次要下模型）":
     "Remove background: runs the model locally in your browser, transparent copy lands to the right of the original (first run downloads the model)",
+  中英: "CN + EN",
+  "首次运行要先下模型，之后是秒级":
+    "First run downloads the model; after that it takes seconds",
+  "识别语言：中英混合最常用；纯英文更快，不用下中文包":
+    "Recognition language: CN+EN covers most jobs; English-only is faster and skips the Chinese pack",
 };
 
 export const ZH_DICT: Record<string, string> = {

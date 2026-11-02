@@ -1178,13 +1178,22 @@ export type OcrLineResult = {
 export async function ocrCanvasElement(
   accessToken: string,
   canvasId: string,
-  options: { elementId?: string; lang?: string } = {},
+  options: {
+    elementId?: string;
+    lang?: string;
+    /** 默认 true：把原图上的字擦掉，底图和文字层才是同一份内容 */
+    eraseText?: boolean;
+  } = {},
 ): Promise<{
   lang: string;
   width: number;
   height: number;
   lines: OcrLineResult[];
   kept: number;
+  /** 擦字后的底图（data URL）；没擦就没有这个字段 */
+  cleanedImage?: string;
+  eraseQuality?: "clean" | "rough";
+  eraseSpread?: number;
 }> {
   const response = await fetch(
     `${getServerBaseUrl()}/api/canvases/${canvasId}/ocr`,
@@ -1204,7 +1213,27 @@ export async function ocrCanvasElement(
     height: number;
     lines: OcrLineResult[];
     kept: number;
+    cleanedImage?: string;
+    eraseQuality?: "clean" | "rough";
+    eraseSpread?: number;
   };
+}
+
+/** 预热 OCR 语言包：中文包 20MB 左右，等用户点按钮才开始下就太晚了 */
+export async function warmOcrLanguage(
+  accessToken: string,
+  lang: string,
+): Promise<{ lang: string; ready: boolean }> {
+  const response = await fetch(`${getServerBaseUrl()}/api/ocr/warmup`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ lang }),
+  });
+  if (!response.ok) return { lang, ready: false };
+  return (await response.json()) as { lang: string; ready: boolean };
 }
 
 // ── 可画连接器 ────────────────────────────────────────────────────────────

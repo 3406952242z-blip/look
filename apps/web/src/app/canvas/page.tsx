@@ -59,6 +59,7 @@ import {
   fetchCanvas,
   fetchProject,
   ocrCanvasElement,
+  warmOcrLanguage,
 } from "../../lib/server-api";
 
 import { useLocale } from "@/lib/i18n";
@@ -488,7 +489,14 @@ function CanvasPageContent() {
   const [tracing, setTracing] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
   const [ocrRunning, setOcrRunning] = useState(false);
+  // 中文必须带 chi_sim：只跑 eng 的话，中文稿一个字都出不来
+  const [ocrLang, setOcrLang] = useState<"chi_sim+eng" | "eng">("chi_sim+eng");
   const [cutoutRunning, setCutoutRunning] = useState(false);
+  // 去背的视觉进度：null 表示没有在跑
+  const [cutoutProgress, setCutoutProgress] = useState<{
+    label: string;
+    percent: number | null;
+  } | null>(null);
   const [canvaOpen, setCanvaOpen] = useState(false);
 
   /**
@@ -534,6 +542,19 @@ function CanvasPageContent() {
       setTracing(false);
     }
   }, [canvasId, showDeriveHint]);
+
+  /**
+   * 中文识别包 20MB 左右：页面闲着的时候就先下，别等用户点按钮才开始。
+   * 下载失败不影响功能，点按钮时还会再试一次。
+   */
+  useEffect(() => {
+    const token = accessTokenRef.current;
+    if (!token) return;
+    const timer = setTimeout(() => {
+      void warmOcrLanguage(token, ocrLang).catch(() => undefined);
+    }, 4_000);
+    return () => clearTimeout(timer);
+  }, [ocrLang]);
 
   /** 导出 PDF：一个元素一页，A4 竖版，宽图自动转横版。客户最后要的就是这个。 */
   const handlePdfExport = useCallback(async () => {
@@ -592,6 +613,8 @@ function CanvasPageContent() {
     try {
       const result = await ocrCanvasElement(token, canvasId, {
         elementId: image.id,
+        lang: ocrLang,
+        eraseText: true,
       });
       if (!result.kept) {
         showDeriveHint("这张图上没识别出文字，换一张更清晰、字更大的图再试");
@@ -625,15 +648,54 @@ function CanvasPageContent() {
         };
       });
       const created = convertToExcalidrawElements(skeletons as never);
+
+      // 原图上那行字还印着的话，用户改文字就会「两套内容」。
+      // 所以把底图换成擦掉字的版本：元素本身不动，只换它引用的图。
+      let scene = (api.getSceneElements?.() ?? []) as Record<string, unknown>[];
+      let eraseQuality = result.eraseQuality;
+      if (result.cleanedImage?.startsWith("data:image/")) {
+        const cleanedFileId = randomId();
+        api.addFiles?.([
+          {
+            id: cleanedFileId,
+            dataURL: result.cleanedImage,
+            mimeType: "image/png",
+            created: Date.now(),
+            lastRetrieved: Date.now(),
+          },
+        ] as never);
+        scene = scene.map((el) =>
+          el.id === image.id
+            ? {
+                ...el,
+                fileId: cleanedFileId,
+                customData: {
+                  ...((el.customData as Record<string, unknown> | undefined) ??
+                    {}),
+                  originalFileId: image.fileId,
+                  textErased: true,
+                  eraseQuality,
+                },
+              }
+            : el,
+        );
+      } else {
+        eraseQuality = undefined;
+      }
+
       api.updateScene({
-        elements: [
-          ...((api.getSceneElements?.() ?? []) as never[]),
-          ...(created as never[]),
-        ],
+        elements: [...scene, ...(created as never[])],
         captureUpdate: "IMMEDIATELY",
       });
+
+      const qualityNote =
+        eraseQuality === "rough"
+          ? "，但这张底色不匀，擦过的地方可能留痕（Ctrl+Z 可撤回）"
+          : eraseQuality === "clean"
+            ? "，底图上的字已擦干净"
+            : "";
       showDeriveHint(
-        `已提取 ${created.length} 行文字，作为可编辑文字层压在原图上（原图没动）`,
+        `已提取 ${created.length} 行文字，可编辑文字层压在原图上${qualityNote}`,
       );
     } catch (error) {
       console.warn("[canvas] ocr failed:", error);
@@ -641,7 +703,7 @@ function CanvasPageContent() {
     } finally {
       setOcrRunning(false);
     }
-  }, [canvasId, showDeriveHint]);
+  }, [canvasId, ocrLang, showDeriveHint]);
 
   /**
    * 去背：浏览器里跑模型（WASM），不依赖服务端。
@@ -681,7 +743,7 @@ function CanvasPageContent() {
       // 走 worker：模型跑在后台线程，主线程不能卡死
       const cut = await runCutoutInWorker(
         await (await fetch(source)).blob(),
-        showDeriveHint,
+        (label, percent) => setCutoutProgress({ label, percent }),
       );
       const dataURL = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -731,6 +793,7 @@ function CanvasPageContent() {
       );
     } finally {
       setCutoutRunning(false);
+      setCutoutProgress(null);
     }
   }, [showDeriveHint]);
 
@@ -1510,6 +1573,17 @@ function CanvasPageContent() {
               >
                 {pdfExporting ? t("导出中…") : t("导出 PDF")}
               </button>
+              <select
+                value={ocrLang}
+                onChange={(event) =>
+                  setOcrLang(event.target.value as "chi_sim+eng" | "eng")
+                }
+                title={t("识别语言：中英混合最常用；纯英文更快，不用下中文包")}
+                className="h-8 rounded-lg border border-border bg-card/80 px-1 text-[11px] text-foreground/70"
+              >
+                <option value="chi_sim+eng">{t("中英")}</option>
+                <option value="eng">{t("英文")}</option>
+              </select>
               <button
                 type="button"
                 onClick={() => void handleOcrExtract()}
@@ -1651,6 +1725,36 @@ function CanvasPageContent() {
         selectedCanvasElements={selectedCanvasElements}
       />
 
+      {cutoutProgress ? (
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-40 w-[300px] -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-4 shadow-xl backdrop-blur">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium">{cutoutProgress.label}</span>
+            <span className="tabular-nums text-foreground/60">
+              {cutoutProgress.percent === null
+                ? ""
+                : `${Math.min(100, Math.round(cutoutProgress.percent))}%`}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className={`h-full rounded-full bg-foreground/70 ${
+                cutoutProgress.percent === null
+                  ? "w-1/3 animate-pulse"
+                  : "transition-all duration-300"
+              }`}
+              style={
+                cutoutProgress.percent === null
+                  ? undefined
+                  : { width: `${Math.min(100, cutoutProgress.percent)}%` }
+              }
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-foreground/45">
+            {t("首次运行要先下模型，之后是秒级")}
+          </p>
+        </div>
+      ) : null}
+
       <CanvaImportPanel
         open={canvaOpen}
         onClose={() => setCanvaOpen(false)}
@@ -1677,7 +1781,7 @@ export default function CanvasPage() {
  */
 async function runCutoutInWorker(
   source: Blob,
-  onProgress?: (message: string) => void,
+  onProgress?: (label: string, percent: number | null) => void,
 ): Promise<Blob> {
   const worker = new Worker(
     new URL("../../lib/cutout.worker.ts", import.meta.url),
@@ -1698,12 +1802,22 @@ async function runCutoutInWorker(
         if (data.type === "progress") {
           const total = data.total ?? 0;
           const current = data.current ?? 0;
+          // key 里带 fetch/compute：下载模型和算图分开说，用户才知道卡在哪一步
+          const downloading = String(data.key ?? "").includes("fetch");
+          // 下载到 100% 之后就只剩算图了，别让用户以为还在下载
+          const stillFetching =
+            downloading && (data.current ?? 0) < (data.total ?? 0);
+          const label = stillFetching
+            ? "正在下载去背模型…"
+            : "正在计算透明通道…";
           if (total > 0) {
             const percent = Math.floor((current / total) * 100);
-            if (percent - lastPercent >= 10) {
+            if (percent - lastPercent >= 5) {
               lastPercent = percent;
-              onProgress?.(`正在下载去背模型 ${percent}%…`);
+              onProgress?.(label, percent);
             }
+          } else {
+            onProgress?.(label, null);
           }
         } else if (data.type === "done" && data.buffer) {
           resolve(new Blob([data.buffer], { type: "image/png" }));

@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { extractTextFromImage } from "../features/export/ocr-extract.js";
+import { eraseTextRegions } from "../features/export/erase-text.js";
+import {
+  extractTextFromImage,
+  ocrWarmStatus,
+  warmOcr,
+} from "../features/export/ocr-extract.js";
 import {
   type CanvasFileRecord,
   type PsdElement,
@@ -326,6 +331,8 @@ export async function registerCanvasRoutes(
       const body = (request.body ?? {}) as {
         elementId?: string;
         lang?: string;
+        /** 默认擦掉原图上的字，让底图和文字层是同一份内容；传 false 保留原样 */
+        eraseText?: boolean;
       };
       const user = await options.auth.authenticate(request);
       if (!user) return sendUnauthorized(reply);
@@ -359,6 +366,24 @@ export async function registerCanvasRoutes(
       try {
         const result = await extractTextFromImage(bytes, { lang: body.lang });
         reply.header("x-ocr-lines", String(result.kept));
+        // 擦字：只有识别到内容才有意义；失败不影响文字层，底图沿用原图
+        if (body.eraseText !== false && result.lines.length > 0) {
+          try {
+            const erased = await eraseTextRegions(
+              bytes,
+              result.lines.map((line) => line.bbox),
+            );
+            reply.header("x-ocr-erase", erased.quality);
+            return {
+              ...result,
+              cleanedImage: `data:image/png;base64,${erased.png.toString("base64")}`,
+              eraseQuality: erased.quality,
+              eraseSpread: erased.spread,
+            };
+          } catch (eraseError) {
+            console.warn("[ocr] erase failed, keep original image", eraseError);
+          }
+        }
         return result;
       } catch (error) {
         const message = error instanceof Error ? error.message : "ocr_failed";
@@ -367,6 +392,25 @@ export async function registerCanvasRoutes(
       }
     },
   );
+
+  /**
+   * 预热语言包：前端空闲时调一下，用户点「文字提取」就不用等下载。
+   * GET 查状态，POST 触发（幂等，已经在建就复用在建的那个）。
+   */
+  app.get("/api/ocr/warmup", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return sendUnauthorized(reply);
+    const lang = (request.query as { lang?: string } | undefined)?.lang;
+    return { lang: lang ?? "chi_sim+eng", ready: ocrWarmStatus(lang) };
+  });
+
+  app.post("/api/ocr/warmup", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) return sendUnauthorized(reply);
+    const body = (request.body ?? {}) as { lang?: string };
+    const result = await warmOcr(body.lang);
+    return result;
+  });
 }
 
 function sendUnauthorized(reply: FastifyReply) {
