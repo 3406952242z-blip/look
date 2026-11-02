@@ -783,6 +783,42 @@ export const EN_DICT: Record<string, string> = {
     "Only painted areas get rebuilt. Painted too much? Hit Clear. Each image costs credits.",
   "要连着改好几处？在画布里可以直接圈选重画 →":
     "Several spots to fix? On the canvas you can marquee-select and repaint →",
+  换场景: "Swap scene",
+  "产品图放进棚拍、大理石、木纹、户外五种场景，产品本身不动":
+    "Drop the product into studio, marble, wood, outdoor or gradient — the product itself stays put",
+  "AI 扩图": "AI expand",
+  "按目标比例撑大画布，缺的那块由 AI 顺着纹理补出来":
+    "Grow the canvas to the target ratio; AI paints what is missing, following the existing texture",
+  三视图: "Three views",
+  "一张图出正面 / 侧面 / 背面三视图，白底正交":
+    "Front, side and back views from one image, orthographic on white",
+  "平面转 3D": "Flat to 3D",
+  "平面稿变成有材质、有倒角、有投影的 3D 实物感渲染":
+    "Turn flat artwork into a 3D render with materials, bevels and a contact shadow",
+  上身效果: "On model",
+  "服装上身示意图，用于拍摄前的方向确认":
+    "Garment on a model, for agreeing on direction before the shoot",
+  纯色棚拍: "Studio",
+  大理石台面: "Marble",
+  木纹桌面: "Wood table",
+  户外自然光: "Outdoor",
+  渐变色底: "Gradient",
+  场景: "Scene",
+  扩到比例: "Expand to",
+  补充要求: "Extra instruction",
+  "可选。例：背景要暖一点，加一点咖啡豆当道具":
+    "Optional. e.g. warmer background, a few coffee beans as props",
+  输入预览: "Input preview",
+  生成结果: "Result",
+  "灰白区域将由 AI 补全": "the checkered area gets filled by AI",
+  开始生成: "Generate",
+  再来一张: "Another",
+  "生成中…": "Generating…",
+  "生成失败，再试一次": "Generation failed — try again",
+  "需要先登录才能用 AI 生成": "Sign in to use AI generation",
+  "这张图处理不了，换一张试试": "This image cannot be processed — try another",
+  "每张消耗积分。生成结果不保证产品细节 100% 不变，交付前自己核一遍。":
+    "Costs credits per image. Details are not guaranteed to stay 100% identical — check before delivery.",
 };
 
 export const ZH_DICT: Record<string, string> = {

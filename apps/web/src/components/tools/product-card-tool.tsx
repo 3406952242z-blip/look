@@ -144,7 +144,11 @@ export function ProductCardTool({ img }: { img: HTMLImageElement }) {
         ctx.font = `400 ${subSize}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
         ctx.fillStyle = ink;
         ctx.globalAlpha = 0.72;
-        ctx.fillText(wrapText(ctx, subtitle, maxW, 1)[0] ?? subtitle, tx, cursorY);
+        ctx.fillText(
+          wrapText(ctx, subtitle, maxW, 1)[0] ?? subtitle,
+          tx,
+          cursorY,
+        );
         ctx.globalAlpha = 1;
         cursorY += subSize * 1.5 + size * 0.022;
       }

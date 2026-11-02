@@ -1,5 +1,6 @@
 "use client";
 
+import { AiTransformTool } from "@/components/tools/ai-transform-tool";
 import { BackgroundSwapTool } from "@/components/tools/bg-swap-tool";
 import { EraseTool } from "@/components/tools/erase-tool";
 import { MultiSizeTool } from "@/components/tools/multi-size-tool";
@@ -11,14 +12,19 @@ import { mirrorTile, repeatTile } from "@/lib/tools/seamless";
 import { computeFit, contentBox } from "@/lib/tools/white-bg";
 import {
   ArrowUpRight,
+  Box,
+  Boxes,
   Download,
   Eraser,
   Frame,
+  ImageIcon,
   ImagePlus,
   Layers,
   Loader2,
+  Maximize2,
   PaintBucket,
   Scan,
+  Shirt,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -39,7 +45,12 @@ type ToolKey =
   | "multi-size"
   | "bg-swap"
   | "product-card"
-  | "erase";
+  | "erase"
+  | "scene"
+  | "expand"
+  | "views"
+  | "flat-3d"
+  | "wear";
 
 const CAPABILITY_CARDS = [
   {
@@ -607,6 +618,36 @@ const TOOL_META: Record<
     icon: Wand2,
     group: "image",
   },
+  scene: {
+    name: "换场景",
+    note: "产品图放进棚拍、大理石、木纹、户外五种场景，产品本身不动",
+    icon: ImageIcon,
+    group: "ai",
+  },
+  expand: {
+    name: "AI 扩图",
+    note: "按目标比例撑大画布，缺的那块由 AI 顺着纹理补出来",
+    icon: Maximize2,
+    group: "ai",
+  },
+  views: {
+    name: "三视图",
+    note: "一张图出正面 / 侧面 / 背面三视图，白底正交",
+    icon: Boxes,
+    group: "ai",
+  },
+  "flat-3d": {
+    name: "平面转 3D",
+    note: "平面稿变成有材质、有倒角、有投影的 3D 实物感渲染",
+    icon: Box,
+    group: "ai",
+  },
+  wear: {
+    name: "上身效果",
+    note: "服装上身示意图，用于拍摄前的方向确认",
+    icon: Shirt,
+    group: "ai",
+  },
   erase: {
     name: "魔法擦除 / 去水印",
     note: "涂掉不要的东西，AI 补全成周围的样子。按张计积分",
@@ -728,6 +769,21 @@ export default function ToolsPage() {
               {active === "bg-swap" ? <BackgroundSwapTool img={img} /> : null}
               {active === "product-card" ? <ProductCardTool img={img} /> : null}
               {active === "erase" ? <EraseTool img={img} /> : null}
+              {active === "scene" ? (
+                <AiTransformTool img={img} mode="scene" />
+              ) : null}
+              {active === "expand" ? (
+                <AiTransformTool img={img} mode="expand" />
+              ) : null}
+              {active === "views" ? (
+                <AiTransformTool img={img} mode="views" />
+              ) : null}
+              {active === "flat-3d" ? (
+                <AiTransformTool img={img} mode="flat-3d" />
+              ) : null}
+              {active === "wear" ? (
+                <AiTransformTool img={img} mode="wear" />
+              ) : null}
             </div>
           )}
 
