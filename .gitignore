@@ -82,3 +82,9 @@ scripts/content/state/
 
 # OCR 语言包本地缓存（每个约 2-5MB，不进版本库）
 apps/server/ocr-langs/
+
+# agent tooling (impeccable 等安装产物，不进版本库)
+.claude/
+.agents/
+.codex/
+.impeccable/

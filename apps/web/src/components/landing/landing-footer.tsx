@@ -16,7 +16,7 @@ function LogoMark({ className }: { className?: string }) {
       className={cn("size-6", className)}
       aria-hidden="true"
     >
-      <rect width="28" height="28" rx="6" fill="oklch(0.90 0.17 115)" />
+      <rect width="28" height="28" rx="6" fill="var(--accent)" />
       <g
         stroke="white"
         strokeWidth="2.4"

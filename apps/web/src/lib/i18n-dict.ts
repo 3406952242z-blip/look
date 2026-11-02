@@ -650,8 +650,32 @@ export const EN_DICT: Record<string, string> = {
     "First run downloads the model; after that it takes seconds",
   "识别语言：中英混合最常用；纯英文更快，不用下中文包":
     "Recognition language: CN+EN covers most jobs; English-only is faster and skips the Chinese pack",
-};
-
+  "页面": "Pages",
+  "画布": "Canvas",
+  "新建画布": "New canvas",
+  "打开最近的项目": "Open recent project",
+  "跳到哪，或者要做的事…": "Jump to a page, or run an action…",
+  "没有这一项": "Nothing matches",
+  "命令面板": "Command palette",
+  "选择": "select",
+  "打开": "open",
+  "画布 / 交付": "Canvas / Delivery",
+  "开一张画布": "Start a canvas",
+  "看别人做了什么": "See what others made",
+  "底图": "Base image",
+  "形状": "Shapes",
+  "文字 · 可编辑": "Text · editable",
+  "一张画布里的三层": "Three layers in one canvas",
+  "PSD 分层": "Layered PSD",
+  "SVG 转曲": "Outlined SVG",
+  "PDF 提案": "Proposal PDF",
+  "文字仍是文字；图片各自独立": "Text stays text; images stay separate",
+  "不依赖对方装了什么字体": "No dependency on their fonts",
+  "一元素一页，A4 自动横竖": "One page per element, A4 auto-orient",
+  "画布上生成、拆层、转曲、裁切、导出。客户拿到的是能继续改的结构，不是一张截图。": "Generate, separate, outline, crop and export on one canvas. Clients get a structure they can keep editing, not a screenshot.",
+  "画布里的作品": "Artwork on the canvas",
+  "选中一层就能改；关掉机器也还是这四样格式。": "Select a layer to edit it; the export formats don't change when you close the tab.",
+}
 export const ZH_DICT: Record<string, string> = {
   "Design pixel-perfect web interface.": "设计像素级精准的网页界面",
   "Solve a complex math problem on the white board.":
