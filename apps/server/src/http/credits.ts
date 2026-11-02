@@ -111,6 +111,69 @@ export async function registerCreditRoutes(
     }
   });
 
+  // POST /api/credits/redeem — 兑换码入账。
+  //
+  // 这是「人工收款」地区唯一能落账的充值通道：客户转账 → 后台 mint 一个码 →
+  // 客户在应用里兑 → 额度 + 一条 purchase 流水。
+  //
+  // 限流是必需的，不是可选：码是短字符串，没有限流就等于给了在线暴力猜测的入口。
+  // 内存计数只对本进程有效，多实例部署时要换成共享存储。
+  const redeemAttempts = new Map<string, number[]>();
+  const REDEEM_WINDOW_MS = 10 * 60 * 1000;
+  const REDEEM_MAX_ATTEMPTS = 10;
+
+  app.post("/api/credits/redeem", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+
+      const now = Date.now();
+      const history = (redeemAttempts.get(user.id) ?? []).filter(
+        (t) => now - t < REDEEM_WINDOW_MS,
+      );
+      if (history.length >= REDEEM_MAX_ATTEMPTS) {
+        return reply.code(429).send(
+          applicationErrorResponseSchema.parse({
+            error: {
+              code: "too_many_attempts",
+              message: "尝试次数过多，请过十分钟再试。",
+            },
+          }),
+        );
+      }
+      history.push(now);
+      redeemAttempts.set(user.id, history);
+
+      const body = request.body as { code?: unknown } | null;
+      const code = typeof body?.code === "string" ? body.code.trim() : "";
+      if (code.length < 4 || code.length > 64) {
+        return reply.code(400).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: "invalid_code", message: "请输入有效的兑换码。" },
+          }),
+        );
+      }
+
+      const viewer = await options.viewerService.ensureViewer(user);
+      const result = await options.creditService.redeemCode(
+        viewer.workspace.id,
+        user.id,
+        code,
+      );
+
+      // 兑换成功后清零计数：正常用户不该被自己之前的输错卡住
+      redeemAttempts.delete(user.id);
+
+      return reply.code(200).send({
+        credits: result.credits,
+        balance: result.balance,
+        plan: result.plan,
+      });
+    } catch (error) {
+      return sendCreditError(error, reply, "credit_redeem_failed");
+    }
+  });
+
   // POST /api/credits/admin/set-plan — 改套餐会直接发月度积分，属于管理员操作。
   // 之前只校验「已登录」，任何新注册用户带 {"plan":"business"} 就能自升套餐并白拿积分。
   // 现在要求：显式配置 ADMIN_USER_IDS 且调用者在名单内，否则 404（不暴露路由存在）。
@@ -183,7 +246,8 @@ type CreditErrorFallbackCode =
   | "credit_claim_failed"
   | "credit_deduct_failed"
   | "credit_refund_failed"
-  | "credit_plan_update_failed";
+  | "credit_plan_update_failed"
+  | "credit_redeem_failed";
 
 function sendCreditError(
   error: unknown,
@@ -197,6 +261,9 @@ function sendCreditError(
       }),
     );
   }
+  // 非预期错误必须留痕：之前这里静默返回 500，客户端只看到
+  // "Request failed"，服务端连一条日志都没有，排查全靠猜。
+  console.error(`[credits] ${fallbackCode}:`, error);
   return reply.code(500).send(
     applicationErrorResponseSchema.parse({
       error: {

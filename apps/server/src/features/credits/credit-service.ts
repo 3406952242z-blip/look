@@ -18,7 +18,12 @@ export class CreditServiceError extends Error {
     | "credit_claim_failed"
     | "credit_deduct_failed"
     | "credit_refund_failed"
-    | "credit_plan_update_failed";
+    | "credit_plan_update_failed"
+    | "code_not_found"
+    | "code_expired"
+    | "code_exhausted"
+    | "code_already_redeemed"
+    | "credit_redeem_failed";
 
   constructor(
     code: CreditServiceError["code"],
@@ -50,6 +55,12 @@ export type SubscriptionInfo = {
   canceledAt: string | null;
 };
 
+export type RedeemResult = {
+  credits: number;
+  balance: number;
+  plan: SubscriptionPlan;
+};
+
 export type CreditService = {
   getBalance(workspaceId: string): Promise<BalanceInfo>;
   deductCredits(
@@ -74,6 +85,11 @@ export type CreditService = {
     limit?: number,
   ): Promise<CreditTransaction[]>;
   getSubscription(workspaceId: string): Promise<SubscriptionInfo>;
+  redeemCode(
+    workspaceId: string,
+    userId: string,
+    code: string,
+  ): Promise<RedeemResult>;
   updatePlan(workspaceId: string, plan: SubscriptionPlan): Promise<void>;
 };
 
@@ -281,6 +297,74 @@ export function createCreditService(options: {
         currentPeriodStart: data?.current_period_start ?? null,
         currentPeriodEnd: data?.current_period_end ?? null,
         canceledAt: data?.canceled_at ?? null,
+      };
+    },
+
+    async redeemCode(workspaceId, userId, code) {
+      const admin = options.getAdminClient();
+
+      // 新 RPC 还没进 supabase 生成的 Database 类型。这里只把「返回值」断言掉，
+      // 必须保持 admin.rpc(…) 这种成员调用写法：先把方法取到变量再调用会丢 this，
+      // supabase-js 内部随即抛 TypeError，而外层会把一切非 CreditServiceError
+      // 吞成 500「An unexpected error occurred」——查起来像业务错，其实是绑定丢错。
+      const { data, error } = (await admin.rpc(
+        "redeem_credit_code" as never,
+        {
+          p_code: code,
+          p_workspace_id: workspaceId,
+          p_user_id: userId,
+        } as never,
+      )) as { data: unknown; error: { message?: string } | null };
+
+      if (error) {
+        // 数据库用 RAISE EXCEPTION 表达业务拒绝，PostgREST 把消息原样带回来。
+        // 这几个码要翻成用户能看懂的状态，而不是一律 500。
+        const message = error.message ?? "";
+        if (message.includes("CODE_NOT_FOUND")) {
+          throw new CreditServiceError(
+            "code_not_found",
+            "这个兑换码不存在。",
+            404,
+          );
+        }
+        if (message.includes("CODE_EXPIRED")) {
+          throw new CreditServiceError(
+            "code_expired",
+            "这个兑换码已过期。",
+            410,
+          );
+        }
+        if (message.includes("CODE_EXHAUSTED")) {
+          throw new CreditServiceError(
+            "code_exhausted",
+            "这个兑换码已被用完。",
+            410,
+          );
+        }
+        if (message.includes("CODE_ALREADY_REDEEMED")) {
+          throw new CreditServiceError(
+            "code_already_redeemed",
+            "这个兑换码你已经兑换过了。",
+            409,
+          );
+        }
+        throw new CreditServiceError(
+          "credit_redeem_failed",
+          `兑换失败：${message}`,
+          500,
+        );
+      }
+
+      const payload = (data ?? {}) as {
+        credits?: number;
+        balance?: number;
+        plan?: SubscriptionPlan;
+      };
+
+      return {
+        credits: payload.credits ?? 0,
+        balance: payload.balance ?? 0,
+        plan: payload.plan ?? "free",
       };
     },
 

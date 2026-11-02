@@ -8,6 +8,7 @@ import { ChevronRight, Gift, Plus, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { RedeemCodeSection } from "./redeem-code-section";
 
 // ── Animated number display ──────────────────────────────────
 
@@ -72,7 +73,7 @@ function formatCompactBalance(value: number): string {
 // ── Main component ───────────────────────────────────────────
 
 export function CreditBalance() {
-  const { balance, plan, dailyClaimed, limits, loading, claimDaily } =
+  const { balance, plan, dailyClaimed, limits, loading, claimDaily, refresh } =
     useCredits();
 
   const [open, setOpen] = useState(false);
@@ -240,6 +241,8 @@ export function CreditBalance() {
                     Daily credits claimed
                   </div>
                 )}
+
+                <RedeemCodeSection onRedeemed={refresh} />
 
                 {/* Upgrade link */}
                 {plan !== "business" && (

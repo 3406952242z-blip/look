@@ -60,7 +60,7 @@ export const EN_DICT: Record<string, string> = {
   已保存: "Saved",
   加载失败: "Failed to load",
   "加载中…": "Loading…",
-  "正在取图": "Loading images",
+  正在取图: "Loading images",
   "New Chat": "New Chat",
   "连接已断开，正在重连...": "Disconnected, reconnecting…",
   随心输入: "Type anything…",
@@ -820,8 +820,15 @@ export const EN_DICT: Record<string, string> = {
   "这张图处理不了，换一张试试": "This image cannot be processed — try another",
   "每张消耗积分。生成结果不保证产品细节 100% 不变，交付前自己核一遍。":
     "Costs credits per image. Details are not guaranteed to stay 100% identical — check before delivery.",
-  "预览": "Preview",
+  预览: "Preview",
   "下载按原始尺寸，上限": "downloads at original size, capped at",
+  我有兑换码: "I have a code",
+  兑换: "Redeem",
+  "兑换中...": "Redeeming...",
+  "输入兑换码，如 ABCD-EFGH-JKMN-PQRS":
+    "Enter a code, e.g. ABCD-EFGH-JKMN-PQRS",
+  "兑换失败，请检查兑换码": "Redemption failed — check the code",
+  "兑换成功，已到账 {n} 点额度": "Redeemed — {n} credits added",
 };
 
 export const ZH_DICT: Record<string, string> = {
@@ -887,4 +894,11 @@ export const ZH_DICT: Record<string, string> = {
   Retry: "重试",
   "Failed to load data. Please try again.": "数据加载失败，请重试。",
   "Sign out": "退出登录",
+  "I have a code": "我有兑换码",
+  Redeem: "兑换",
+  "Redeeming...": "兑换中...",
+  "Enter a code, e.g. ABCD-EFGH-JKMN-PQRS":
+    "输入兑换码，如 ABCD-EFGH-JKMN-PQRS",
+  "Redemption failed — check the code": "兑换失败，请检查兑换码",
+  "Redeemed — {n} credits added": "兑换成功，已到账 {n} 点额度",
 };

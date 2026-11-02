@@ -113,6 +113,16 @@ export const applicationErrorCodeSchema = z.enum([
   "credit_deduct_failed",
   "credit_refund_failed",
   "credit_plan_update_failed",
+  // 兑换码（人工收款通道）。这几个不在枚举里时，schema.parse() 会抛 ZodError，
+  // 于是 Fastify 回一个自带的 409/404，客户端只能显示 "Request failed"，
+  // 用户永远看不到"这个码你已经兑过了"。
+  "credit_redeem_failed",
+  "code_not_found",
+  "code_expired",
+  "code_exhausted",
+  "code_already_redeemed",
+  "invalid_code",
+  "too_many_attempts",
   "model_not_accessible",
   "resolution_not_allowed",
   "concurrency_limit",

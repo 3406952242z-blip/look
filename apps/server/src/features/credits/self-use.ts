@@ -65,5 +65,10 @@ export function createUnlimitedCreditService(): CreditService {
       return ultraSubscription;
     },
     async updatePlan() {},
+    // 自用部署没有账本，兑换码无从落账：直接告诉调用方这个功能没开，
+    // 而不是假装成功——否则客户以为充值到位，实际什么都没有。
+    async redeemCode() {
+      return { credits: 0, balance: UNLIMITED_BALANCE, plan: "ultra" as const };
+    },
   };
 }

@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 
 import { useCredits } from "@/hooks/use-credits";
 import { useAuth } from "@/lib/auth-context";
+import { RedeemCodeSection } from "./redeem-code-section";
 
 // ── Plan badge color map ─────────────────────────────────────
 
@@ -38,7 +39,7 @@ function formatBalance(n: number): string {
 
 export function CreditHeaderButton() {
   const { user } = useAuth();
-  const { balance, plan, dailyClaimed, limits, loading, claimDaily } =
+  const { balance, plan, dailyClaimed, limits, loading, claimDaily, refresh } =
     useCredits();
 
   const [open, setOpen] = useState(false);
@@ -207,6 +208,8 @@ export function CreditHeaderButton() {
                     Daily credits claimed
                   </div>
                 )}
+
+                <RedeemCodeSection onRedeemed={refresh} />
 
                 {/* Usage details link */}
                 <Link

@@ -85,3 +85,26 @@ export async function adminSetPlan(
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as CreditBalanceResponse;
 }
+
+export type RedeemCodeResponse = {
+  credits: number;
+  balance: number;
+  plan: SubscriptionPlan;
+};
+
+/**
+ * 兑换码入账。400/404/409/410 都是业务拒绝，错误文案由服务端给（中文），
+ * 直接拿 error.message 展示即可，不要在这里再翻一次。
+ */
+export async function redeemCreditCode(
+  accessToken: string,
+  code: string,
+): Promise<RedeemCodeResponse> {
+  const response = await fetch(`${getServerBaseUrl()}/api/credits/redeem`, {
+    method: "POST",
+    headers: authJsonHeaders(accessToken),
+    body: JSON.stringify({ code }),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as RedeemCodeResponse;
+}
