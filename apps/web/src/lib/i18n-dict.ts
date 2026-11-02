@@ -60,6 +60,7 @@ export const EN_DICT: Record<string, string> = {
   已保存: "Saved",
   加载失败: "Failed to load",
   "加载中…": "Loading…",
+  "正在取图": "Loading images",
   "New Chat": "New Chat",
   "连接已断开，正在重连...": "Disconnected, reconnecting…",
   随心输入: "Type anything…",

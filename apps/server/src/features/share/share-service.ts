@@ -34,6 +34,8 @@ export type SharePayload = {
 };
 
 /** readByToken 的返回值；缓存就存这个形状 */
+const OSS_MARKER_PREFIX = "oss://";
+
 export type PublicShareRead = {
   canvasId: string;
   name: string;
@@ -72,11 +74,42 @@ function token(): string {
   return randomBytes(16).toString("base64url");
 }
 
-async function publicCanvasContent(raw: unknown): Promise<unknown> {
+/** 拼 Storage 公共 URL；拿不到就返回 null，交给本站接口兜底 */
+function storagePublicUrl(file: Record<string, unknown>): string | null {
+  const storageUrl = file.storageUrl;
+  if (typeof storageUrl === "string" && storageUrl.startsWith("http")) {
+    return storageUrl;
+  }
+  const marker = file.dataURL;
+  if (typeof marker !== "string" || !marker.startsWith(OSS_MARKER_PREFIX)) return null;
+  const ref = marker.slice(OSS_MARKER_PREFIX.length);
+  const slash = ref.indexOf("/");
+  if (slash < 0) return null;
+  const base =
+    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (!base) return null;
+  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${ref.slice(0, slash)}/${ref.slice(slash + 1)}`;
+}
+
+/**
+ * 公开分享用的画布内容。
+ *
+ * 图片 base64 在这里被剥掉：一张 1.76MB 的 JSON 全耗在 8 张图的 dataURL 上，
+ * 而分享页只是看图，不需要把图塞进 JSON 里等它一次性下载完。
+ * 改成每个文件一个 URL（`/api/share/:token/file/:id`，带 immutable 缓存），
+ * 浏览器可以并行取、二次打开直接用缓存，JSON 本体降到几十 KB。
+ */
+async function publicCanvasContent(
+  raw: unknown,
+  shareToken: string,
+): Promise<unknown> {
   if (!raw || typeof raw !== "object") return raw;
   const content = raw as {
     elements?: { fileId?: string | null }[];
-    files?: Record<string, Record<string, unknown>>;
+    files?: Record<
+      string,
+      { mimeType?: string; created?: number } & Record<string, unknown>
+    >;
     [key: string]: unknown;
   };
   const elements = content.elements ?? [];
@@ -85,12 +118,22 @@ async function publicCanvasContent(raw: unknown): Promise<unknown> {
       .map((element) => element.fileId)
       .filter((id): id is string => typeof id === "string"),
   );
+  // 不重新压缩（带 C2PA 的 JPEG 用 sharp 解要 10–15 秒），只剥掉不需要的字段。
   const files = Object.fromEntries(
-    Object.entries(content.files ?? {}).filter(([id]) => used.has(id)),
+    Object.entries(content.files ?? {})
+      .filter(([id]) => used.has(id))
+      .map(([id, file]) => [
+        id,
+        {
+          id,
+          mimeType: file.mimeType ?? "image/png",
+          created: file.created ?? 0,
+          // 已经外置到 Storage 的直接给公共 URL（浏览器直连、走 CDN 和浏览器缓存）；
+          // 还内联着 base64 的老数据走本站单文件接口，一次请求解一次 base64。
+          url: storagePublicUrl(file) ?? `/api/share/${shareToken}/file/${id}`,
+        },
+      ]),
   );
-  // Do not recompress here. Some generated JPEGs carry C2PA metadata and sharp takes
-  // 10–15s each to decode them. Removing orphan files cuts this canvas from 4.9 MB to
-  // ~1.8 MB with no CPU spike, which is faster end-to-end than making a tiny preview.
   return { ...content, elements, files };
 }
 
@@ -104,7 +147,108 @@ export function createShareService(options: {
   // 分享页打开、刷新、被转发后再点开都是同一个 token，10 秒太短 —— 客户刷新一次就再等 20 秒。
   // 代价：设计师改完画布，分享链接最多 60 秒后才看到新内容；发评论会立即失效缓存。
   const READ_CACHE_MS = 60_000;
-  const readCache = new Map<string, { expiresAt: number; value: PublicShareRead }>();
+  type RawFile = { dataURL?: string; mimeType?: string; storageUrl?: string };
+  type CachedShare = {
+    expiresAt: number;
+    payload: PublicShareRead;
+    rawFiles: Record<string, RawFile>;
+  };
+  // 同一 token 并发请求（分享页 + 若干个单文件请求）只打一次库。
+  const readCache = new Map<string, CachedShare>();
+  const inflight = new Map<string, Promise<CachedShare>>();
+
+  /**
+   * 读一次库，同时喂饱两个出口：网页要 payload（图换成 URL），
+   * 单文件接口要 rawFiles（原始 base64）。同 token 的并发请求合并成一次查询 ——
+   * 分享页一打开就是「1 个 JSON + 8 个图片」同时到，不合并要打 9 次库。
+   */
+  const loadShare = async (shareToken: string): Promise<CachedShare> => {
+    const hit = readCache.get(shareToken);
+    if (hit && hit.expiresAt > Date.now()) return hit;
+    const running = inflight.get(shareToken);
+    if (running) return running;
+
+    const task = (async (): Promise<CachedShare> => {
+      // 一次查询把 token、画布、评论全带回来。
+      // 这台机器到 Supabase 一次往返 1.3–1.7 秒，串两次就是 3.3 秒 —— 分享页白等 2 秒。
+      // PostgREST 的嵌套嵌入（canvas_shares → canvases → canvas_comments）实测 1.3 秒拿到全部。
+      const { data: share, error: shareError } = await options.adminClient
+        .from("canvas_shares")
+        .select(
+          "id, canvas_id, allow_comments, revoked, " +
+            "canvas:canvases(id, name, content, brief, " +
+            "comments:canvas_comments(id, element_id, x, y, author_name, body, resolved, created_at))",
+        )
+        .eq("token", shareToken)
+        .maybeSingle();
+      if (shareError) {
+        throw new ShareError("share_query_failed", "读取分享链接失败。", 500);
+      }
+      if (!share || share.revoked) {
+        throw new ShareError("share_not_found", "链接已失效或已被撤回。", 404);
+      }
+
+      const embedded = (share as { canvas?: unknown }).canvas;
+      const canvas = (Array.isArray(embedded) ? embedded[0] : embedded) as
+        | {
+            id: string;
+            name: string | null;
+            content: unknown;
+            comments?: unknown[];
+          }
+        | null
+        | undefined;
+      if (!canvas) {
+        throw new ShareError("canvas_not_found", "画布不存在。", 404);
+      }
+      const comments = canvas.comments ?? [];
+
+      const rawContent = (canvas.content ?? {}) as { files?: Record<string, RawFile> };
+      const payload: PublicShareRead = {
+        canvasId: canvas.id,
+        name: canvas.name ?? "未命名",
+        content: await publicCanvasContent(canvas.content, shareToken),
+        allowComments: share.allow_comments as boolean,
+        comments: (
+          comments as {
+            id: string;
+            element_id: string | null;
+            x: number | null;
+            y: number | null;
+            author_name: string;
+            body: string;
+            resolved: boolean;
+            created_at: string;
+          }[]
+        )
+          .slice()
+          .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+          .map((row) => ({
+            id: row.id,
+            elementId: row.element_id,
+            x: row.x,
+            y: row.y,
+            authorName: row.author_name,
+            body: row.body,
+            resolved: row.resolved,
+            createdAt: row.created_at,
+          })),
+      };
+
+      const cachedShare: CachedShare = {
+        expiresAt: Date.now() + READ_CACHE_MS,
+        payload,
+        rawFiles: rawContent.files ?? {},
+      };
+      readCache.set(shareToken, cachedShare);
+      return cachedShare;
+    })().finally(() => {
+      inflight.delete(shareToken);
+    });
+
+    inflight.set(shareToken, task);
+    return task;
+  };
 
   return {
     /** Creates (or returns the existing live) share link for a canvas. */
@@ -188,77 +332,44 @@ export function createShareService(options: {
     },
 
     /** Public read: token is the credential. */
-    async readByToken(shareToken: string): Promise<{
-      canvasId: string;
-      name: string;
-      content: unknown;
-      allowComments: boolean;
-      comments: PublicComment[];
-    }> {
-      const hit = readCache.get(shareToken);
-      if (hit && hit.expiresAt > Date.now()) return hit.value;
+    async readByToken(shareToken: string): Promise<PublicShareRead> {
+      return (await loadShare(shareToken)).payload;
+    },
 
-      const { data: share } = await options.adminClient
-        .from("canvas_shares")
-        .select("id, canvas_id, allow_comments, revoked")
-        .eq("token", shareToken)
-        .maybeSingle();
-      if (!share || share.revoked) {
-        throw new ShareError("share_not_found", "链接已失效或已被撤回。", 404);
+    /**
+     * 分享页取单张图。
+     *
+     * 从缓存的画布内容里解 base64 直接发字节，不做二次编码（C2PA 的 JPEG 重编码要十几秒）。
+     * 文件 id 是画布内部随机 id，同一 id 内容不会变，所以可以 immutable 缓存。
+     */
+    async readFileByToken(
+      shareToken: string,
+      fileId: string,
+    ): Promise<{ mimeType: string; bytes: Buffer } | { redirect: string }> {
+      const cached = await loadShare(shareToken);
+      const file = cached.rawFiles[fileId];
+      if (!file) {
+        throw new ShareError("file_not_found", "这张图不在分享内容里。", 404);
       }
-
-      // Canvas and comments are independent after the token is resolved. Supabase is a
-      // remote hop (~6s here); serial queries made the public page take ~20s and miss the
-      // Next rewrite timeout. Parallelizing the second stage removes one whole hop.
-      const [{ data: canvas }, { data: comments }] = await Promise.all([
-        options.adminClient
-          .from("canvases")
-          .select("id, name, content, brief")
-          .eq("id", share.canvas_id)
-          .maybeSingle(),
-        options.adminClient
-          .from("canvas_comments")
-          .select(
-            "id, element_id, x, y, author_name, body, resolved, created_at",
-          )
-          .eq("canvas_id", share.canvas_id)
-          .order("created_at", { ascending: true }),
-      ]);
-      if (!canvas)
-        throw new ShareError("canvas_not_found", "画布不存在。", 404);
-
-      const value: PublicShareRead = {
-        canvasId: canvas.id as string,
-        name: (canvas.name as string) ?? "未命名",
-        content: await publicCanvasContent(canvas.content),
-        allowComments: share.allow_comments as boolean,
-        comments: (
-          (comments ?? []) as {
-            id: string;
-            element_id: string | null;
-            x: number | null;
-            y: number | null;
-            author_name: string;
-            body: string;
-            resolved: boolean;
-            created_at: string;
-          }[]
-        ).map((row) => ({
-          id: row.id,
-          elementId: row.element_id,
-          x: row.x,
-          y: row.y,
-          authorName: row.author_name,
-          body: row.body,
-          resolved: row.resolved,
-          createdAt: row.created_at,
-        })),
+      const publicUrl = storagePublicUrl(file);
+      if (publicUrl) return { redirect: publicUrl };
+      if (!file.dataURL) {
+        throw new ShareError("file_not_found", "这张图不在分享内容里。", 404);
+      }
+      const comma = file.dataURL.indexOf(",");
+      const header = comma > 0 ? file.dataURL.slice(0, comma) : "";
+      const declared = header.slice(
+        header.indexOf(":") + 1,
+        header.indexOf(";"),
+      );
+      const mimeType = file.mimeType ?? (declared || "image/png");
+      return {
+        mimeType,
+        bytes: Buffer.from(
+          comma > 0 ? file.dataURL.slice(comma + 1) : file.dataURL,
+          "base64",
+        ),
       };
-      readCache.set(shareToken, {
-        expiresAt: Date.now() + READ_CACHE_MS,
-        value,
-      });
-      return value;
     },
 
     /** Public write, gated by the token and the share's comment flag. */

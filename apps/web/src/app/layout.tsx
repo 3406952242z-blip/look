@@ -42,6 +42,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={cn(geist.variable, "scroll-smooth")}
       suppressHydrationWarning
     >
+      {/*
+        分享页的图直接来自 Supabase Storage，是另一个域名。
+        实测第一次取图光 TLS 握手就 2.7 秒 —— 提前建连，把这 2.7 秒挪到用户看不见的地方。
+      */}
+      <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
+      <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
         <ChunkLoadRecovery />

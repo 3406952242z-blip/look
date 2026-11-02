@@ -199,6 +199,15 @@ export async function registerCanvasRoutes(
     },
   );
 
+  // 版本号缓存：3 秒 TTL + 同键合并。
+  //
+  // 每次轮询都是一次跨洋往返（实测 0.5–2.2 秒），而一张画布 3 秒内改两次的概率极低；
+  // 同一画布开两三个标签页时，合并把这几个并发查询压成一次。
+  // 键带上 user.id：版本号是那条画布的可见性判断结果，不能跨用户复用。
+  const VERSION_TTL_MS = 3000;
+  const versionCache = new Map<string, { expiresAt: number; value: unknown }>();
+  const versionInflight = new Map<string, Promise<unknown>>();
+
   /**
    * 轻量版本号：只回 updated_at。
    *
@@ -212,11 +221,30 @@ export async function registerCanvasRoutes(
       try {
         const user = await options.auth.authenticate(request);
         if (!user) return sendUnauthorized(reply);
-        const version = await options.canvasService.getCanvasVersion(
-          user,
-          request.params.canvasId,
-        );
-        return reply.code(200).send(version);
+        const canvasId = request.params.canvasId;
+        const key = `${user.id}:${canvasId}`;
+
+        const hit = versionCache.get(key);
+        if (hit && hit.expiresAt > Date.now())
+          return reply.code(200).send(hit.value);
+
+        let task = versionInflight.get(key);
+        if (!task) {
+          task = options.canvasService
+            .getCanvasVersion(user, canvasId)
+            .then((version) => {
+              versionCache.set(key, {
+                expiresAt: Date.now() + VERSION_TTL_MS,
+                value: version,
+              });
+              return version;
+            })
+            .finally(() => {
+              versionInflight.delete(key);
+            });
+          versionInflight.set(key, task);
+        }
+        return reply.code(200).send(await task);
       } catch (error) {
         return sendCanvasError(error, reply);
       }
@@ -242,6 +270,8 @@ export async function registerCanvasRoutes(
           { canvasId: request.params.canvasId, bodyBytes: bodySize },
           "canvas.save OK",
         );
+        // 存完立即失效：否则刚改完的这 3 秒里，轮询还在回旧的 updated_at
+        versionCache.delete(`${user.id}:${request.params.canvasId}`);
         return reply.code(200).send(
           canvasSaveResponseSchema.parse({
             ok: true,

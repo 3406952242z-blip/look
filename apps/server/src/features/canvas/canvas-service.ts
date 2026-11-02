@@ -51,6 +51,15 @@ const CANVAS_FILES_BUCKET = "project-assets";
 
 export function createCanvasService(options: {
   createUserClient: (accessToken: string) => UserSupabaseClient;
+  /**
+   * Storage 写入必须用 service role。
+   *
+   * 实测：用户端上传到 project-assets 一律 400「new row violates row-level security policy」，
+   * 而 canvanes.workspace_id 还是空的（策略按第一段路径 = workspace id 匹配，永远匹配不上），
+   * 于是这段外置逻辑每次都走 catch 优雅降级，把 2.2MB base64 原样留在行里 ——
+   * 打开画布、打开分享链接全是十几秒。上传是服务端自己的桶，用 service role 是正解。
+   */
+  adminClient?: { storage: UserSupabaseClient["storage"] };
 }): CanvasService {
   return {
     async getCanvas(user, canvasId) {
@@ -100,7 +109,7 @@ export function createCanvasService(options: {
 
       // Extract base64 files to Storage, replacing dataURLs with oss:// markers
       const leanContent = await extractFilesToStorage(
-        client,
+        (options.adminClient ?? client) as UserSupabaseClient,
         canvasId,
         workspaceId,
         content,

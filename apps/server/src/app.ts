@@ -201,7 +201,8 @@ export async function buildApp(
   const brandKitService =
     options.brandKitService ?? createBrandKitService({ createUserClient });
   const canvasService =
-    options.canvasService ?? createCanvasService({ createUserClient });
+    options.canvasService ??
+    createCanvasService({ createUserClient, adminClient: getAdminClient() });
   const threadService =
     options.threadService ?? createThreadService({ createUserClient });
   const chatService =

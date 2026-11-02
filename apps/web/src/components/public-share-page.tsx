@@ -31,8 +31,13 @@ type SharePayload = {
   canvasId: string;
   name: string;
   content: {
-    elements?: { id: string; type: string; text?: string }[];
+    elements?: { id: string; type: string; text?: string; fileId?: string }[];
     appState?: unknown;
+    /** 服务端只给描述和 URL，图片本体单独取（一张一个请求，可缓存） */
+    files?: Record<
+      string,
+      { id?: string; mimeType?: string; created?: number; url: string }
+    >;
   };
   allowComments: boolean;
   comments: PublicComment[];
@@ -51,6 +56,10 @@ export function PublicSharePage({ token }: { token: string }) {
   const [elementId, setElementId] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  // Excalidraw 渲染图片靠 files 里的 dataURL。服务端为了不把 1.8MB 塞进 JSON，
+  // 只给 URL；这里并发取回来再交给它。少一张不影响其他张，缺图就是缺图。
+  const [files, setFiles] = useState<Record<string, unknown> | null>(null);
+  const [fileProgress, setFileProgress] = useState({ done: 0, total: 0 });
   const fileInputRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -72,6 +81,53 @@ export function PublicSharePage({ token }: { token: string }) {
       }
     })();
   }, [token]);
+
+  useEffect(() => {
+    if (!payload) return;
+    const entries = Object.entries(payload.content.files ?? {});
+    if (entries.length === 0) {
+      setFiles({});
+      return;
+    }
+    let cancelled = false;
+    setFileProgress({ done: 0, total: entries.length });
+    void (async () => {
+      const out: Record<string, unknown> = {};
+      let done = 0;
+      await Promise.all(
+        entries.map(async ([id, file]) => {
+          try {
+            const response = await fetch(`${serverBase()}${file.url}`, {
+              signal: AbortSignal.timeout(45_000),
+            });
+            if (!response.ok) return;
+            const blob = await response.blob();
+            const dataURL = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(blob);
+            });
+            out[id] = {
+              id,
+              mimeType: file.mimeType ?? blob.type ?? "image/png",
+              created: file.created ?? 0,
+              dataURL,
+            };
+          } catch {
+            // 单张失败不拖累其他图：能看几张看几张，比整页等死强
+          } finally {
+            done += 1;
+            if (!cancelled) setFileProgress({ done, total: entries.length });
+          }
+        }),
+      );
+      if (!cancelled) setFiles(out);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [payload]);
 
   const elements = useMemo(() => payload?.content?.elements ?? [], [payload]);
   const named = useMemo(
@@ -146,18 +202,27 @@ export function PublicSharePage({ token }: { token: string }) {
         ref={fileInputRef}
         className="relative h-[62vh] min-h-[380px] flex-1 lg:h-screen"
       >
-        <Excalidraw
-          initialData={{
-            elements: (payload.content.elements ?? []) as never,
-            appState: {
-              viewBackgroundColor: "#FFFFFF",
-              viewModeEnabled: true,
-              zenModeEnabled: true,
-              ...(payload.content.appState ?? {}),
-            },
-          }}
-          viewModeEnabled
-        />
+        {files === null ? (
+          <div className="flex h-full items-center justify-center">
+            <p className="text-[13px] text-neutral-500">
+              {t("正在取图")} {fileProgress.done} / {fileProgress.total}
+            </p>
+          </div>
+        ) : (
+          <Excalidraw
+            initialData={{
+              elements: (payload.content.elements ?? []) as never,
+              files: files as never,
+              appState: {
+                viewBackgroundColor: "#FFFFFF",
+                viewModeEnabled: true,
+                zenModeEnabled: true,
+                ...(payload.content.appState ?? {}),
+              },
+            }}
+            viewModeEnabled
+          />
+        )}
         <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1 text-[12px] font-medium text-neutral-800 shadow">
           {payload.name} · 只读
         </div>

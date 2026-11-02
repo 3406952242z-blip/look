@@ -78,6 +78,38 @@ export async function registerShareRoutes(
     }
   });
 
+  /**
+   * 分享页取图：一张一个请求。
+   *
+   * 以前所有图片都以 base64 挤在 JSON 里，1.76MB 得等它一次下完才出第一张；
+   * 拆开之后浏览器并行取，且 id 不变 → immutable，回头再看直接命中缓存。
+   */
+  app.get<{ Params: { token: string; fileId: string } }>(
+    "/api/share/:token/file/:fileId",
+    async (request, reply) => {
+      const { token, fileId } = request.params;
+      try {
+        const file = await options.shares.readFileByToken(token, fileId);
+        if ("redirect" in file) {
+          // 已经外置到 Storage：让浏览器直连，别让这台机器再当一次中转
+          return reply
+            .code(302)
+            .header("location", file.redirect)
+            .header("cache-control", "public, max-age=604800")
+            .send();
+        }
+        return reply
+          .code(200)
+          .header("content-type", file.mimeType)
+          .header("cache-control", "public, max-age=604800, immutable")
+          .header("etag", `"${fileId}"`)
+          .send(file.bytes);
+      } catch (error) {
+        return fail(error, reply);
+      }
+    },
+  );
+
   app.post("/api/share/:token/comments", async (request, reply) => {
     const { token } = request.params as { token: string };
     const parsed = commentSchema.safeParse(request.body);
