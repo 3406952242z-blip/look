@@ -128,7 +128,7 @@ export function MessageMentionPicker({
     return (
       <div
         ref={containerRef}
-        className="absolute bottom-full left-2 mb-2 w-56 rounded-[4px] border border-border bg-popover p-3 shadow-lg"
+        className="absolute bottom-full left-2 mb-2 w-56 rounded-xl border border-border bg-popover p-3 shadow-lg"
       >
         <p className="text-xs text-muted-foreground">
           {items.length === 0
@@ -142,7 +142,7 @@ export function MessageMentionPicker({
   return (
     <div
       ref={containerRef}
-      className="absolute bottom-full left-2 mb-2 max-h-64 w-64 overflow-y-auto rounded-[4px] border border-border bg-popover shadow-lg"
+      className="absolute bottom-full left-2 mb-2 max-h-64 w-64 overflow-y-auto rounded-xl border border-border bg-popover shadow-lg"
     >
       <div className="p-2">
         {(

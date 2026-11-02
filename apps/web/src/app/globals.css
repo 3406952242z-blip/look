@@ -64,7 +64,7 @@
    所有中性色带一点点黄绿偏向，让纯白显得像一张白纸而不是屏幕。
    ══════════════════════════════════════════════════════════════════════════ */
 :root {
-    --background: #f4f4f1;
+    --background: #f5f4ef;
     --foreground: #16181c;
     --card: #fbfaf7;
     --card-foreground: #16181c;
@@ -72,9 +72,9 @@
     --popover-foreground: #16181c;
     --primary: #16181c;
     --primary-foreground: #f7f6f1;
-    --secondary: #eaeae5;
+    --secondary: #eceae2;
     --secondary-foreground: #24262a;
-    --muted: #eaeae5;
+    --muted: #eceae2;
     --muted-foreground: #63615c;
     --accent: #b23a26;
     --accent-foreground: #fdfbf7;
@@ -96,7 +96,7 @@
     --chart-4: #35704a;
     --chart-5: #2f5d8a;
     --radius: 0.375rem;
-    --sidebar: #f0f0ec;
+    --sidebar: #f1efe8;
     --sidebar-foreground: #16181c;
     --sidebar-primary: #16181c;
     --sidebar-primary-foreground: #f7f6f1;
@@ -709,13 +709,4 @@
 @media (prefers-reduced-motion: reduce) {
   .enter { animation: none; }
   .link-ink::after, .key-press { transition: none; }
-}
-
-
-/* 朱砂底上一律用亮字：单独写 bg-accent 时 Tailwind 只改背景，字色会继承正文墨色，
-   在 #b23a26 上只有 3:1。这条兜住所有漏写 text-accent-foreground 的地方。 */
-@layer utilities {
-  .bg-accent {
-    color: var(--accent-foreground);
-  }
 }

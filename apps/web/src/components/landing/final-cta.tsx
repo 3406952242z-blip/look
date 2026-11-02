@@ -105,7 +105,7 @@ export function FinalCTA() {
           <FadeUp>
             <p
               className="mt-4 text-lg max-w-xl"
-              style={{ color: "oklch(1 0 0 / 0.72)" }}
+              style={{ color: "oklch(1 0 0 / 0.55)" }}
             >
               {t("加入 10,000+ 创作者，开启你的 AI 设计之旅")}
             </p>
@@ -114,14 +114,22 @@ export function FinalCTA() {
           {/* CTA button with pulse ring -- hover via CSS instead of imperative JS */}
           <FadeUp>
             <div className="relative mt-10 inline-flex items-center justify-center">
+              {/* Pulsing ring */}
+              <div
+                className="absolute top-1/2 left-1/2 w-full h-full rounded-full pointer-events-none"
+                style={{
+                  border: "2px solid color-mix(in oklab, var(--accent) 12%, transparent)",
+                  animation: "landing-cta-pulse-ring 2.5s ease-out infinite",
+                }}
+                aria-hidden="true"
+              />
               <Link
                 href="/register"
-                className="key-press relative inline-flex h-14 items-center px-10 text-[15px] font-medium text-accent-foreground hover:bg-foreground hover:text-background"
+                className="relative inline-flex items-center px-12 py-4 rounded-full text-lg font-medium transition-all duration-200 hover:scale-105 active:scale-95 hover:shadow-[0_0_40px_12px_oklch(0.90_0.17_115_/_0.35)]"
                 style={{
                   background: "var(--accent)",
                   color: "oklch(0.18 0 0)",
-                  boxShadow:
-                    "0 0 24px 4px color-mix(in oklab, var(--accent) 8%, transparent)",
+                  boxShadow: "0 0 24px 4px color-mix(in oklab, var(--accent) 8%, transparent)",
                 }}
               >
                 {t("免费开始创作")}

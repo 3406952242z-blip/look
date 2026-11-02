@@ -154,17 +154,10 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
       title={`${t(item.label)} — ${desc}`}
       aria-label={t(item.label)}
       aria-current={active ? "page" : undefined}
-      className="key-press group relative flex w-[72px] flex-col items-center gap-2 py-2.5"
+      className="key-press group relative flex w-[62px] flex-col items-center gap-1.5 py-2"
     >
       {/* hover 底：轻轻一层，只提示"这块能点" */}
-      <span
-        className={cn(
-          "absolute inset-x-1.5 inset-y-0.5 rounded-[3px] transition-opacity duration-200",
-          active
-            ? "bg-secondary opacity-100"
-            : "bg-secondary opacity-0 group-hover:opacity-70",
-        )}
-      />
+      <span className="absolute inset-x-1 inset-y-0.5 rounded-[4px] bg-secondary opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
 
       <motion.svg
         aria-hidden="true"
@@ -174,7 +167,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
         className={cn(
           "relative h-[19px] w-[19px] transition-colors duration-200",
           active
-            ? "text-accent"
+            ? "text-foreground"
             : "text-muted-foreground group-hover:text-foreground",
         )}
         whileTap={{ scale: 0.92 }}
@@ -185,7 +178,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
 
       <span
         className={cn(
-          "relative text-[11.5px] leading-none transition-colors duration-200",
+          "relative text-[11px] leading-none transition-colors duration-200",
           active
             ? "font-medium text-foreground"
             : "text-muted-foreground group-hover:text-foreground/85",
@@ -197,7 +190,7 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
       {active ? (
         <motion.span
           layoutId="rail-active"
-          className="absolute -left-0.5 top-1/2 h-5 w-[2px] -translate-y-1/2 bg-accent text-accent-foreground"
+          className="absolute bottom-0.5 h-[2px] w-4 bg-accent"
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
@@ -274,7 +267,7 @@ function MobileBottomBar() {
               {t(item.label)}
             </span>
             {active ? (
-              <span className="absolute inset-x-3 top-0 h-[2px] bg-accent text-accent-foreground" />
+              <span className="absolute inset-x-3 top-0 h-[2px] bg-accent" />
             ) : null}
           </Link>
         );
@@ -303,7 +296,7 @@ function MobileBottomBar() {
           {t(SETTINGS_ITEM.label)}
         </span>
         {isActive(SETTINGS_ITEM.href) ? (
-          <span className="absolute inset-x-3 top-0 h-[2px] bg-accent text-accent-foreground" />
+          <span className="absolute inset-x-3 top-0 h-[2px] bg-accent" />
         ) : null}
       </Link>
     </nav>
@@ -328,7 +321,7 @@ export function AppSidebar() {
 
   return (
     <>
-      <aside className="hidden h-screen w-[84px] flex-col items-center border-r border-border bg-card py-3 md:flex">
+      <aside className="hidden h-screen w-[76px] flex-col items-center border-r border-border bg-card py-3 md:flex">
         <Link
           href="/home"
           title="Look"
@@ -375,8 +368,8 @@ export function AppSidebar() {
 
         {GROUPS.map((group) => (
           <div key={group.key} className="flex w-full flex-col items-center">
-            <span className="my-2 h-px w-8 bg-border" />
-            <span className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="my-1 h-px w-6 bg-border" />
+            <span className="mb-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground/70">
               {t(group.zh)}
             </span>
             {group.items.map((href) => {

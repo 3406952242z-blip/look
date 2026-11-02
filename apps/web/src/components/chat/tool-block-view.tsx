@@ -868,7 +868,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
             {colors.map((color, i) => (
               <div key={i} className="flex flex-col items-center gap-1.5">
                 <div
-                  className="h-16 w-16 rounded-[4px] border border-border shadow-sm"
+                  className="h-16 w-16 rounded-xl border border-border shadow-sm"
                   style={{ backgroundColor: color.hex }}
                 />
                 <span className="text-[10px] font-medium text-muted-foreground">
@@ -920,7 +920,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
             {logos.map((logo, i) => (
               <div
                 key={`logo-${i}`}
-                className="overflow-hidden rounded-[4px] border border-border"
+                className="overflow-hidden rounded-xl border border-border"
               >
                 <img
                   src={logo.url}
@@ -938,7 +938,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
             {images.map((img, i) => (
               <div
                 key={`img-${i}`}
-                className="overflow-hidden rounded-[4px] border border-border"
+                className="overflow-hidden rounded-xl border border-border"
               >
                 <img
                   src={img.url}

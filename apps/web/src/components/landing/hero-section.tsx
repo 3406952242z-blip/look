@@ -42,9 +42,12 @@ function Selection() {
         "-left-[3px] -bottom-[3px]",
         "-right-[3px] -bottom-[3px]",
       ].map((pos) => (
-        <span key={pos} className={cn("absolute size-1.5 bg-accent text-accent-foreground", pos)} />
+        <span
+          key={pos}
+          className={cn("absolute size-1.5 bg-accent", pos)}
+        />
       ))}
-      <span className="absolute -top-6 left-0 whitespace-nowrap bg-accent px-1.5 py-0.5 font-mono text-[11px] leading-none text-white">
+      <span className="absolute -top-6 left-0 whitespace-nowrap bg-accent px-1.5 py-0.5 font-mono text-[10px] leading-none text-accent-foreground">
         320 × 96
       </span>
     </div>
@@ -84,7 +87,7 @@ function EditorFrame() {
 
         {/* 图层列表 */}
         <div className="border-l border-border">
-          <p className="border-b border-border px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+          <p className="border-b border-border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
             {t("图层")}
           </p>
           {LAYERS.map((l, i) => (
@@ -95,14 +98,12 @@ function EditorFrame() {
                 i === 2 ? "bg-secondary" : "",
               )}
             >
-              <span
-                className={cn("size-4 shrink-0 border border-border", l.swatch)}
-              />
+              <span className={cn("size-4 shrink-0 border border-border", l.swatch)} />
               <span className="min-w-0">
                 <span className="block truncate text-[11.5px] leading-tight">
                   {t(l.name)}
                 </span>
-                <span className="block font-mono text-[11px] leading-tight text-muted-foreground">
+                <span className="block font-mono text-[10px] leading-tight text-muted-foreground">
                   {l.meta}
                 </span>
               </span>
@@ -113,10 +114,10 @@ function EditorFrame() {
 
       {/* 底部导出条 */}
       <div className="flex items-center justify-between border-t border-border px-3 py-2">
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">
           export
         </span>
-        <span className="flex items-center gap-2 font-mono text-[11px] text-foreground/80">
+        <span className="flex items-center gap-2 font-mono text-[10.5px] text-foreground/80">
           PSD <span className="text-border">/</span> SVG{" "}
           <span className="text-border">/</span> PDF
         </span>
@@ -128,18 +129,17 @@ function EditorFrame() {
 export function HeroSection() {
   const { t } = useLocale();
 
-  const delay = (ms: number) =>
-    ({ "--enter-delay": `${ms}ms` }) as React.CSSProperties;
+  const delay = (ms: number) => ({ "--enter-delay": `${ms}ms` }) as React.CSSProperties;
 
   return (
     <section className="relative">
       <div className="mx-auto w-full max-w-[1240px] px-6 pt-14 sm:px-10 lg:pt-20">
         <div className="enter flex items-center gap-4" style={delay(0)}>
-          <span className="h-px w-10 bg-accent text-accent-foreground" />
+          <span className="h-px w-10 bg-accent" />
           <span className="type-label">Look · {t("画布 / 交付")}</span>
         </div>
 
-        <div className="mt-5 grid items-start gap-16 pb-12 lg:mt-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:pb-16">
+        <div className="mt-5 grid items-start gap-16 pb-16 lg:mt-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:pb-24">
           <div className="flex h-full flex-col">
             <h1 className="type-display text-foreground">
               {LINES.map((line, i) => (
@@ -154,14 +154,14 @@ export function HeroSection() {
               ))}
             </h1>
 
-            <p className="type-lede enter mt-4 max-w-[38ch]" style={delay(300)}>
+            <p className="type-lede enter mt-7 max-w-[38ch]" style={delay(300)}>
               {t(
                 "画布上生成、拆层、转曲、裁切、导出。客户拿到的是能继续改的结构，不是一张截图。",
               )}
             </p>
 
             <div
-              className="enter mt-5 flex flex-wrap items-center gap-3"
+              className="enter mt-8 flex flex-wrap items-center gap-3"
               style={delay(360)}
             >
               <Link
@@ -182,7 +182,7 @@ export function HeroSection() {
               </Link>
             </div>
 
-            <dl className="mt-7 grid grid-cols-1 gap-x-8 border-t border-border pt-1 sm:grid-cols-3">
+            <dl className="mt-auto grid grid-cols-1 gap-x-8 border-t border-border pt-1 sm:grid-cols-3">
               {SPECS.map((spec, i) => (
                 <div
                   key={spec.num}
@@ -205,7 +205,7 @@ export function HeroSection() {
 
           <div className="enter relative" style={delay(140)}>
             <EditorFrame />
-            <p className="mt-4 font-mono text-[12px] tracking-[0.01em] text-muted-foreground">
+            <p className="mt-4 font-mono text-[11px] tracking-[0.04em] text-muted-foreground">
               {t("选中一层就能改；关掉机器也还是这四样格式。")}
             </p>
           </div>

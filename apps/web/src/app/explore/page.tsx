@@ -33,8 +33,8 @@ export default function ExplorePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+    <main className="min-h-screen bg-[#f5f3ec] text-[#191a17]">
+      <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f5f3ec]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-3">
             <LoomicLogo className="size-9" />
@@ -57,7 +57,7 @@ export default function ExplorePage() {
         </div>
       </header>
       <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[.24em] text-muted-foreground">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[.24em] text-[#6d725f]">
           Community field notes
         </p>
         <h1 className="max-w-4xl text-4xl font-semibold tracking-[-.04em] sm:text-6xl">

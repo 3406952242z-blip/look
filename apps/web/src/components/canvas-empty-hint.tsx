@@ -121,7 +121,7 @@ export function CanvasEmptyHint({
                 }),
               )
             }
-            className="rounded-[3px] border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium text-foreground/90 shadow-card backdrop-blur-lg transition-colors hover:bg-muted hover:border-foreground/25 cursor-pointer"
+            className="rounded-lg border border-border bg-card/80 px-3.5 py-1.5 text-[13px] font-medium text-foreground/90 shadow-card backdrop-blur-lg transition-colors hover:bg-muted hover:border-foreground/25 cursor-pointer"
           >
             {chip.label}
           </button>

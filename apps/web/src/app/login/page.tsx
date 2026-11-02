@@ -38,12 +38,12 @@ function LoginPageContent() {
 
   return (
     <AuthShell
-      title="把一句话，做成能交付的文件。"
-      description="画布上生成、拆层、转曲、裁切、导出 —— 客户拿到的是能继续改的结构，不是一张截图。"
+      title="Welcome back"
+      description="Sign in to continue where your workspace left off."
       features={[
-        "分层 PSD / 转曲 SVG / 提案 PDF，一处导出",
-        "画布上直接圈、直接批；意见与定稿留在一张校样上",
-        "密码、邮箱登录链接、Google 三种方式都行",
+        "Use password, magic link, or Google sign-in",
+        "Keep your canvas and workspace state in one place",
+        "Move from idea to delivery without switching tools",
       ]}
     >
       <LoginForm initialErrorMessage={initialErrorMessage} />

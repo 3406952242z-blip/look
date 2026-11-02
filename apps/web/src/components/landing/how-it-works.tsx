@@ -68,7 +68,7 @@ function StepCard({ step, isLast }: { step: Step; isLast: boolean }) {
 
       {/* Large watermark number -- gradient text */}
       <span
-        className="absolute right-5 top-4 select-none font-mono text-5xl leading-none text-accent/22 pointer-events-none"
+        className="absolute top-4 right-5 text-6xl font-bold leading-none select-none pointer-events-none bg-gradient-to-b from-accent/20 to-transparent bg-clip-text"
         style={{ WebkitTextFillColor: "transparent" }}
         aria-hidden="true"
       >

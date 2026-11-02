@@ -83,7 +83,7 @@ export function LogoMockupGuide({
   };
 
   return (
-    <div className="mb-3 rounded-xl border border-accent/40 bg-accent text-accent-foreground/5 p-3">
+    <div className="mb-3 rounded-xl border border-accent/40 bg-accent/5 p-3">
       <div className="mb-2 flex items-center gap-2">
         <ImageIcon className="size-4 text-accent-foreground/70" />
         <span className="text-sm font-medium">
