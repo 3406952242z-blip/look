@@ -29,6 +29,15 @@ interface NavItem {
 
 const TOP_NAV_ITEMS: NavItem[] = [
   {
+    href: "/tools",
+    label: "工具",
+    description: "本地图像工具：白底、无缝、换色",
+    descriptionEn:
+      "Local image tools: white background, seamless tile, recolor",
+    viewBox: 20,
+    icon: "M17.35 2.6a4.9 4.9 0 0 0-6.2 6.2l-7.4 7.4a1.35 1.35 0 0 0 0 1.9l1.35 1.35a1.35 1.35 0 0 0 1.9 0l7.4-7.4a4.9 4.9 0 0 0 6.2-6.2l-2.6 2.6-2.45-.65-.65-2.45zM3.6 16.4a.4.4 0 0 1 0-.57l6.9-6.9a.4.4 0 0 1 .57.57l-6.9 6.9a.4.4 0 0 1-.57 0z",
+  },
+  {
     href: "/assets",
     label: "素材",
     description: "全局素材库：上传文件、生成物与品牌素材",

@@ -1,0 +1,744 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
+import { recolorPixels, rgbToHex } from "@/lib/tools/color";
+import { mirrorTile, repeatTile } from "@/lib/tools/seamless";
+import { computeFit, contentBox } from "@/lib/tools/white-bg";
+import {
+  ArrowUpRight,
+  Download,
+  ImagePlus,
+  Loader2,
+  Scan,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/**
+ * 工具页：把"一次点击就出结果"的能力从画布里搬出来。
+ *
+ * 这里的三件事全部在浏览器里算完 —— 不上传、不烧积分、不发模型请求。
+ * 客户发来一张图，要的是"白底 / 无缝 / 换个颜色"，不该先学一遍画布。
+ */
+
+type ToolKey = "white-bg" | "seamless" | "recolor";
+
+const CAPABILITY_CARDS = [
+  {
+    href: "/canvas",
+    name: "去背",
+    note: "AI 抠图，透明底 PNG · 在画布工具栏",
+  },
+  {
+    href: "/canvas",
+    name: "描摹 / 转曲",
+    note: "位图转矢量、文字转路径 · 在画布工具栏",
+  },
+  {
+    href: "/canvas",
+    name: "文字提取",
+    note: "图上文字变可编辑图层，底图自动擦字",
+  },
+  {
+    href: "/canvas",
+    name: "导出 PSD / PDF / SVG",
+    note: "分层 PSD、提案 PDF、矢量 SVG",
+  },
+  {
+    href: "/assets",
+    name: "2x / 4x 放大",
+    note: "服务端重采样，输出精确倍数尺寸",
+  },
+] as const;
+
+function download(blobUrl: string, filename: string) {
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  a.click();
+}
+
+async function loadImage(file: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return img;
+}
+
+function drawToCanvas(img: HTMLImageElement, maxSide = 1600) {
+  const scale = Math.min(
+    1,
+    maxSide / Math.max(img.naturalWidth, img.naturalHeight),
+  );
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas_unavailable");
+  ctx.drawImage(img, 0, 0, w, h);
+  return { canvas, ctx, w, h };
+}
+
+// ---------------------------------------------------------------------------
+// 白底图
+// ---------------------------------------------------------------------------
+
+function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
+  const { t } = useLocale();
+  const [threshold, setThreshold] = useState(246);
+  const [padding, setPadding] = useState(0.08);
+  const [aspect, setAspect] = useState(1);
+  const [size, setSize] = useState(1200);
+  const [result, setResult] = useState<{ url: string; px: string } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const { canvas, ctx, w, h } = drawToCanvas(img, 2000);
+    const data = ctx.getImageData(0, 0, w, h);
+    const px = data.data;
+
+    // 先把接近纯白的像素变透明（阈值法，够快，也够准：电商图多是白棚拍摄）
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i] ?? 0;
+      const g = px[i + 1] ?? 0;
+      const b = px[i + 2] ?? 0;
+      const min = Math.min(r, g, b);
+      const max = Math.max(r, g, b);
+      if (min >= threshold && max - min < 12) px[i + 3] = 0;
+    }
+    ctx.putImageData(data, 0, 0);
+
+    const box = contentBox(px, w, h);
+    const fit = computeFit({
+      srcWidth: box.width,
+      srcHeight: box.height,
+      aspect,
+      padding,
+      size,
+    });
+
+    const out = document.createElement("canvas");
+    out.width = fit.width;
+    out.height = fit.height;
+    const octx = out.getContext("2d");
+    if (!octx) return;
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, fit.width, fit.height);
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(
+      canvas,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+      fit.x,
+      fit.y,
+      fit.drawW,
+      fit.drawH,
+    );
+
+    out.toBlob((blob) => {
+      if (!blob) return;
+      setResult({
+        url: URL.createObjectURL(blob),
+        px: `${fit.width} × ${fit.height}`,
+      });
+    }, "image/png");
+  }, [img, threshold, padding, aspect, size]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="rounded-xl border border-border bg-[conic-gradient(from_180deg,#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] p-3">
+        {result ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={result.url}
+            alt={t("白底图预览")}
+            className="mx-auto max-h-[460px] w-auto"
+          />
+        ) : null}
+      </div>
+
+      <div className="space-y-5">
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("白底阈值")} · {threshold}
+          </span>
+          <input
+            type="range"
+            min={225}
+            max={254}
+            value={threshold}
+            onChange={(e) => setThreshold(Number(e.target.value))}
+            className="w-full"
+          />
+          <span className="block text-[11.5px] leading-relaxed text-muted-foreground">
+            {t("越大越只去掉纯白。灰底、纱质、投影要用画布里的 AI 去背。")}
+          </span>
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("四周留白")} · {Math.round(padding * 100)}%
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={25}
+            value={Math.round(padding * 100)}
+            onChange={(e) => setPadding(Number(e.target.value) / 100)}
+            className="w-full"
+          />
+        </label>
+
+        <div className="space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("画面比例")}
+          </span>
+          <div className="flex gap-1.5">
+            {[
+              { label: "1:1", value: 1 },
+              { label: "4:5", value: 0.8 },
+              { label: "3:4", value: 0.75 },
+              { label: "16:9", value: 16 / 9 },
+            ].map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                onClick={() => setAspect(o.value)}
+                className={`h-8 flex-1 rounded-md border text-[11px] transition-colors ${
+                  aspect === o.value
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border text-foreground/70 hover:text-foreground"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("输出长边")}
+          </span>
+          <select
+            value={size}
+            onChange={(e) => setSize(Number(e.target.value))}
+            className="h-9 w-full rounded-md border border-border bg-background px-2 text-xs"
+          >
+            <option value={800}>800 px</option>
+            <option value={1200}>1200 px</option>
+            <option value={1600}>1600 px</option>
+            <option value={2000}>2000 px</option>
+          </select>
+        </label>
+
+        {result ? (
+          <>
+            <p className="font-mono text-[11px] text-muted-foreground">
+              {result.px}
+            </p>
+            <Button
+              className="w-full"
+              onClick={() => download(result.url, "look-white-bg.png")}
+            >
+              <Download className="mr-2 size-4" />
+              {t("下载 PNG")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 四方连续
+// ---------------------------------------------------------------------------
+
+function SeamlessTool({ img }: { img: HTMLImageElement }) {
+  const { t } = useLocale();
+  const [tile, setTile] = useState<{ url: string; px: string } | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [times, setTimes] = useState(3);
+
+  useEffect(() => {
+    const { ctx, w, h } = drawToCanvas(img, 1200);
+    const data = ctx.getImageData(0, 0, w, h);
+    const tiled = mirrorTile({ width: w, height: h, data: data.data });
+
+    const single = document.createElement("canvas");
+    single.width = tiled.width;
+    single.height = tiled.height;
+    const sctx = single.getContext("2d");
+    if (!sctx) return;
+    const singleData = sctx.createImageData(tiled.width, tiled.height);
+    singleData.data.set(tiled.data);
+    sctx.putImageData(singleData, 0, 0);
+    single.toBlob((blob) => {
+      if (!blob) return;
+      setTile({
+        url: URL.createObjectURL(blob),
+        px: `${tiled.width} × ${tiled.height}`,
+      });
+    }, "image/png");
+
+    const repeated = repeatTile(tiled, times);
+    const big = document.createElement("canvas");
+    big.width = repeated.width;
+    big.height = repeated.height;
+    const bctx = big.getContext("2d");
+    if (!bctx) return;
+    const repeatedData = bctx.createImageData(repeated.width, repeated.height);
+    repeatedData.data.set(repeated.data);
+    bctx.putImageData(repeatedData, 0, 0);
+    big.toBlob((blob) => {
+      if (blob) setPreview(URL.createObjectURL(blob));
+    }, "image/png");
+  }, [img, times]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="space-y-3">
+        <div className="overflow-hidden rounded-xl border border-border bg-muted">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt={t("平铺效果预览")} className="w-full" />
+          ) : null}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {t("上图是平铺后的效果；接缝处应当看不到线。下载的是单块。")}
+        </p>
+      </div>
+
+      <div className="space-y-5">
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("预览平铺")} · {times} × {times}
+          </span>
+          <input
+            type="range"
+            min={2}
+            max={6}
+            value={times}
+            onChange={(e) => setTimes(Number(e.target.value))}
+            className="w-full"
+          />
+        </label>
+
+        {tile ? (
+          <>
+            <p className="font-mono text-[11px] text-muted-foreground">
+              {t("单块")} {tile.px}
+            </p>
+            <Button
+              className="w-full"
+              onClick={() => download(tile.url, "look-seamless.png")}
+            >
+              <Download className="mr-2 size-4" />
+              {t("下载单块 PNG")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 智能换色
+// ---------------------------------------------------------------------------
+
+function RecolorTool({ img }: { img: HTMLImageElement }) {
+  const { t } = useLocale();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [from, setFrom] = useState("#c0392b");
+  const [to, setTo] = useState("#1f6feb");
+  const [hueTol, setHueTol] = useState(28);
+  const [lightTol, setLightTol] = useState(0.32);
+  const [changed, setChanged] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const render = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { ctx, w, h } = drawToCanvas(img, 1400);
+    canvas.width = w;
+    canvas.height = h;
+    const view = canvas.getContext("2d");
+    if (!view) return;
+    const data = ctx.getImageData(0, 0, w, h);
+    const fromRgb = hexToRgbSafe(from);
+    const toRgb = hexToRgbSafe(to);
+    if (fromRgb && toRgb) {
+      const n = recolorPixels(data.data, {
+        from: fromRgb,
+        to: toRgb,
+        hueTolerance: hueTol,
+        lightTolerance: lightTol,
+        keepLightness: true,
+        keepSaturation: true,
+      });
+      setChanged(Math.round((n / (w * h)) * 100));
+    }
+    view.putImageData(data, 0, 0);
+  }, [img, from, to, hueTol, lightTol]);
+
+  useEffect(() => {
+    render();
+  }, [render]);
+
+  function onPick(e: React.MouseEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * canvas.width);
+    const y = Math.round(
+      ((e.clientY - rect.top) / rect.height) * canvas.height,
+    );
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const px = ctx.getImageData(x, y, 1, 1).data;
+    if (!px || px[3] === 0) return;
+    const hex = rgbToHex({ r: px[0] ?? 0, g: px[1] ?? 0, b: px[2] ?? 0 });
+    setFrom(hex);
+    setPicked(hex);
+  }
+
+  function onDownload() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      download(url, "look-recolor.png");
+    }, "image/png");
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="space-y-3">
+        <div className="overflow-hidden rounded-xl border border-border bg-muted">
+          <canvas
+            ref={canvasRef}
+            onClick={onPick}
+            className="w-full cursor-crosshair"
+            aria-label={t("点图上任意一处取色")}
+          />
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {t(
+            "在图上点一下取色 —— 新手最稳的做法；取到的色会出现在右侧色块里。",
+          )}
+        </p>
+      </div>
+
+      <div className="space-y-5">
+        <div className="flex items-center gap-3">
+          <label className="flex-1 space-y-1.5">
+            <span className="text-xs font-medium text-foreground/75">
+              {t("源色")}
+            </span>
+            <input
+              type="color"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 w-full cursor-pointer rounded-md border border-border bg-background"
+            />
+          </label>
+          <label className="flex-1 space-y-1.5">
+            <span className="text-xs font-medium text-foreground/75">
+              {t("换成")}
+            </span>
+            <input
+              type="color"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 w-full cursor-pointer rounded-md border border-border bg-background"
+            />
+          </label>
+        </div>
+
+        {picked ? (
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {t("取色")} {picked}
+          </p>
+        ) : null}
+
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("色相容差")} · {hueTol}°
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={90}
+            value={hueTol}
+            onChange={(e) => setHueTol(Number(e.target.value))}
+            className="w-full"
+          />
+          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+            {t(
+              "颜色差多少还算同一个色。越大抓得越宽，也越容易染到不该染的地方。",
+            )}
+          </span>
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-xs font-medium text-foreground/75">
+            {t("明度容差")} · {Math.round(lightTol * 100)}%
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={80}
+            value={Math.round(lightTol * 100)}
+            onChange={(e) => setLightTol(Number(e.target.value) / 100)}
+            className="w-full"
+          />
+          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+            {t(
+              "亮暗差多少还算同一处。光影层次多就调高，想只换最亮的部分就调低。",
+            )}
+          </span>
+        </label>
+
+        <p className="rounded-lg bg-muted px-3 py-2 text-[11.5px] leading-relaxed text-muted-foreground">
+          {t("覆盖了画面")} {changed}%{" "}
+          {t("的像素。太少就调高容差，边缘溢色就调低。")}
+        </p>
+
+        <Button className="w-full" onClick={onDownload}>
+          <Download className="mr-2 size-4" />
+          {t("下载 PNG")}
+        </Button>
+
+        <Link
+          href="/canvas"
+          className="block rounded-lg border border-border px-3 py-2.5 text-[11.5px] leading-relaxed text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+        >
+          {t("边缘不规则（头发、纱、投影）走画布里的 AI 去背 →")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function hexToRgbSafe(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return null;
+  const v = m[1] ?? "";
+  return {
+    r: parseInt(v.slice(0, 2), 16),
+    g: parseInt(v.slice(2, 4), 16),
+    b: parseInt(v.slice(4, 6), 16),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 页面
+// ---------------------------------------------------------------------------
+
+const TOOLS: Array<{
+  key: ToolKey;
+  name: string;
+  note: string;
+  icon: typeof Wand2;
+}> = [
+  {
+    key: "white-bg",
+    name: "白底图",
+    note: "白棚照片 → 干净电商主图，留白和比例可调",
+    icon: Scan,
+  },
+  {
+    key: "seamless",
+    name: "四方连续",
+    note: "一张图 → 可无限平铺的无缝图案（镜像拼贴）",
+    icon: Sparkles,
+  },
+  {
+    key: "recolor",
+    name: "智能换色",
+    note: "点取一个颜色，整片换掉，保留明暗层次",
+    icon: Wand2,
+  },
+];
+
+export default function ToolsPage() {
+  const { t } = useLocale();
+  const [active, setActive] = useState<ToolKey | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [filename, setFilename] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const next = await loadImage(file);
+      setImg(next);
+      setFilename(file.name);
+    } catch {
+      setError(t("这张图读不出来，换一张试试"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-10 sm:px-6">
+      <header className="mb-8">
+        <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[.18em] text-muted-foreground">
+          <Wand2 className="size-3.5" />
+          {t("工具箱")}
+        </div>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+          {t("一次点击，出结果")}
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {t(
+            "这三件事都在你的浏览器里算完：不上传、不排队、不耗积分。需要模型的事（AI 去背、描摹、文字提取、分层 PSD）仍然在画布里。",
+          )}
+        </p>
+      </header>
+
+      {active ? (
+        <section className="mb-8 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">
+                {t(TOOLS.find((x) => x.key === active)?.name ?? "")}
+              </h2>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                {t("本地运行")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => inputRef.current?.click()}
+              >
+                <ImagePlus className="mr-1.5 size-3.5" />
+                {img ? t("换一张") : t("选图片")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
+                {t("收起")}
+              </Button>
+            </div>
+          </div>
+
+          {error ? (
+            <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </p>
+          ) : null}
+
+          {!img ? (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+            >
+              {loading ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <ImagePlus className="size-5" />
+              )}
+              <span className="text-sm">
+                {t("点这里选一张图，或直接拖进来")}
+              </span>
+              <span className="text-[11px]">
+                {t("PNG / JPG / WebP，单边 ≤ 4000px 最快")}
+              </span>
+            </button>
+          ) : (
+            <div className="space-y-4">
+              <p className="font-mono text-[11px] text-muted-foreground">
+                {filename} · {img.naturalWidth} × {img.naturalHeight}
+              </p>
+              {active === "white-bg" ? <WhiteBackgroundTool img={img} /> : null}
+              {active === "seamless" ? <SeamlessTool img={img} /> : null}
+              {active === "recolor" ? <RecolorTool img={img} /> : null}
+            </div>
+          )}
+
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void onFile(e.target.files?.[0])}
+          />
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+          {t("本地工具 · 不耗积分")}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.key}
+                type="button"
+                onClick={() => {
+                  setActive(tool.key);
+                  setImg(null);
+                  setFilename("");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="group rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-foreground/25"
+              >
+                <Icon className="size-4 text-muted-foreground group-hover:text-foreground" />
+                <p className="mt-3 text-[15px] font-medium">{t(tool.name)}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t(tool.note)}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+          {t("需要模型的能力 · 在画布里")}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CAPABILITY_CARDS.map((card) => (
+            <Link
+              key={card.name}
+              href={card.href}
+              className="group flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/25"
+            >
+              <span>
+                <span className="block text-[15px] font-medium">
+                  {t(card.name)}
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  {t(card.note)}
+                </span>
+              </span>
+              <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            </Link>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
