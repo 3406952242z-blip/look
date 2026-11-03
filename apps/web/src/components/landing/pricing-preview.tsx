@@ -5,6 +5,7 @@ import { SectionHeader } from "@/components/landing/section-header";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { PLAN_CONFIGS, type SubscriptionPlan } from "@loomic/shared";
 import { motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -26,50 +27,71 @@ interface PricingPlan {
   highlighted: boolean;
 }
 
-const PLANS: PricingPlan[] = [
-  {
-    name: "免费版",
-    price: "¥0",
-    period: "永久免费",
-    features: ["每月 10 次 AI 生成", "基础设计模板", "单项目空间", "社区支持"],
-    cta: "免费开始",
-    href: "/register",
-    highlighted: false,
-  },
-  {
+// 价格与额度一律从 PLAN_CONFIGS 派生 —— 落地页、/pricing、服务端扣费
+// 共用同一份事实。之前这里手写 ¥0/¥99/¥299，和 /pricing 的 $0/$9/$29/$79/$199
+// 完全对不上，用户一眼就能看出来。
+//
+// 功能点只写「代码里真的生效」的：积分、并发、分辨率、视频规格。
+// maxProjects / maxBrandKits / watermark 这三个字段业务代码目前没有引用，
+// 写上去就是虚假宣传，等真做了再补回来。
+
+function creditsLine(plan: SubscriptionPlan): string {
+  const cfg = PLAN_CONFIGS[plan];
+  if (cfg.monthlyCredits > 0) {
+    return `每月 ${cfg.monthlyCredits.toLocaleString("en-US")} 积分`;
+  }
+  return `每日 ${cfg.dailyCredits} 积分`;
+}
+
+function featuresFor(plan: SubscriptionPlan): string[] {
+  const cfg = PLAN_CONFIGS[plan];
+  const res =
+    cfg.maxResolution === "ultra"
+      ? "超高清分辨率"
+      : cfg.maxResolution === "hd"
+        ? "高清分辨率"
+        : "标准分辨率";
+  return [
+    creditsLine(plan),
+    `${cfg.maxConcurrentJobs} 个并行任务`,
+    `${res} · 视频 ${cfg.maxVideoResolution.toUpperCase()}`,
+    plan === "free" ? "每天自动领取额度" : "额度过期不累计，按月重置",
+  ];
+}
+
+const PLAN_ORDER: SubscriptionPlan[] = ["free", "starter", "pro", "ultra"];
+
+const PLAN_META: Record<
+  string,
+  { name: string; badge?: string; cta: string; href: string }
+> = {
+  free: { name: "免费版", cta: "免费开始", href: "/register" },
+  starter: { name: "入门版", cta: "选择入门版", href: "/pricing" },
+  pro: {
     name: "专业版",
     badge: "最受欢迎",
-    price: "¥99",
-    period: "每月",
-    features: [
-      "无限 AI 生成",
-      "全部 AI 模型",
-      "无限项目空间",
-      "品牌工具包",
-      "优先支持",
-      "高清导出",
-    ],
-    cta: "升级 Pro",
+    cta: "选择专业版",
     href: "/pricing",
-    highlighted: true,
   },
-  {
-    name: "团队版",
-    price: "¥299",
-    period: "每月 / 每人",
-    features: [
-      "Pro 全部功能",
-      "团队协作空间",
-      "共享资源库",
-      "管理控制台",
-      "API 接入",
-      "专属客户经理",
-    ],
-    cta: "联系我们",
-    href: "mailto:hello@loomic.design",
-    highlighted: false,
-  },
-];
+  ultra: { name: "旗舰版", cta: "选择旗舰版", href: "/pricing" },
+};
+
+const PLANS: PricingPlan[] = PLAN_ORDER.map((plan) => {
+  const cfg = PLAN_CONFIGS[plan];
+  const meta = PLAN_META[plan] ?? { name: plan, cta: "查看", href: "/pricing" };
+  return {
+    name: meta.name,
+    // exactOptionalPropertyTypes 下不能给 undefined，用条件展开
+    ...(meta.badge ? { badge: meta.badge } : {}),
+    // 与 /pricing 一致：展示年付折算价（$），货币单位写在 period 里
+    price: `$${cfg.yearlyPrice}`,
+    period: cfg.yearlyPrice === 0 ? "永久免费" : "/ 月（年付）",
+    features: featuresFor(plan),
+    cta: meta.cta,
+    href: meta.href,
+    highlighted: plan === "pro",
+  };
+});
 
 // ---------------------------------------------------------------------------
 // PricingCard
@@ -198,7 +220,7 @@ export function PricingPreview() {
           />
         </div>
 
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start">
+        <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6 items-start">
           {PLANS.map((plan) => (
             <PricingCard key={plan.name} plan={plan} />
           ))}

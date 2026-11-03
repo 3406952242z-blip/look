@@ -1,3 +1,4 @@
+import { PLAN_CONFIGS, type SubscriptionPlan } from "@loomic/shared";
 import type { Variants } from "framer-motion";
 
 // ---------------------------------------------------------------------------
@@ -41,279 +42,167 @@ export interface FAQItem {
 // Tiers
 // ---------------------------------------------------------------------------
 
-export const pricingTiers: PricingTier[] = [
+// 价格、积分、并发、分辨率全部从 PLAN_CONFIGS 派生。
+// 这里只保留「文案」（名字、描述、CTA），数字一律不手写——
+// 之前这张卡的价格和落地页各写一套，改一处就漂移一处。
+
+const TIER_TEXT: Record<
+  SubscriptionPlan,
   {
-    id: "free",
+    name: string;
+    nameEn: string;
+    description: string;
+    cta: string;
+    ctaVariant: PricingTier["ctaVariant"];
+    badge?: string;
+    highlighted?: boolean;
+  }
+> = {
+  free: {
     name: "Free",
     nameEn: "Free",
-    description: "体验 AI 创作的魔力",
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    credits: 1500,
-    creditLabel: "50 积分/天",
-    features: [
-      "3 款基础图片模型",
-      "最高 1K 分辨率",
-      "3 个项目",
-      "1 个品牌套件",
-      "社区支持",
-    ],
+    description: "先用起来，不花钱",
     cta: "免费开始",
     ctaVariant: "outline",
   },
-  {
-    id: "starter",
+  starter: {
     name: "Starter",
     nameEn: "Starter",
-    description: "个人创作者的起点",
-    monthlyPrice: 12,
-    yearlyPrice: 9,
-    credits: 1200,
-    creditLabel: "1,200 积分/月",
-    features: [
-      "全部图片模型",
-      "2 款基础视频模型",
-      "最高 1K 分辨率",
-      "10 个项目",
-      "3 个品牌套件",
-      "个人商用授权",
-    ],
+    description: "偶尔出图，够用",
     cta: "选择 Starter",
     ctaVariant: "default",
   },
-  {
-    id: "pro",
+  pro: {
     name: "Pro",
     nameEn: "Pro",
-    description: "专业设计师的首选",
-    monthlyPrice: 39,
-    yearlyPrice: 29,
-    credits: 5000,
-    creditLabel: "5,000 积分/月",
-    badge: "最受欢迎",
-    highlighted: true,
-    features: [
-      "全部图片 + 视频模型",
-      "最高 2K 分辨率",
-      "4 个并发任务",
-      "50 个项目",
-      "10 个品牌套件",
-      "完整商业授权",
-      "邮件支持",
-    ],
+    description: "天天出活的设计师",
     cta: "选择 Pro",
     ctaVariant: "accent",
+    badge: "最受欢迎",
+    highlighted: true,
   },
-  {
-    id: "ultra",
+  ultra: {
     name: "Ultra",
     nameEn: "Ultra",
-    description: "团队与高产出工作室",
-    monthlyPrice: 99,
-    yearlyPrice: 79,
-    credits: 15000,
-    creditLabel: "15,000 积分/月",
-    badge: "最划算",
-    features: [
-      "一切 Pro 功能",
-      "最高 4K 分辨率",
-      "8 个并发任务",
-      "200 个项目",
-      "30 个品牌套件",
-      "3 个团队席位",
-      "API 接入 (Beta)",
-      "优先邮件支持",
-    ],
+    description: "高产出工作室",
     cta: "选择 Ultra",
     ctaVariant: "default",
+    badge: "最划算",
   },
-  {
-    id: "business",
+  business: {
     name: "Business",
     nameEn: "Business",
-    description: "规模化创意生产",
-    monthlyPrice: 249,
-    yearlyPrice: 199,
-    credits: 50000,
-    creditLabel: "50,000 积分/月",
-    features: [
-      "一切 Ultra 功能",
-      "12 个并发任务",
-      "无限项目",
-      "100 个品牌套件",
-      "10+ 团队席位",
-      "完整 API 接入",
-      "专属客户经理",
-      "SLA 保障",
-    ],
-    cta: "联系销售",
+    description: "规模化生产",
+    cta: "选择 Business",
     ctaVariant: "outline",
   },
+};
+
+const TIER_ORDER: SubscriptionPlan[] = [
+  "free",
+  "starter",
+  "pro",
+  "ultra",
+  "business",
 ];
+
+/** 只列代码里真的生效的差异：积分、并发、图片分辨率、视频分辨率。 */
+export function tierFeatureList(plan: SubscriptionPlan): string[] {
+  const cfg = PLAN_CONFIGS[plan];
+  const credits =
+    cfg.monthlyCredits > 0
+      ? `${cfg.monthlyCredits.toLocaleString("en-US")} 积分/月`
+      : `每日 ${cfg.dailyCredits} 积分`;
+  const imgRes =
+    cfg.maxResolution === "ultra"
+      ? "超高清图片"
+      : cfg.maxResolution === "hd"
+        ? "高清图片"
+        : "标准图片";
+  const out = [credits, `${cfg.maxConcurrentJobs} 个任务并行`, imgRes];
+  if (cfg.maxVideoResolution === "1080p" || cfg.maxVideoResolution === "4k") {
+    out.push(`视频 ${cfg.maxVideoResolution.toUpperCase()}`);
+  }
+  return out;
+}
+
+export const pricingTiers: PricingTier[] = TIER_ORDER.map((plan) => {
+  const cfg = PLAN_CONFIGS[plan];
+  const text = TIER_TEXT[plan];
+  return {
+    id: plan,
+    name: text.name,
+    nameEn: text.nameEn,
+    description: text.description,
+    monthlyPrice: cfg.monthlyPrice,
+    yearlyPrice: cfg.yearlyPrice,
+    credits: cfg.monthlyCredits || cfg.dailyCredits,
+    creditLabel:
+      cfg.monthlyCredits > 0
+        ? `${cfg.monthlyCredits.toLocaleString("en-US")} 积分/月`
+        : `${cfg.dailyCredits} 积分/天`,
+    ...(text.badge ? { badge: text.badge } : {}),
+    ...(text.highlighted ? { highlighted: text.highlighted } : {}),
+    features: tierFeatureList(plan),
+    cta: text.cta,
+    ctaVariant: text.ctaVariant,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Feature Comparison
 // ---------------------------------------------------------------------------
 
+// 对比表只放「真的按 plan 生效」的行。
+// 原来还有：图片/视频模型档位、充值折扣、项目数量、品牌套件、
+// 团队席位、API 接入、文件存储——这些在业务代码里没有实现
+// （maxProjects / maxBrandKits 零引用，也没有模型 gating、折扣和存储保留期），
+// 写进对比表就是虚假宣传，等真做了再加回来。
+
+const TIER_KEYS: SubscriptionPlan[] = [
+  "free",
+  "starter",
+  "pro",
+  "ultra",
+  "business",
+];
+
+function row(
+  name: string,
+  value: (plan: SubscriptionPlan) => string | boolean,
+): FeatureRow {
+  const tiers: Record<string, string | boolean> = {};
+  for (const plan of TIER_KEYS) tiers[plan] = value(plan);
+  return { name, tiers };
+}
+
 export const featureCategories: FeatureCategory[] = [
   {
     name: "创作能力",
     features: [
-      {
-        name: "图片生成模型",
-        tiers: {
-          free: "基础 3 款",
-          starter: "全部",
-          pro: "全部",
-          ultra: "全部",
-          business: "全部",
-        },
-      },
-      {
-        name: "视频生成模型",
-        tiers: {
-          free: false,
-          starter: "基础 2 款",
-          pro: "全部",
-          ultra: "全部",
-          business: "全部",
-        },
-      },
-      {
-        name: "最高分辨率",
-        tiers: {
-          free: "1K",
-          starter: "1K",
-          pro: "2K",
-          ultra: "4K",
-          business: "4K",
-        },
-      },
-      {
-        name: "并发任务",
-        tiers: {
-          free: "1",
-          starter: "2",
-          pro: "4",
-          ultra: "8",
-          business: "12",
-        },
-      },
+      row("最高图片分辨率", (p) => {
+        const r = PLAN_CONFIGS[p].maxResolution;
+        return r === "ultra" ? "超高清" : r === "hd" ? "高清" : "标准";
+      }),
+      row("最高视频分辨率", (p) =>
+        PLAN_CONFIGS[p].maxVideoResolution.toUpperCase(),
+      ),
+      row("并发任务", (p) => String(PLAN_CONFIGS[p].maxConcurrentJobs)),
     ],
   },
   {
     name: "积分与用量",
     features: [
-      {
-        name: "月积分",
-        tiers: {
-          free: "50/天",
-          starter: "1,200",
-          pro: "5,000",
-          ultra: "15,000",
-          business: "50,000",
-        },
-      },
-      {
-        name: "积分充值折扣",
-        tiers: {
-          free: false,
-          starter: false,
-          pro: "10%",
-          ultra: "15%",
-          business: "20%",
-        },
-      },
-      {
-        name: "积分有效期",
-        tiers: {
-          free: "当日",
-          starter: "当月",
-          pro: "当月",
-          ultra: "当月",
-          business: "当月",
-        },
-      },
-    ],
-  },
-  {
-    name: "协作与管理",
-    features: [
-      {
-        name: "项目数量",
-        tiers: {
-          free: "3",
-          starter: "10",
-          pro: "50",
-          ultra: "200",
-          business: "无限",
-        },
-      },
-      {
-        name: "品牌套件",
-        tiers: {
-          free: "1",
-          starter: "3",
-          pro: "10",
-          ultra: "30",
-          business: "100",
-        },
-      },
-      {
-        name: "团队席位",
-        tiers: {
-          free: false,
-          starter: false,
-          pro: false,
-          ultra: "3",
-          business: "10+",
-        },
-      },
-      {
-        name: "API 接入",
-        tiers: {
-          free: false,
-          starter: false,
-          pro: false,
-          ultra: "Beta",
-          business: true,
-        },
-      },
-    ],
-  },
-  {
-    name: "权益与支持",
-    features: [
-      {
-        name: "商业授权",
-        tiers: {
-          free: false,
-          starter: "个人",
-          pro: true,
-          ultra: true,
-          business: true,
-        },
-      },
-      {
-        name: "文件存储",
-        tiers: {
-          free: "7 天",
-          starter: "30 天",
-          pro: "1 年",
-          ultra: "1 年",
-          business: "永久",
-        },
-      },
-      {
-        name: "客户支持",
-        tiers: {
-          free: "社区",
-          starter: "社区",
-          pro: "邮件",
-          ultra: "优先邮件",
-          business: "专属客服",
-        },
-      },
+      row("每月积分", (p) => {
+        const c = PLAN_CONFIGS[p];
+        return c.monthlyCredits > 0
+          ? c.monthlyCredits.toLocaleString("en-US")
+          : "0（按日领取）";
+      }),
+      row("每日领取", (p) => {
+        const d = PLAN_CONFIGS[p].dailyCredits;
+        return d > 0 ? `${d} 积分` : false;
+      }),
     ],
   },
 ];
@@ -322,41 +211,39 @@ export const featureCategories: FeatureCategory[] = [
 // FAQ
 // ---------------------------------------------------------------------------
 
+// FAQ 只答「现在就能兑现」的。原来那 7 条里：Stripe/支付宝、团队席位、
+// 7 天退款、按比例补差价——全都没实现，属于对用户的承诺，不能留着。
+
 export const faqItems: FAQItem[] = [
   {
-    question: "积分是如何计算的？",
+    question: "积分是怎么扣的？",
     answer:
-      "每次生成操作消耗不同数量的积分。标准图片生成约消耗 5 积分，HD 图片约 10 积分，标准视频（5秒）约 40 积分。使用更高端的 AI 模型或更高分辨率会消耗更多积分。",
+      "按模型和档位扣。图片大致 4–40 积分一张（标准档便宜、超清档最贵，模型之间也不同）；视频按秒计费。每次生成前会先给出报价，你能看到这一单要花多少再决定。",
   },
   {
-    question: "未使用的积分会累积吗？",
+    question: "积分会累积到下个月吗？",
     answer:
-      "订阅积分在每个计费周期重置，不会累积到下月。但通过充值购买的额外积分永不过期，可以一直使用。",
+      "免费档的每日额度当天有效，第二天重新领取；订阅积分按月发放。用兑换码充进来的积分进的是账户余额，不会过期。",
   },
   {
-    question: "可以随时升级或降级吗？",
+    question: "怎么付款？",
     answer:
-      "随时可以升级，我们会按比例计算差价。降级将在当前计费周期结束后生效。升级后立即获得新套餐的全部功能和积分。",
+      "目前开通的是兑换码：转账后拿到一串 16 位码，在应用里「额度 → 我有兑换码」输入即可到账。在线支付（Lemon Squeezy）需要部署方先配置商户密钥才会启用，没配的时候点升级按钮会直接告诉你原因，不会假装在下单。",
   },
   {
-    question: "年付方案如何计费？",
+    question: "可以升级或降级吗？",
     answer:
-      "年付方案按年一次性支付，相当于每月价格的约 75 折（节省约 25%）。年付方案同样享受所有功能，积分按月重置。",
+      "目前没有自助订阅变更。需要更高额度时，用兑换码充值即可；要改套餐请通过你购买时的渠道联系运营方。",
   },
   {
-    question: "团队席位如何工作？",
+    question: "余额不足会怎样？",
     answer:
-      "Ultra 和 Business 套餐包含团队席位。每位团队成员共享套餐积分池，可独立创建项目和使用品牌套件。需要更多席位可联系我们。",
+      "生成会被拦下并提示余额不足，不会先扣钱再失败，也不会偷偷降级成便宜模型。",
   },
   {
-    question: "支持哪些支付方式？",
+    question: "我的作品和数据存在哪里？",
     answer:
-      "我们通过 Stripe 接受所有主流信用卡和借记卡（Visa、Mastercard、American Express）。中国用户还可使用支付宝支付。",
-  },
-  {
-    question: "如何申请退款？",
-    answer:
-      "如果在订阅后 7 天内未使用任何积分，可以申请全额退款。超过 7 天或已使用积分的情况不支持退款。请通过客服邮件提交退款申请。",
+      "存在这套部署自己连接的 Supabase 里，具体存了什么、发往哪些模型供应商，写在「隐私说明」页。",
   },
 ];
 
