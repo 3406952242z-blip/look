@@ -198,9 +198,15 @@ export function LandingFooter() {
 
         {/* Bottom bar */}
         <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-3">
-          <p className="text-sm text-muted-foreground">
-            &copy; {currentYear} Look. All rights reserved.
-          </p>
+          <div className="text-center sm:text-left">
+            <p className="text-sm text-muted-foreground">
+              &copy; {currentYear} Look. All rights reserved.
+            </p>
+            {/* 二次开发出处，原文照抄，不要改写 */}
+            <p className="mt-1 text-xs text-muted-foreground/70">
+              本项目基于 Loomic（MIT 协议，原作者 fancyboi999）二次开发
+            </p>
+          </div>
           <span className="text-sm text-muted-foreground">{t("简体中文")}</span>
         </div>
       </div>

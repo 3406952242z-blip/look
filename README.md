@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="apps/web/public/logo.svg" alt="Loomic Logo" width="80" />
+  <img src="apps/web/public/logo.svg" alt="Look Logo" width="80" />
 </p>
 
 <h1 align="center">
-  Loomic
+  Look
 </h1>
 
 <p align="center">
@@ -12,8 +12,13 @@
 </p>
 
 <p align="center">
-  <img width="900" src="docs/images/base-image.png" alt="Loomic" />
+  <img width="900" src="docs/images/base-image.png" alt="Look" />
 </p>
+
+<p align="center">
+  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
+</p>
+
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-15-black?logo=next.js" alt="Next.js" />
@@ -29,24 +34,34 @@
 </p>
 
 <p align="center">
-  <img width="900" src="docs/images/home-image.png" alt="Loomic Workspace" />
+  <img width="900" src="docs/images/home-image.png" alt="Look Workspace" />
 </p>
+
+<p align="center">
+  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
+</p>
+
 
 ---
 
-## 💡 Loomic 是什么
+## 💡 Look 是什么
 
 CapCut 刚推出了 Video Studio——基于画布的 AI 视频制作空间，Lovart 做的是 AI 设计 Agent，Canva 也在往 AI 方向猛推。这类产品的共同点：闭源、数据不在你手里、定价你说了不算。
 
-Loomic 做的是同一件事，但完全开源。你在无限画布上跟 AI 对话，它直接生成图片、视频，摆好位置，调好样式。不需要时间轴，不需要模板，不需要学 prompt 工程。说"把左边那张换成暖色调"，AI 就懂了。
+Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对话，它直接生成图片、视频，摆好位置，调好样式。不需要时间轴，不需要模板，不需要学 prompt 工程。说"把左边那张换成暖色调"，AI 就懂了。
 
 从构思、角色设定、故事板、场景生成、细节打磨到导出——整个创作流程在一个画布上完成。底层是 LangGraph 驱动的 Agent，接了 Google Gemini / Vertex AI / OpenAI / Replicate 十几个模型（包括 Veo 3.1、Kling、Seedance、Sora 等），图片视频都能生。
 
 开源，可以自己部署，数据全在你手里。
 
 <p align="center">
-  <img width="900" src="docs/images/canvas-image.png" alt="Loomic Canvas" />
+  <img width="900" src="docs/images/canvas-image.png" alt="Look Canvas" />
 </p>
+
+<p align="center">
+  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
+</p>
+
 
 ---
 
@@ -158,8 +173,10 @@ Loomic 做的是同一件事，但完全开源。你在无限画布上跟 AI 对
 
 ### 1. Clone & Install
 
+> 下面是**上游仓库**地址。如果你部署的是本仓库（Look），请换成你自己的仓库地址。
+
 ```bash
-git clone https://github.com/fancyboi999/Loomic.git
+git clone https://github.com/fancyboi999/Loomic.git   # 上游仓库
 cd Loomic
 pnpm install
 ```
@@ -323,7 +340,7 @@ On Railway, scale by adding more worker service replicas.
 ## 📂 Project Structure
 
 ```
-Loomic/
+look/
 ├── apps/
 │   ├── web/                    # Next.js 15 frontend
 │   │   ├── src/
@@ -479,6 +496,8 @@ Contributions welcome!
 [MIT](LICENSE)
 
 ---
+
+> 本项目基于 Loomic（MIT 协议，原作者 fancyboi999）二次开发
 
 <p align="center">
   Built with ☕ and curiosity.

@@ -57,6 +57,10 @@ export function PricingCTA() {
       {/* Footer */}
       <footer className="mt-16 mb-8 text-center text-sm text-muted-foreground">
         <p>&copy; 2026 Look. All rights reserved.</p>
+        {/* 二次开发出处，原文照抄 */}
+        <p className="mt-2 text-xs opacity-60">
+          本项目基于 Loomic（MIT 协议，原作者 fancyboi999）二次开发
+        </p>
         <div className="mt-2 flex items-center justify-center gap-3">
           <Link
             href="/privacy"

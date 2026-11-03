@@ -99,7 +99,7 @@ describe("@loomic/shared contracts", () => {
         {
           mentionType: "brand-kit-asset",
           id: "brand-logo-1",
-          label: "Loomic 主 Logo",
+          label: "Look 主 Logo",
           assetType: "logo",
           fileUrl: "https://example.com/logo.png",
         },
@@ -158,12 +158,12 @@ describe("@loomic/shared contracts", () => {
       profile: {
         id: "user_123",
         email: "maker@loomic.test",
-        displayName: "Loomic Maker",
+        displayName: "Look Maker",
         avatarUrl: "https://example.com/avatar.png",
       },
       workspace: {
         id: "workspace_123",
-        name: "Loomic Maker",
+        name: "Look Maker",
         type: "personal",
         ownerUserId: "user_123",
       },
@@ -204,7 +204,7 @@ describe("@loomic/shared contracts", () => {
           description: createRequest.description,
           workspace: {
             id: "workspace_123",
-            name: "Loomic Maker",
+            name: "Look Maker",
             type: "personal",
             ownerUserId: "user_123",
           },
@@ -309,7 +309,7 @@ describe("@loomic/shared contracts", () => {
             description: "Primary workspace project",
             workspace: {
               id: "workspace_123",
-              name: "Loomic Maker",
+              name: "Look Maker",
               type: "personal",
               ownerUserId: "user_123",
             },

@@ -1,5 +1,5 @@
 {
-  "name": "loomic",
+  "name": "look",
   "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@10.26.2",
@@ -23,5 +23,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "global-agent": "^4.1.3"
+  },
+  "author": {
+    "name": "3406952242z-blip"
   }
 }

@@ -1,7 +1,7 @@
 import type { Variants } from "framer-motion";
 
 // ---------------------------------------------------------------------------
-// Loomic Pricing Data
+// Look Pricing Data
 // ---------------------------------------------------------------------------
 
 export type BillingPeriod = "monthly" | "yearly";

@@ -345,7 +345,7 @@ async function githubApiFetch(url: string): Promise<Response> {
   const response = await fetch(url, {
     headers: {
       Accept: "application/vnd.github.v3+json",
-      "User-Agent": "Loomic-Skill-Importer/1.0",
+      "User-Agent": "Look-Skill-Importer/1.0",
     },
   });
 
@@ -491,7 +491,7 @@ async function downloadGitHubFile(downloadUrl: string): Promise<string> {
     })();
     try {
       const response = await fetch(url, {
-        headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
+        headers: { "User-Agent": "Look-Skill-Importer/1.0" },
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
       });
       if (response.ok) return await response.text();
@@ -839,7 +839,7 @@ export async function importFromTarballUrl(
   console.log(`[skill-import] Downloading tarball: ${url}`);
 
   const response = await fetch(url, {
-    headers: { "User-Agent": "Loomic-Skill-Importer/1.0" },
+    headers: { "User-Agent": "Look-Skill-Importer/1.0" },
   });
 
   if (!response.ok) {
