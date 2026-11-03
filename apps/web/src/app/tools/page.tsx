@@ -424,7 +424,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
     return () => cancelAnimationFrame(raf);
   }, [render]);
 
-  function onPick(e: React.MouseEvent<HTMLCanvasElement>) {
+  function onPick(e: React.MouseEvent<HTMLElement>) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -450,12 +450,18 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="space-y-3">
         <div className="overflow-hidden rounded-xl border border-border bg-muted">
-          <canvas
-            ref={canvasRef}
+          {/* 包一层 button：焦点与键盘触发交给原生元素，画布本身只负责渲染取色 */}
+          <button
+            type="button"
             onClick={onPick}
-            className="w-full cursor-crosshair"
-            aria-label={t("点图上任意一处取色")}
-          />
+            className="block w-full cursor-crosshair"
+          >
+            <canvas
+              ref={canvasRef}
+              className="w-full"
+              aria-label={t("点图上任意一处取色")}
+            />
+          </button>
         </div>
         <p className="text-[11px] text-muted-foreground">
           {t(

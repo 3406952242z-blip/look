@@ -146,16 +146,15 @@ export function createBrandKitService(options: {
         .from(BRAND_KIT_BUCKET)
         .createSignedUrls(paths, SIGNED_URL_EXPIRY_SECONDS);
 
-      if (signedData) {
-        const urlByPath = new Map(
-          signedData
-            .filter((e) => e.signedUrl && e.path)
-            .map((e) => [e.path, e.signedUrl]),
-        );
-        for (const asset of fileAssets) {
-          const url = urlByPath.get(asset.file_url!);
-          if (url) asset.file_url = url;
-        }
+      const urlByPath = new Map<string, string>(
+        (signedData ?? [])
+          .filter((e) => e.signedUrl && e.path)
+          .map((e) => [e.path as string, e.signedUrl as string]),
+      );
+      for (const asset of fileAssets) {
+        // 签不出地址 = 对象已不在桶里。此时把裸路径原样交给 <img> 会变成 404 裂图，
+        // 置空让前端走占位图标（AssetCard 已有 file_url 为空的分支）。
+        asset.file_url = urlByPath.get(asset.file_url!) ?? null;
       }
     }
 

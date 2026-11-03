@@ -687,6 +687,8 @@ export const EN_DICT: Record<string, string> = {
   单块: "Single tile",
   "下载单块 PNG": "Download tile PNG",
   点图上任意一处取色: "Click anywhere on the image to sample a colour",
+  没有指定画布: "No canvas specified",
+  返回项目列表: "Back to projects",
   "在图上点一下取色 —— 新手最稳的做法；取到的色会出现在右侧色块里。":
     "Click the image to sample — the safest way; the colour shows in the swatch on the right.",
   源色: "From",
@@ -841,6 +843,8 @@ export const EN_DICT: Record<string, string> = {
 };
 
 export const ZH_DICT: Record<string, string> = {
+  "No canvas specified": "没有指定画布",
+  "Back to projects": "返回项目列表",
   "Design pixel-perfect web interface.": "设计像素级精准的网页界面",
   "Solve a complex math problem on the white board.":
     "在白板上解一道复杂数学题",

@@ -1286,8 +1286,15 @@ function CanvasPageContent() {
 
   if (!canvasId) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-muted-foreground">No canvas ID specified.</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="text-sm text-muted-foreground">{t("没有指定画布")}</p>
+        <button
+          type="button"
+          onClick={() => router.push("/projects")}
+          className="text-sm text-foreground underline underline-offset-4 hover:opacity-70"
+        >
+          {t("返回项目列表")}
+        </button>
       </div>
     );
   }
