@@ -77,7 +77,7 @@ export function PricingCTA() {
           </Link>
           <span className="text-border">|</span>
           <Link
-            href="/contact"
+            href="/about"
             className="transition-colors hover:text-foreground"
           >
             {t("联系我们")}

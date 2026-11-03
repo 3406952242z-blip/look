@@ -67,7 +67,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: "关于我们", href: "/about" },
       { label: "加入团队", href: "/careers" },
-      { label: "联系我们", href: "/contact" },
+      { label: "关于", href: "/about" },
       { label: "服务条款", href: "/terms" },
       { label: "隐私政策", href: "/privacy" },
     ],

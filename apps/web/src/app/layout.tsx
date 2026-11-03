@@ -15,7 +15,15 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
+// og:image 用相对路径时，Next 需要 metadataBase 才能拼成绝对地址；
+// 不设的话生产环境会退化成 http://localhost:3000/og-image.png，分享卡片直接裂图。
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   title: "Look",
   description: "AI-powered creative workspace",
   icons: {
@@ -46,7 +54,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         分享页的图直接来自 Supabase Storage，是另一个域名。
         实测第一次取图光 TLS 握手就 2.7 秒 —— 提前建连，把这 2.7 秒挪到用户看不见的地方。
       */}
-      <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
+      <link
+        rel="preconnect"
+        href={process.env.NEXT_PUBLIC_SUPABASE_URL}
+        crossOrigin="anonymous"
+      />
       <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
       <body className="min-h-screen bg-background font-sans antialiased">
         <BuildWatcher />
