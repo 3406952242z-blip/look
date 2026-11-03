@@ -829,6 +829,15 @@ export const EN_DICT: Record<string, string> = {
     "Enter a code, e.g. ABCD-EFGH-JKMN-PQRS",
   "兑换失败，请检查兑换码": "Redemption failed — check the code",
   "兑换成功，已到账 {n} 点额度": "Redeemed — {n} credits added",
+  额度: "credits",
+  可用额度: "Available credits",
+  今日额度已领取: "Daily credits claimed",
+  领取每日额度: "Claim Daily Credits",
+  "领取中...": "Claiming...",
+  升级套餐: "Upgrade Plan",
+  详细用量: "Usage Details",
+  "{n}/天": "{n}/day",
+  "{n}/月": "{n}/mo",
 };
 
 export const ZH_DICT: Record<string, string> = {
@@ -901,4 +910,13 @@ export const ZH_DICT: Record<string, string> = {
     "输入兑换码，如 ABCD-EFGH-JKMN-PQRS",
   "Redemption failed — check the code": "兑换失败，请检查兑换码",
   "Redeemed — {n} credits added": "兑换成功，已到账 {n} 点额度",
+  credits: "额度",
+  "Available credits": "可用额度",
+  "Daily credits claimed": "今日额度已领取",
+  "Claim Daily Credits": "领取每日额度",
+  "Claiming...": "领取中...",
+  "Upgrade Plan": "升级套餐",
+  "Usage Details": "详细用量",
+  "{n}/day": "{n}/天",
+  "{n}/mo": "{n}/月",
 };

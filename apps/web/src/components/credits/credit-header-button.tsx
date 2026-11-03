@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 
 import { useCredits } from "@/hooks/use-credits";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/i18n";
 import { RedeemCodeSection } from "./redeem-code-section";
 
 // ── Plan badge color map ─────────────────────────────────────
@@ -41,6 +42,7 @@ export function CreditHeaderButton() {
   const { user } = useAuth();
   const { balance, plan, dailyClaimed, limits, loading, claimDaily, refresh } =
     useCredits();
+  const { t } = useLocale();
 
   const [open, setOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
@@ -159,8 +161,14 @@ export function CreditHeaderButton() {
                   {limits && (
                     <span className="text-xs text-muted-foreground">
                       {isFree
-                        ? `${limits.dailyCredits}/day`
-                        : `${limits.monthlyCredits.toLocaleString()}/mo`}
+                        ? t("{n}/天").replace(
+                            "{n}",
+                            String(limits.dailyCredits),
+                          )
+                        : t("{n}/月").replace(
+                            "{n}",
+                            limits.monthlyCredits.toLocaleString(),
+                          )}
                     </span>
                   )}
                 </div>
@@ -171,7 +179,9 @@ export function CreditHeaderButton() {
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
                     {formatBalance(balance)}
                   </span>
-                  <span className="text-xs text-muted-foreground">credits</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("额度")}
+                  </span>
                 </div>
 
                 <div className="mb-3 h-px bg-border" />
@@ -197,7 +207,7 @@ export function CreditHeaderButton() {
                     ) : (
                       <Gift className="h-4 w-4" />
                     )}
-                    {claiming ? "Claiming..." : "Claim Daily Credits"}
+                    {claiming ? t("领取中...") : t("领取每日额度")}
                   </button>
                 )}
 
@@ -205,7 +215,7 @@ export function CreditHeaderButton() {
                 {isFree && dailyClaimed && (
                   <div className="mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
                     <Zap className="h-3.5 w-3.5 text-muted-foreground" />
-                    Daily credits claimed
+                    {t("今日额度已领取")}
                   </div>
                 )}
 
@@ -217,7 +227,7 @@ export function CreditHeaderButton() {
                   onClick={() => setOpen(false)}
                   className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
                 >
-                  <span>Usage Details</span>
+                  <span>{t("详细用量")}</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </Link>
               </motion.div>

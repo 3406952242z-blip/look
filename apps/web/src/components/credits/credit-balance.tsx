@@ -3,6 +3,7 @@
 // @credits-system — Sidebar credit balance widget with popover, animated counter, and daily claim
 
 import { useCredits } from "@/hooks/use-credits";
+import { useLocale } from "@/lib/i18n";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Gift, Plus, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
@@ -75,6 +76,7 @@ function formatCompactBalance(value: number): string {
 export function CreditBalance() {
   const { balance, plan, dailyClaimed, limits, loading, claimDaily, refresh } =
     useCredits();
+  const { t } = useLocale();
 
   const [open, setOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
@@ -186,7 +188,7 @@ export function CreditBalance() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Available credits
+                    {t("可用额度")}
                   </p>
                 </div>
 
@@ -200,8 +202,14 @@ export function CreditBalance() {
                   {limits && (
                     <span className="text-xs text-muted-foreground">
                       {isFree
-                        ? `${limits.dailyCredits}/day`
-                        : `${limits.monthlyCredits.toLocaleString()}/mo`}
+                        ? t("{n}/天").replace(
+                            "{n}",
+                            String(limits.dailyCredits),
+                          )
+                        : t("{n}/月").replace(
+                            "{n}",
+                            limits.monthlyCredits.toLocaleString(),
+                          )}
                     </span>
                   )}
                 </div>
@@ -230,7 +238,7 @@ export function CreditBalance() {
                     ) : (
                       <Gift className="h-4 w-4" />
                     )}
-                    {claiming ? "Claiming..." : "Claim Daily Credits"}
+                    {claiming ? t("领取中...") : t("领取每日额度")}
                   </button>
                 )}
 
@@ -238,7 +246,7 @@ export function CreditBalance() {
                 {isFree && dailyClaimed && (
                   <div className="mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground/70">
                     <Zap className="h-3.5 w-3.5 text-muted-foreground" />
-                    Daily credits claimed
+                    {t("今日额度已领取")}
                   </div>
                 )}
 
@@ -253,7 +261,7 @@ export function CreditBalance() {
                   >
                     <span className="flex items-center gap-2">
                       <Zap className="h-4 w-4 text-muted-foreground" />
-                      Upgrade Plan
+                      {t("升级套餐")}
                     </span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </Link>
