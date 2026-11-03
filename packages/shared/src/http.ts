@@ -128,6 +128,8 @@ export const applicationErrorCodeSchema = z.enum([
   "concurrency_limit",
   "variant_not_found",
   "checkout_failed",
+  /** 部署方没配支付商户密钥：不是临时故障，是这功能没开 */
+  "checkout_unavailable",
   "generation_failed",
   "asset_operation_failed",
   "commission_error",

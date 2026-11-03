@@ -104,6 +104,12 @@ import {
   registerSelfUseSubscriptionRoute,
 } from "./http/payments.js";
 import { registerProjectRoutes } from "./http/projects.js";
+import {
+  GENERATION_RATE_LIMIT,
+  createRateLimiter,
+  isCostlyRoute,
+  rateLimitKey,
+} from "./http/rate-limit.js";
 import { registerResearchRoutes } from "./http/research.js";
 import { registerRunRoutes } from "./http/runs.js";
 import { registerSettingsRoutes } from "./http/settings.js";
@@ -436,13 +442,50 @@ export async function buildApp(
     viewerService,
   });
 
+  // 花钱接口限流。放在路由注册之前，对所有请求生效；
+  // 只对 COSTLY_ROUTE_PREFIXES 里的路径计数，其他路由零开销。
+  const generationLimiter = createRateLimiter(GENERATION_RATE_LIMIT);
+  app.addHook("preHandler", async (request, reply) => {
+    if (request.method !== "POST" || !isCostlyRoute(request.url)) return;
+    const decision = generationLimiter.check(
+      rateLimitKey(
+        request.headers as Record<string, unknown>,
+        request.ip ?? "unknown",
+      ),
+    );
+    if (decision.allowed) return;
+    return reply
+      .code(429)
+      .header("Retry-After", Math.ceil(decision.retryAfterMs / 1000))
+      .send({
+        error: {
+          code: "too_many_attempts",
+          message: GENERATION_RATE_LIMIT.message,
+        },
+      });
+  });
+
   // Self-use deployments have no Lemon Squeezy, but the web client always asks
   // for subscription status — answer it instead of 404ing the billing panel.
   if (!paymentService) {
     void registerSelfUseSubscriptionRoute(app, { auth, viewerService });
   }
 
-  // Payment routes — only registered when Lemon Squeezy is configured
+  // Payment routes — only registered when Lemon Squeezy is configured.
+  // 没配置时也必须回一个能读懂的回答：之前前端点「升级」拿到的是 Fastify 的
+  // 裸 404，页面静默无反应，看起来像按钮坏了。
+  if (!paymentService) {
+    app.post("/api/payments/checkout", async (_request, reply) => {
+      return reply.code(501).send({
+        error: {
+          code: "checkout_unavailable",
+          message:
+            "在线支付尚未开通：部署方没有配置支付商户密钥。请使用兑换码充值（额度面板 → 我有兑换码）。",
+        },
+      });
+    });
+  }
+
   if (paymentService) {
     void registerPaymentRoutes(app, { auth, paymentService, viewerService });
 
