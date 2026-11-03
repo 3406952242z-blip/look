@@ -22,14 +22,18 @@ if (!url || !key) {
 const admin = createClient(url, key);
 
 const extOf = (mime) =>
-  ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" })[
-    mime
-  ] ?? "png";
+  ({
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+  })[mime] ?? "png";
 
 function parseDataURL(dataURL) {
   const comma = dataURL.indexOf(",");
   const header = dataURL.slice(0, comma);
-  const mime = header.slice(header.indexOf(":") + 1, header.indexOf(";")) || "image/png";
+  const mime =
+    header.slice(header.indexOf(":") + 1, header.indexOf(";")) || "image/png";
   return { buffer: Buffer.from(dataURL.slice(comma + 1), "base64"), mime };
 }
 
@@ -51,7 +55,8 @@ for (const canvas of canvases ?? []) {
   const content = canvas.content ?? {};
   const files = content.files ?? {};
   const pending = Object.entries(files).filter(
-    ([, file]) => typeof file?.dataURL === "string" && file.dataURL.startsWith("data:"),
+    ([, file]) =>
+      typeof file?.dataURL === "string" && file.dataURL.startsWith("data:"),
   );
   if (pending.length === 0) continue;
 
@@ -63,7 +68,9 @@ for (const canvas of canvases ?? []) {
     const { buffer, mime } = parseDataURL(file.dataURL);
     const objectPath = `canvas-files/legacy/${canvas.id}/${fileId}.${extOf(mime)}`;
     if (dryRun) {
-      console.log(`  [dry] ${fileId} ${(buffer.length / 1024) | 0}KB → ${objectPath}`);
+      console.log(
+        `  [dry] ${fileId} ${(buffer.length / 1024) | 0}KB → ${objectPath}`,
+      );
       continue;
     }
     const { error: upErr } = await admin.storage
@@ -74,7 +81,10 @@ for (const canvas of canvases ?? []) {
       console.log(`  ✗ ${fileId}: ${upErr.message}`);
       continue;
     }
-    nextFiles[fileId] = { ...file, dataURL: `${MARKER}${BUCKET}/${objectPath}` };
+    nextFiles[fileId] = {
+      ...file,
+      dataURL: `${MARKER}${BUCKET}/${objectPath}`,
+    };
   }
 
   if (failed > 0) {

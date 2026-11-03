@@ -15,7 +15,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? "";
 if (!SERVICE_KEY) {
-  console.error("缺少 SUPABASE_SERVICE_ROLE_KEY：用 node --env-file=../../.env.local 跑这个脚本");
+  console.error(
+    "缺少 SUPABASE_SERVICE_ROLE_KEY：用 node --env-file=../../.env.local 跑这个脚本",
+  );
   process.exit(1);
 }
 

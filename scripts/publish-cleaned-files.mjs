@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 /**
  * 把抹完水印的图发布到 Storage，并把画布行里的引用指过去。
  *
@@ -8,12 +10,11 @@
  * 文件名约定：`<canvasId>__<fileId>.<ext>`（dewatermark 脚本落盘就是这个名字）。
  */
 import { createClient } from "@supabase/supabase-js";
-import fs from "node:fs";
-import path from "node:path";
 
 const BUCKET = "project-assets";
 const MARKER = "oss://";
-const CLEAN_DIR = process.argv[2] ?? "D:/aaaaaaaaa/hermes/cache/scratch/clean-out";
+const CLEAN_DIR =
+  process.argv[2] ?? "D:/aaaaaaaaa/hermes/cache/scratch/clean-out";
 
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -52,7 +53,12 @@ for (const [canvasId, items] of byCanvas) {
     const ext = path.extname(name).slice(1).toLowerCase();
     const objectPath = `canvas-files/clean/${canvasId}/${fileId}.${ext}`;
     const buffer = fs.readFileSync(path.join(CLEAN_DIR, name));
-    const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    const mime =
+      ext === "png"
+        ? "image/png"
+        : ext === "webp"
+          ? "image/webp"
+          : "image/jpeg";
     const { error: upErr } = await admin.storage
       .from(BUCKET)
       .upload(objectPath, buffer, { contentType: mime, upsert: true });
@@ -73,7 +79,10 @@ for (const [canvasId, items] of byCanvas) {
   if (patches.length === 0) continue;
   const { error: updErr } = await admin
     .from("canvases")
-    .update({ content: { ...content, files }, revision: (canvas.revision ?? 0) + 1 })
+    .update({
+      content: { ...content, files },
+      revision: (canvas.revision ?? 0) + 1,
+    })
     .eq("id", canvasId);
   if (updErr) {
     console.log(`✗ 写回失败 ${canvasId}: ${updErr.message}`);

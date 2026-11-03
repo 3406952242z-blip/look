@@ -45,7 +45,9 @@ if (plan && !VALID_PLANS.includes(plan)) {
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXY346789";
 const makeCode = () =>
   Array.from({ length: 4 }, () =>
-    Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(""),
+    Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(
+      "",
+    ),
   ).join("-");
 
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,7 +59,9 @@ if (!url || !key) {
 const admin = createClient(url, key, { auth: { persistSession: false } });
 
 const code = makeCode();
-const expiresAt = days ? new Date(Date.now() + days * 86400_000).toISOString() : null;
+const expiresAt = days
+  ? new Date(Date.now() + days * 86400_000).toISOString()
+  : null;
 
 const { data, error } = await admin
   .from("credit_redeem_codes")
@@ -81,6 +85,8 @@ console.log("\n兑换码已生成：");
 console.log(`  码     ${data.code}`);
 console.log(`  额度   ${data.credits}`);
 if (data.plan) console.log(`  套餐   ${data.plan}`);
-console.log(`  可用   ${data.max_uses} 次${data.expires_at ? `，有效期至 ${data.expires_at.slice(0, 10)}` : "，长期有效"}`);
+console.log(
+  `  可用   ${data.max_uses} 次${data.expires_at ? `，有效期至 ${data.expires_at.slice(0, 10)}` : "，长期有效"}`,
+);
 if (data.note) console.log(`  备注   ${data.note}`);
 console.log("\n发给客户即可，兑换入口在应用的「套餐与额度」页。\n");

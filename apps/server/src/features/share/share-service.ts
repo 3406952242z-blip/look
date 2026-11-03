@@ -81,7 +81,8 @@ function storagePublicUrl(file: Record<string, unknown>): string | null {
     return storageUrl;
   }
   const marker = file.dataURL;
-  if (typeof marker !== "string" || !marker.startsWith(OSS_MARKER_PREFIX)) return null;
+  if (typeof marker !== "string" || !marker.startsWith(OSS_MARKER_PREFIX))
+    return null;
   const ref = marker.slice(OSS_MARKER_PREFIX.length);
   const slash = ref.indexOf("/");
   if (slash < 0) return null;
@@ -203,7 +204,9 @@ export function createShareService(options: {
       }
       const comments = canvas.comments ?? [];
 
-      const rawContent = (canvas.content ?? {}) as { files?: Record<string, RawFile> };
+      const rawContent = (canvas.content ?? {}) as {
+        files?: Record<string, RawFile>;
+      };
       const payload: PublicShareRead = {
         canvasId: canvas.id,
         name: canvas.name ?? "未命名",
@@ -222,7 +225,9 @@ export function createShareService(options: {
           }[]
         )
           .slice()
-          .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+          .sort((a, b) =>
+            String(a.created_at).localeCompare(String(b.created_at)),
+          )
           .map((row) => ({
             id: row.id,
             elementId: row.element_id,

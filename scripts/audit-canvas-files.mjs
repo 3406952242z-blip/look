@@ -16,7 +16,7 @@ const { data } = await s
 
 const out = [];
 for (const c of data ?? []) {
-  const files = (c.content && c.content.files) || {};
+  const files = c.content?.files || {};
   out.push({
     id: c.id,
     name: c.name,

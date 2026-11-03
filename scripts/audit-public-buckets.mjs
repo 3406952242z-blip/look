@@ -23,11 +23,12 @@ for (const name of pub) {
     if (data.length < 1000) break;
   }
   // 顶层条目常是「文件夹」，直接拼 URL 会 400；再往下钻一层找真文件
-  const top = (await admin.storage.from(name).list("", { limit: 5 })).data ?? [];
+  const top =
+    (await admin.storage.from(name).list("", { limit: 5 })).data ?? [];
   let sample = top.find((x) => x.id)?.name;
   for (const dir of top.filter((x) => !x.id).slice(0, 3)) {
-    const inner = (await admin.storage.from(name).list(dir.name, { limit: 5 }))
-      .data ?? [];
+    const inner =
+      (await admin.storage.from(name).list(dir.name, { limit: 5 })).data ?? [];
     const file = inner.find((x) => x.id);
     if (file) {
       sample = `${dir.name}/${file.name}`;
@@ -37,7 +38,8 @@ for (const name of pub) {
   let anonStatus = "n/a";
   if (sample) {
     const anonKey =
-      process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const res = await fetch(
       `${url}/storage/v1/object/public/${name}/${sample}`,
       { headers: anonKey ? { apikey: anonKey } : {} },

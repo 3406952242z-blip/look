@@ -30,8 +30,12 @@ describe("PDF 页面布局", () => {
       const plan = planPage(w, h);
       expect(plan.x).toBeGreaterThanOrEqual(PDF_MARGIN - 0.01);
       expect(plan.y).toBeGreaterThanOrEqual(PDF_MARGIN - 0.01);
-      expect(plan.x + plan.drawW).toBeLessThanOrEqual(plan.pageW - PDF_MARGIN + 0.01);
-      expect(plan.y + plan.drawH).toBeLessThanOrEqual(plan.pageH - PDF_MARGIN + 0.01);
+      expect(plan.x + plan.drawW).toBeLessThanOrEqual(
+        plan.pageW - PDF_MARGIN + 0.01,
+      );
+      expect(plan.y + plan.drawH).toBeLessThanOrEqual(
+        plan.pageH - PDF_MARGIN + 0.01,
+      );
     }
   });
 
