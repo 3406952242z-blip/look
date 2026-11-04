@@ -314,7 +314,15 @@ export async function insertImageElement(
   // 画布上就是一排灰框。这类图只能内嵌；但原图可能 1–2MB，几张就把整行撑到几 MB，
   // 读改写越来越慢，所以超过阈值先缩一版再内嵌——画布上的显示尺寸本来也用不上原图。
   const EMBED_LIMIT = 400_000;
-  const PRIVATE_BUCKETS = new Set(["workspace-assets"]);
+  // 所有存用户作品的桶现在都是私有的：project-assets / canvases / deliverables
+  // 也一起私有化之后，这里如果还去要 publicUrl，画布上就是灰框。
+  // 落在这个集合里的桶一律内嵌（超限先缩图再内嵌）。
+  const PRIVATE_BUCKETS = new Set([
+    "workspace-assets",
+    "project-assets",
+    "canvases",
+    "deliverables",
+  ]);
   const isPrivateBucket = PRIVATE_BUCKETS.has(bucket);
   const publicUrl = (
     client.storage.from(bucket) as {

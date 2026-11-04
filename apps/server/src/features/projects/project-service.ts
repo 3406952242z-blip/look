@@ -14,7 +14,12 @@ import {
 } from "../bootstrap/ensure-user-foundation.js";
 import { resolvePersonalWorkspaceCached } from "../bootstrap/workspace-resolver.js";
 
-const THUMBNAIL_BUCKET = "project-assets";
+// 缩略图属于用户作品，必须放私有桶（签名访问）。
+// project-assets 现在只放平台示例素材，是公开桶——混在一起的话，
+// 要么用户作品被匿名下载，要么示例图全 403，两头不对。
+const THUMBNAIL_BUCKET = "workspace-assets";
+/** 缩略图签名有效期：7 天。列表每次都会重签，够长就不会出现「开着页面图突然裂」。 */
+const THUMBNAIL_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
 const PROJECT_QUERY_FAILED_MESSAGE = "Unable to load projects.";
 const PROJECT_CREATE_FAILED_MESSAGE = "Unable to create project.";
 const PROJECT_DELETE_FAILED_MESSAGE = "Unable to delete project.";
@@ -259,7 +264,7 @@ export function createProjectService(options: {
       );
 
       // Generate public thumbnail URLs for projects that have them
-      const thumbnailUrls = generateThumbnailUrls(
+      const thumbnailUrls = await generateThumbnailUrls(
         client,
         projects.filter((p) => p.thumbnail_path),
       );
@@ -329,11 +334,20 @@ export function createProjectService(options: {
         );
       }
 
-      const { data: urlData } = client.storage
+      // 桶已私有化：必须签名，public URL 会 403。
+      // 刚上传完就签不出来 = 存储层有问题，宁可报错也不要静默存一个空 URL。
+      const { data: urlData, error: signError } = await client.storage
         .from(THUMBNAIL_BUCKET)
-        .getPublicUrl(objectPath);
+        .createSignedUrl(objectPath, THUMBNAIL_URL_TTL_SECONDS);
+      if (signError || !urlData?.signedUrl) {
+        throw new ProjectServiceError(
+          "project_create_failed",
+          `Failed to sign thumbnail: ${signError?.message ?? "no url"}`,
+          500,
+        );
+      }
 
-      return { thumbnailUrl: urlData.publicUrl };
+      return { thumbnailUrl: urlData.signedUrl };
     },
 
     async updateProject(user, projectId, input) {
@@ -508,20 +522,26 @@ function slugify(value: string) {
   return base ? `${base}-${suffix}` : `project-${suffix}`;
 }
 
-function generateThumbnailUrls(
+/**
+ * 缩略图每次列表都现签，所以 TTL 不必很长；桶一旦私有化，
+ * getPublicUrl 给的链接会直接 403（这正是之前品牌套件裂图的同一个坑）。
+ */
+async function generateThumbnailUrls(
   client: UserSupabaseClient,
   projects: Array<{ id: string; thumbnail_path: string | null }>,
-): Map<string, string> {
+): Promise<Map<string, string>> {
   const urlMap = new Map<string, string>();
   if (projects.length === 0) return urlMap;
 
-  for (const project of projects) {
-    if (!project.thumbnail_path) continue;
-    const { data } = client.storage
-      .from(THUMBNAIL_BUCKET)
-      .getPublicUrl(project.thumbnail_path);
-    urlMap.set(project.id, data.publicUrl);
-  }
+  await Promise.all(
+    projects.map(async (project) => {
+      if (!project.thumbnail_path) return;
+      const { data } = await client.storage
+        .from(THUMBNAIL_BUCKET)
+        .createSignedUrl(project.thumbnail_path, THUMBNAIL_URL_TTL_SECONDS);
+      if (data?.signedUrl) urlMap.set(project.id, data.signedUrl);
+    }),
+  );
 
   return urlMap;
 }

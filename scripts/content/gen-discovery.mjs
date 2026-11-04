@@ -105,7 +105,7 @@ async function upload(objectPath, buf, type) {
     throw new Error(
       `upload ${res.status}: ${(await res.text()).slice(0, 150)}`,
     );
-  return `${SUPA}/storage/v1/object/public/project-assets/${objectPath}`;
+  return `${SUPA}/storage/v1/object/public/seed-assets/${objectPath}`;
 }
 
 const existing = await rest(

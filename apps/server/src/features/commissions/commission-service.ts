@@ -68,6 +68,9 @@ export type CommissionRow = {
   updated_at: string;
 };
 
+/** 委托图签名有效期：一年，URL 会持久化进委托记录。 */
+const COMMISSION_URL_TTL_SECONDS = 60 * 60 * 24 * 365;
+
 const BUCKET = "project-assets";
 
 export class CommissionError extends Error {
@@ -349,8 +352,19 @@ export async function executeCommission(
       500,
     );
   }
-  const storedUrl = client.storage.from(BUCKET).getPublicUrl(objectPath)
-    .data.publicUrl;
+  // 桶已私有化，必须签名（这个 URL 会存进委托记录）。
+  // 签不出来就是存储层故障，直接失败，不要往库里写空链接。
+  const { data: signed, error: signError } = await client.storage
+    .from(BUCKET)
+    .createSignedUrl(objectPath, COMMISSION_URL_TTL_SECONDS);
+  if (signError || !signed?.signedUrl) {
+    throw new CommissionError(
+      "commission_store_failed",
+      `图片签名失败：${signError?.message ?? "no url"}`,
+      500,
+    );
+  }
+  const storedUrl = signed.signedUrl;
 
   const filed = await fileIntoProject(client, commission, buffer);
 

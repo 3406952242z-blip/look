@@ -46,6 +46,10 @@ export type CanvasService = {
  * Marker prefix for files that have been extracted to Supabase Storage.
  * Format: `oss://bucket/objectPath`
  */
+/** 画布内联文件 URL 的有效期：一年。URL 会被持久化进画布内容，
+ *  短 TTL 等于给老画布埋定时炸弹。 */
+const CANVAS_STORAGE_URL_TTL_SECONDS = 60 * 60 * 24 * 365;
+
 const OSS_MARKER_PREFIX = "oss://";
 const CANVAS_FILES_BUCKET = "project-assets";
 
@@ -396,15 +400,17 @@ async function resolveFilesFromStorage(
     byBucket.set(entry.bucket, list);
   }
 
+  // 这里的 storageUrl 会被写进画布元素持久化下来，所以签名有效期必须长：
+  // 短 TTL 会让用户下次打开老画布时看到一堆裂图，而且没有任何提示。
   for (const [bucket, entries] of byBucket) {
     for (const entry of entries) {
-      const { data } = client.storage
+      const { data } = await client.storage
         .from(bucket)
-        .getPublicUrl(entry.objectPath);
+        .createSignedUrl(entry.objectPath, CANVAS_STORAGE_URL_TTL_SECONDS);
       updatedFiles[entry.fileId] = {
         ...entry.fileData,
         dataURL: undefined,
-        storageUrl: data.publicUrl,
+        ...(data?.signedUrl ? { storageUrl: data.signedUrl } : {}),
       };
     }
   }

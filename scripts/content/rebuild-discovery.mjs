@@ -103,7 +103,7 @@ async function upload(category, idx, buf) {
   });
   if (!r.ok)
     throw new Error(`upload ${r.status} ${(await r.text()).slice(0, 120)}`);
-  return `${SUPA}/storage/v1/object/public/project-assets/${path}?t=${Date.now()}`;
+  return `${SUPA}/storage/v1/object/public/seed-assets/${path}?t=${Date.now()}`;
 }
 
 // --- 1) rewrite rows (title + brief), keep 15, delete the rest

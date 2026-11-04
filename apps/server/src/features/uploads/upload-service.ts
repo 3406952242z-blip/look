@@ -6,8 +6,11 @@ import type {
   UserSupabaseClient,
 } from "../../supabase/user.js";
 
-/** Buckets configured as public in Supabase — use getPublicUrl instead of signed URLs */
-const PUBLIC_BUCKETS = new Set(["project-assets"]);
+/**
+ * 之前这里有个 PUBLIC_BUCKETS 白名单：命中就发 getPublicUrl 的永久链接。
+ * 现在桶全部私有化了，任何人都不能靠「猜到路径」直接下载别人的作品，
+ * 所以一律走签名 URL。留着这个白名单只会在某天悄悄把桶又变公开。
+ */
 
 export class UploadServiceError extends Error {
   readonly statusCode: number;
@@ -217,11 +220,6 @@ async function getAssetUrl(
   bucket: string,
   objectPath: string,
 ): Promise<string> {
-  if (PUBLIC_BUCKETS.has(bucket)) {
-    const { data } = client.storage.from(bucket).getPublicUrl(objectPath);
-    return data.publicUrl;
-  }
-  // Fallback for private buckets (e.g. user-avatars)
   return createSignedUrl(client, bucket, objectPath);
 }
 
