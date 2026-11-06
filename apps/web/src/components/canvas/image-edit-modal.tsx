@@ -22,6 +22,7 @@ import {
   createExcalidrawImageElement,
   fetchAsDataURL,
 } from "@/lib/canvas-elements";
+import { runAssetTool, uploadAsset } from "@/lib/assets-api";
 import { getServerBaseUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
 import { editImageDirect } from "@/lib/server-api";
@@ -35,7 +36,13 @@ type SourceElement = {
   height: number;
 };
 
-type Mode = "inpaint" | "outpaint" | "background" | "text" | "layer";
+type Mode =
+  | "inpaint"
+  | "outpaint"
+  | "background"
+  | "text"
+  | "layer"
+  | "upscale";
 
 const MAX_DISPLAY = 460;
 
@@ -67,6 +74,8 @@ export function ImageEditModal({
   const [replaceText, setReplaceText] = useState("");
   const [quality, setQuality] = useState<"standard" | "hd">("hd");
   const [outpaintScale, setOutpaintScale] = useState(1.5);
+  /** 放大倍数：复用素材库那条已经过单测的 upscale 实现 */
+  const [upscaleScale, setUpscaleScale] = useState<2 | 4>(2);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -266,15 +275,71 @@ export function ImageEditModal({
   const canSubmit =
     !!img &&
     (mode === "layer" ||
+      mode === "upscale" ||
       (mode === "text" ? !!replaceText.trim() : !!prompt.trim())) &&
     !loading &&
     (mode === "outpaint" ||
       mode === "background" ||
       mode === "layer" ||
+      mode === "upscale" ||
       (selRect && selRect.w >= 8 && selRect.h >= 8));
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
+
+    // Upscale: 复用 /api/assets 的放大工具（2x/4x 已单测），结果作为新元素落在旁边。
+    // 代价是素材库里多出「原图 + 结果」两条资产 —— 可复用、可删，比另写一份放大实现划算。
+    if (mode === "upscale") {
+      setLoading(true);
+      setError(null);
+      try {
+        const files = excalidrawApi?.getFiles?.() ?? {};
+        const srcDataURL: string | undefined =
+          files[sourceElement.fileId]?.dataURL;
+        if (!srcDataURL) throw new Error("找不到原图数据，请重新选择图片。");
+        const blob = await (await fetch(srcDataURL)).blob();
+        const file = new File([blob], `canvas-${Date.now()}.png`, {
+          type: blob.type || "image/png",
+        });
+        const uploaded = await uploadAsset(accessToken, file, [
+          "upscale-source",
+        ]);
+        const result = await runAssetTool(accessToken, {
+          assetId: uploaded.id,
+          tool: "upscale",
+          scale: upscaleScale,
+        });
+        const resultUrl = (result as { url?: string }).url;
+        if (!resultUrl) throw new Error("放大结果没有可用的图片地址。");
+        const dataURL = await fetchAsDataURL(resultUrl);
+        const fileId = generateId();
+        excalidrawApi.addFiles([
+          { id: fileId, dataURL, mimeType: "image/png", created: Date.now() },
+        ]);
+        const imageElement = createExcalidrawImageElement({
+          fileId,
+          x: sourceElement.x + sourceElement.width + 48,
+          y: sourceElement.y,
+          width: sourceElement.width * upscaleScale,
+          height: sourceElement.height * upscaleScale,
+          title: `${upscaleScale}x 放大`,
+          source: "generated",
+          storageUrl: resultUrl,
+          sourceElementIds: [sourceElement.id],
+        });
+        excalidrawApi.updateScene({
+          elements: [...excalidrawApi.getSceneElements(), imageElement],
+          captureUpdate: "IMMEDIATELY",
+        });
+        onClose();
+        return;
+      } catch (err) {
+        console.error("[upscale] failed:", err);
+        setError(err instanceof Error ? err.message : "放大失败，请重试。");
+        setLoading(false);
+        return;
+      }
+    }
 
     // Layer split: i2i background removal via qwen-image-2.0-pro (verified
     // endpoint) — result lands beside the source as a new transparent layer.
@@ -445,6 +510,7 @@ export function ImageEditModal({
               ["text", "改文字"],
               ["layer", "拆分图层"],
               ["outpaint", "扩图"],
+              ["upscale", "放大"],
               ["background", "换背景"],
             ] as const
           ).map(([m, label]) => (
@@ -490,8 +556,31 @@ export function ImageEditModal({
               ? "框住要修改的文字（红框），在下方输入新文字——AI 会按原字体样式替换"
               : mode === "inpaint"
                 ? "在图片上拖拽框选要重绘的区域（红框内会被重新生成）"
-                : `在原图四周扩展 ${(outpaintScale - 1) * 100}%（蓝框内的新增区域由 AI 补全）`}
+                : mode === "upscale"
+                  ? "直接放大整张图（不重绘、不改内容），结果作为新元素落在右边"
+                  : `在原图四周扩展 ${(outpaintScale - 1) * 100}%（蓝框内的新增区域由 AI 补全）`}
         </div>
+
+        {mode === "upscale" && (
+          <div className="mb-2 flex items-center gap-2 text-xs text-foreground">
+            <span>{t("放大倍数")}</span>
+            {([2, 4] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={loading}
+                onClick={() => setUpscaleScale(s)}
+                className={`rounded-md border px-2 py-0.5 ${
+                  upscaleScale === s
+                    ? "border-accent bg-accent/10"
+                    : "border-border hover:bg-muted"
+                }`}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
+        )}
 
         {mode === "outpaint" && (
           <div className="mb-2 flex items-center gap-2 text-xs text-foreground">
