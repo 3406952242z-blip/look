@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { CanvaError, importDesign, listDesigns } from "./canva-client.js";
+import {
+  CanvaError,
+  importDesign,
+  listDesigns,
+  refreshToken,
+} from "./canva-client.js";
 
 /** 记录请求的假 fetch：先返回建作业，再返回成功 */
 function fakeFetcher(routes: Record<string, unknown>[]) {
@@ -86,5 +91,56 @@ describe("listDesigns", () => {
     await expect(listDesigns("bad", {}, fetcher)).rejects.toMatchObject({
       code: "token_expired",
     });
+  });
+});
+
+describe("refreshToken", () => {
+  it("没配 client_id/secret 时明确报 not_connected，且一个请求都不发", async () => {
+    const previousId = process.env.CANVA_CLIENT_ID;
+    const previousSecret = process.env.CANVA_CLIENT_SECRET;
+    delete process.env.CANVA_CLIENT_ID;
+    delete process.env.CANVA_CLIENT_SECRET;
+    try {
+      const { fetcher, calls } = fakeFetcher([{ access_token: "x" }]);
+      await expect(refreshToken("refresh-1", fetcher)).rejects.toMatchObject({
+        code: "not_connected",
+      });
+      expect(calls).toHaveLength(0);
+    } finally {
+      if (previousId !== undefined) process.env.CANVA_CLIENT_ID = previousId;
+      if (previousSecret !== undefined)
+        process.env.CANVA_CLIENT_SECRET = previousSecret;
+    }
+  });
+
+  it("配了 client 就用 Basic 认证换新 token；没回新 refresh_token 时沿用旧的", async () => {
+    const previousId = process.env.CANVA_CLIENT_ID;
+    const previousSecret = process.env.CANVA_CLIENT_SECRET;
+    process.env.CANVA_CLIENT_ID = "cid";
+    process.env.CANVA_CLIENT_SECRET = "csecret";
+    try {
+      const { fetcher, calls } = fakeFetcher([
+        { access_token: "new-access", expires_in: 3600 },
+      ]);
+      const token = await refreshToken("refresh-1", fetcher);
+      expect(token.accessToken).toBe("new-access");
+      // Canva 有时不回新 refresh_token；此时必须沿用旧的，否则下次刷新就断了
+      expect(token.refreshToken).toBe("refresh-1");
+
+      const [call] = calls;
+      expect(call?.url).toContain("/oauth/token");
+      const headers = new Headers(
+        (call?.init?.headers ?? {}) as Record<string, string>,
+      );
+      expect(headers.get("authorization")).toBe(
+        `Basic ${Buffer.from("cid:csecret").toString("base64")}`,
+      );
+      expect(String(call?.init?.body)).toContain("grant_type=refresh_token");
+    } finally {
+      if (previousId === undefined) delete process.env.CANVA_CLIENT_ID;
+      else process.env.CANVA_CLIENT_ID = previousId;
+      if (previousSecret === undefined) delete process.env.CANVA_CLIENT_SECRET;
+      else process.env.CANVA_CLIENT_SECRET = previousSecret;
+    }
   });
 });

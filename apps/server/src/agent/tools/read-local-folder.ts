@@ -175,7 +175,7 @@ export function createReadLocalFolderTool(
     {
       name: "read_local_folder",
       description:
-        "读取用户本机文件夹中的资料文档（brief/PDF/表格/笔记），用于资料驱动的策划任务。只允许读取配置的根目录（默认 D:/aaaaaa）。返回文件路径、大小与文本内容；二进制文档只报告存在性。",
+        "读取用户本机文件夹中的资料文档（brief/PDF/表格/笔记），用于资料驱动的策划任务。只允许读取 LOOMIC_DOCS_ROOT 配置的根目录（未配置时不可用）。返回文件路径、大小与文本内容；二进制文档只报告存在性。",
       schema: readLocalFolderSchema,
     },
   );
