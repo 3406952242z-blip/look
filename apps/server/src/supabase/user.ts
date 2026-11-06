@@ -1,6 +1,6 @@
 import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 import type { FastifyRequest } from "fastify";
-import { importJWK, jwtVerify } from "jose";
+import { decodeProtectedHeader, importJWK, jwtVerify } from "jose";
 
 import type { Database } from "@loomic/shared";
 
@@ -72,15 +72,80 @@ function initJwtKey(
   }
 }
 
+type VerificationKey = Awaited<ReturnType<typeof importJWK>> | Uint8Array;
+
+// --- JWKS：非对称签名密钥 ---
+//
+// Supabase 新项目用 ES256 + kid 签 JWT。旧的 SUPABASE_JWT_SECRET（HS256）验不了
+// ES256 的 token —— 表现就是「登录成功但立刻被踢」：前端拿到 401 → signOut → 回登录页。
+// 这里按 token header 的 kid 去 JWKS 取公钥，缓存 1 小时；不认识的 kid 立刻重取一次
+// （应对密钥轮换），别把用户锁在门外。
+const jwksCache = new Map<string, VerificationKey>();
+let jwksFetchedAt = 0;
+const JWKS_TTL_MS = 60 * 60 * 1000;
+
+async function fetchJwks(supabaseUrl: string): Promise<void> {
+  const fetcher = proxyAwareFetch() ?? fetch;
+  const response = await fetcher(
+    `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
+  );
+  if (!response.ok) throw new Error(`jwks fetch failed: ${response.status}`);
+  const body = (await response.json()) as {
+    keys?: Array<Record<string, unknown>>;
+  };
+  const next = new Map<string, VerificationKey>();
+  for (const jwk of body.keys ?? []) {
+    const kid = jwk.kid;
+    if (typeof kid !== "string") continue;
+    const alg = typeof jwk.alg === "string" ? jwk.alg : "ES256";
+    next.set(
+      kid,
+      await importJWK(jwk as unknown as Parameters<typeof importJWK>[0], alg),
+    );
+  }
+  jwksCache.clear();
+  for (const [kid, key] of next) jwksCache.set(kid, key);
+  jwksFetchedAt = Date.now();
+}
+
+export async function resolveVerificationKey(
+  token: string,
+  env: Pick<ServerEnv, "supabaseUrl">,
+  legacyKey: VerificationKey | null,
+): Promise<VerificationKey | null> {
+  let header: { alg?: string; kid?: string };
+  try {
+    header = decodeProtectedHeader(token);
+  } catch {
+    return null;
+  }
+
+  // 对称签名（老项目）才用 secret；ES256/RS256 走 JWKS
+  if ((header.alg ?? "") === "HS256" && legacyKey) return legacyKey;
+
+  const kid = typeof header.kid === "string" ? header.kid : undefined;
+  const fresh = Date.now() - jwksFetchedAt < JWKS_TTL_MS;
+  if (kid && fresh) {
+    const cached = jwksCache.get(kid);
+    if (cached) return cached;
+  }
+  if (!env.supabaseUrl) return null;
+
+  try {
+    await fetchJwks(env.supabaseUrl);
+  } catch {
+    return kid ? (jwksCache.get(kid) ?? null) : null;
+  }
+  return kid ? (jwksCache.get(kid) ?? null) : null;
+}
+
 export function createSupabaseRequestAuthenticator(
   env: Pick<ServerEnv, "supabaseAnonKey" | "supabaseJwtSecret" | "supabaseUrl">,
 ): RequestAuthenticator {
   jwtPublicKeyPromise = initJwtKey(env);
 
-  // Fallback: remote verification when JWT key is not configured
-  const createUserClient = jwtPublicKeyPromise
-    ? null
-    : createUserSupabaseClientFactory(env);
+  // 本地验签优先；验不了（例如新项目的 ES256 没有对应 kid）再退回远端 getUser()
+  const createUserClient = createUserSupabaseClientFactory(env);
 
   return {
     async authenticate(request) {
@@ -91,11 +156,16 @@ export function createSupabaseRequestAuthenticator(
       const cached = getCachedAuth(accessToken);
       if (cached) return cached;
 
-      // 2. Local JWT verification (preferred)
-      if (jwtPublicKeyPromise) {
+      // 2. Local JWT verification (preferred) —— 按 token 的 alg/kid 选密钥
+      const legacyKey = jwtPublicKeyPromise ? await jwtPublicKeyPromise : null;
+      const verificationKey = await resolveVerificationKey(
+        accessToken,
+        env,
+        legacyKey,
+      );
+      if (verificationKey) {
         try {
-          const key = await jwtPublicKeyPromise;
-          const { payload } = await jwtVerify(accessToken, key, {
+          const { payload } = await jwtVerify(accessToken, verificationKey, {
             audience: "authenticated",
           });
 
