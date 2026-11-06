@@ -1,158 +1,113 @@
-# Lovart vs Look 能力差距审计
+# Lovart vs Look 能力差距审计（修正版）
 
 日期：2026-11-06 ｜ 分支：recovery/windows-dev-20261027
-证据等级说明：**L 侧**（Lovart）= 官方页面正文逐页取证（features / tools / docs / pricing / changelog），
-由两个子代理分别抓取，共 39 条机制 + 10 条未查证；**O 侧**（Look）= 本仓代码静态接线证据（路由表 / 工具表 / 迁移 / 组件）。
-本轮**未起服务做在线验证**（3000/3002/8080 均无监听），所有 O 侧结论标明为静态证据，标记 `[静态]`。
+
+**L 侧（Lovart）** = 官方页面正文逐页取证（features / tools / docs / pricing / changelog）：39 条机制 + 10 条未查证。
+**O 侧（Look）** = 本仓代码接线证据，逐条给出文件与行号。
+
+> ## 修正说明（重要）
+>
+> 本文件第一版有 5 条结论是错的。原因是只在 `agent/`、`canvas-tool-menu` 两处 grep 就下了
+> 「不存在」的判断，没有查 `components/canvas/image-edit-modal.tsx` 与 `lib/canvas-review.ts`。
+>
+> | 第一版写的 | 实际 | 证据 |
+> |---|---|---|
+> | 「巡检代码不存在」 | **存在且完整** | `web/src/lib/canvas-review.ts:183` `reviewCanvas()`；`:372-429` 查 requiredText / forbiddenText / brandColors；`canvas-review-panel.tsx`；`app/canvas/page.tsx:1665` 已把 brief 传进去 |
+> | 「评论→改稿没有桥」 | **有，逐条可用** | `canvas-share-panel.tsx` `requestRevision()` → `window` 事件 `look:send-message` → `chat-sidebar.tsx:395-408` |
+> | 「扩图完全没有」 | **有** | `image-edit-modal.tsx` 模式 `outpaint`，按 Scale 扩四周由 AI 补 |
+> | 「Edit Text / 拆层完全没有」 | **有** | 同文件模式 `text`（框选改字、保留原字体）与 `layer`（主体分离成透明层） |
+> | 「@ 引用未查证」 | **有，三类** | `packages/shared/src/contracts.ts` mention 联合：`image-model` / `brand-kit-asset` / `skill` |
 
 ---
 
-## 一句话结论
+## 一、已经有、且接线确认（不是「文件在」，是跑得通）
 
-Look 的能力面**不比 Lovart 窄**，差距集中在三处：**已有能力没接线**（brief 存了没人读、评论收得进但进不了改稿、小工具藏在素材库不在画布）、
-**交付档位少一档**（缺可编辑文档 PPTX / HTML 导出）、**生成后的检查环节整体缺失**（他们靠后台巡检形成闭环，我们只有生成前的成本闸门）。
-没有一项是"必须重做架构"才能补的。
+| 能力 | 实现位置 | 说明 |
+|---|---|---|
+| 产物巡检（对照 brief） | `lib/canvas-review.ts` + `canvas-review-panel.tsx` | 逐元素查必含文字 / 禁含文字 / 品牌色，可定位元素、可一键修 |
+| 元素级评论 | `share-service.ts`（`canvas_comments.element_id`）+ 两套 UI | 业主端 resolve、公开端留言；`allow_comments` 关闭时 403 |
+| 评论 → 改稿 | `look:send-message` 事件 → 既有 chat → 既有 `propose_plan` 闸门 | 无第二套审批态 |
+| 图内改文字 | `image-edit-modal` 模式 `text` | 框选 → 输入新字 → 按原样式替换 |
+| 图层拆解 | 模式 `layer` | 主体分离成透明背景新层，可单独移动/下载 |
+| 扩图 | 模式 `outpaint` | 四周按比例扩展、AI 补区域 |
+| 换背景 / 局部重绘 | 模式 `background` / `inpaint` | — |
+| 小工具（放大 / 去背 / 样机） | `assets-page.tsx` `toolLabels` | `upscale` / `remove-background` / `mockup`（入口在素材库，见三-3） |
+| SVG 导出 | `web/src/lib/svg-export.ts` | **真矢量** + 文字转曲开关 + vtracer 描摹；Lovart 只能描摹且画布上不能编辑矢量 |
+| PSD 分层导出 | `server/src/features/export/psd-export.ts` | ag-psd，含压缩开关，文字层带预渲染位图 |
+| ZIP 批量 / PDF | `export/zip.ts` / canvas 页导出 | PDF 一元素一页、宽图自动横版 |
+| 多尺寸派生 | `app/canvas/page.tsx:446-462` | `crop` 几何裁剪 + `customData.derivedFrom` / `derivedAspect`，零成本可撤销 |
+| 委托（定时产出） | `features/commissions/*` + `worker.ts` | recurring/once、`dryRun` 试运行**不动排期**、积分不足跳过并写原因、并发 2 |
+| 批量出图 | `agent/tools/image-generate.ts` | `count` 参数，工具内部顺序排队 N 个单张任务 |
+| 计费单点 | `credits/tier-guard.ts` `calculateCreditCost` | 报价与实际扣费同一函数 |
+| 成本闸门 | `agent/tools/propose-plan.ts` + `ask-user-questions.ts` | 先给方案再生成 |
+| Brand Kit 生效 | `image-generate.ts:541+` | 真被下游读取：色值进 prompt、logo 作参考图 |
+| 可画连接器 | `features/canva/*`、`http/canva.ts` | PPTX 解析成图层；**缺 `CANVA_CLIENT_ID`，自动刷新是死的** |
+| 技能蒸馏 + 市场 | `http/skills-distill.ts`、`skills-marketplace.ts` | 一次成功会话存成技能并落库 |
 
----
+## 二、本轮已修（4 个 commit，双端 tsc 全绿）
 
-## ① 他们有、我们完全没有（按影响交付 / 留存排序）
+| commit | 修了什么 | 为什么算真缺口 |
+|---|---|---|
+| `5930e51` | **brief 注入 agent 上下文**（`<project_brief>`） | 巡检在前端有，agent 看不到 brief，生成时不遵守，只能事后人工点巡检。与 `project_style` 同路径解析注入；`renderBriefBlock` 纯函数 + 6 条单测 |
+| `5c533c9` | 委托运行历史显示 `credits_spent` | 后端一直记，`runs()` 没 select、前端类型也没有 → 用户看不到钱花在哪 |
+| `323b149` | 多条未解决评论**合并成一次改稿** | 原来只能逐条点，客户一次留五六条会把对话切碎、agent 反复推翻自己 |
+| `c3e5858` | **同链接回看历史版本** | `canvases.revision` 只是乐观锁计数器；客户说「上一版更好」时回不去。新增 `canvas_versions` 快照表 + 4 个端点 + 两端 UI |
 
-| # | 能力 | 他们的机制（具体） | 影响 |
-|---|---|---|---|
-| 1 | PPTX 可编辑文字导出 | Slides 生成后可选 `PPTX with editable text`；另有 PDF（图片版式） | 交付：客户要改字就卡死 |
-| 2 | HTML 版式导出 | 仅 Layout 对象可出 HTML | 交付：落地页/邮件场景 |
-| 3 | 图内文字改写（Edit Text） | 只改字不改风格，保留原字体与视觉样式 | 交付：改错字要重出整张 |
-| 4 | 图层拆解（Edit Elements） | 把一张图拆成主体/背景/文字独立层，再合并导出 PSD 或单层导出 | 交付：和 PSD 分层强相关 |
-| 5 | 扩图（Expand / outpainting） | 越界扩画幅以适配比例，与 Smart Resize 配套（方 logo 扩成横幅，两侧 AI 补图） | 交付：多尺寸不只是裁剪 |
-| 6 | 橡皮（Eraser）/ 画布内标记编辑（Touch Edit，单次最多 10 个标记） | 画布上直接圈物改局部；标记进输入框转自然语言 | 体验：改局部要回到对话描述 |
-| 7 | 平台规格预设 | YouTube 2560×1440 / 安全区 1546×423、LinkedIn 1584×396 等硬数值 | 体验：少一次查规格 |
-| 8 | 多角度矩阵（96 种旋转/俯仰/缩放组合） | Subject Mode + Camera Mode | 生成：角色一致性延展 |
-| 9 | SKU × 格式批量矩阵 | 一个已批准主视觉 → 42 SKU × 4 格式 = 168 张，单任务内产出，支持先试跑几个 SKU | 生成：电商批量 |
+验证记录（真实输出）：
+- `canvas_versions` 落库：7 列（id / canvas_id / project_id / label / content / created_by / created_at）、3 条 RLS 策略（SELECT / INSERT / DELETE）、RLS 已开启、迁移已登记。
+- 路由在线验证：`GET /api/canvases/x/versions` → **401**（鉴权生效）；`GET /api/share/<假 token>/versions` → **404 share_not_found**（请求到达业务层）。
+- 正向链路（真 token → 200）**未完成**，原因见「五、阻塞」。
 
-> 第 3/4 项按审计铁律 17 判定为**不自研**：已有按张卖的 API、头部产品已做成订阅内基础功能、
-> 本地可跑的模型不是做得好那批。正确做法只写编排 + 清洗 + 接回自家数据模型。
+## 三、真缺（4 项）
 
----
+| # | 缺口 | 他们的机制 | 我们的现状 | 一句话根因 | 成本 |
+|---|---|---|---|---|---|
+| 1 | **PPTX 可编辑文字导出** | Slides → `PPTX with editable text` | `decks.ts` 存的是自包含 HTML deck；PPTX 只有**导入**解析（`pptx-layers.ts`），无反向导出；仓库无 pptxgenjs | 交付以「文件下载」为中心，缺「可编辑文档」这一档 | 1–2 天 |
+| 2 | Design Research 后台触发 | 用户离开时后台按项目预研，产出带引用 + 情绪板，1/2/4/5 次/天 | `design-research` 工具 + `/api/research` 有，`worker.ts` 里**没有** research 调度 | 调研只是对话内工具，缺「不占用对话」的那一半 | 1 天 |
+| 3 | 画布内放大入口 | 画布顶栏 Upscale 选中即用 | `upscale` 只在素材库页（`assets-page` `toolLabels`） | 结构差：能力在、入口在别处 | 半天 |
+| 4 | 画布元素引用（@ element） | `@` 可引用画布元素 | mention 三类：model / brand-kit-asset / skill，无 element | 引用体系缺一种对象 | 1 天 |
 
-## ② 都有、但我们更弱（报告主体）
+**刻意不做的对标项**（写在这里，免得下一轮又抄一遍）：
+Lovart 的「单次运行 credit 上限」——我们一次委托固定产出一张图，上限就是常数伪装成控件；
+把 `creditsSpent` 显示到历史里才是真需求（已在 `5c533c9` 做掉）。
 
-### 2.1 brief 是空壳——存了、能编辑、没人读
+另有 2 条「做了但没通」：
+- Canva 连接器缺 `CANVA_CLIENT_ID`（`.env.local` 无此键），自动刷新链路死，只能手贴 token。
+- `read_local_folder` 工具需 `LOOMIC_DOCS_ROOT` 才注册，当前未设 → 「资料驱动策划」整条不生效。
 
-- **他们**：Design Review 按 brief + 品牌一致性规则静默巡检，不阻塞操作；命中问题开独立会话，改动前询问，频率 2/4/8/10 次/天（按档位）。
-- **我们**：`canvas.brief`（requiredText / forbiddenText / brandColors / targetSize）迁移齐、`PUT /api/canvases/:id/brief` 齐、`canvas-share-panel.tsx` 能编辑、公开页能显示。全仓 grep：**没有任何位置把 brief 读进 agent 上下文，也没有巡检代码**。面板注释写着"巡检会照着它查"，实际不存在。`[静态]`
-- **一句话根因**：brief 被当成展示数据，没当成执行参数。
-- **怎么改**：① 组 prompt 处注入 brief；② 产物落地前跑一次**确定性**校验（必含文字 / 禁用文字 / 品牌色容差）——文本层与像素都能直接查，不用模型。**1 天**。
+## 四、未查证（不进对比表当事实）
 
-### 2.2 评论收得进，进不了改稿
+原生智能对象 / 调整层 / 蒙版；实时多人协同（只确认到异步评论 + 同链接版本）；画布上限（元素数 / 单文件体积 / 最大像素）；
+REST API 端点 / 鉴权 / 限流 / 单价；外部连接器（Figma / Canva / Slack 均无官方页）；
+**导出是否计费、多尺寸派生是否免费**（官方全无表述，此前「明说不计费」的说法不成立）；CMYK / 300DPI；
+审批状态机（不存在，`/tools/design-approvals` 是内容生成页）；Team 席位权限；单次任务积分硬顶；
+Free 档「30/d」含义；Word 导出（features 文案提到、导出文档没有）。
 
-- **他们**：单条或全部评论加入对话 → Arti 汇总去重成 revision plan → 人编辑/批准 → 才执行。
-- **我们**：元素级评论完整（`canvas_comments.element_id`，业主端 resolve，公开端留言），`share-service.ts` 读评论用 PostgREST 嵌套嵌入一次拿全。但面板上没有"把评论变成改稿"的桥。`[静态]`
-- **根因**：评论是只读展示对象，没翻译成 agent 输入。
-- **怎么改**：面板加一个"用未解决评论改稿"→ 拼成一句自然语言进**既有** chat，走**既有** `propose_plan` 闸门。**不新建** draft/approved 状态机（两套闸门必然漂移）。**半天**。
+## 五、阻塞（环境，不是代码）
 
-### 2.3 小工具在素材库，不在画布
+**这台机器上 Node 侧到 Supabase REST 连不通**：`fetch` 直接 `ECONNRESET`；`curl` 不加代理 HTTP 000，
+加 `-x http://127.0.0.1:7890` 则 200。pg（pooler 5432）正常。Node 22.12 的 undici **不读** `HTTPS_PROXY`，
+`NODE_USE_ENV_PROXY=1` 在 22.12 上尚未生效。
 
-- **他们**：画布顶栏 Upscale / Remove BG / Mockup / Eraser / Edit Elements / Edit Text / Expand / Crop，选中对象即出现。
-- **我们**：`assets-page.tsx` 的 `toolLabels` 只有三个——`upscale`（2x/4x）、`remove-background`（去近白背景）、`mockup`（换背景/样机），**入口在素材库页，画布上没有**。`[静态]`
-- **根因**：结构差，不是功能差——能力都在，用户得先会逛素材库才发现。
-- **怎么改**：画布选中元素时浮现同一组动作，复用现有 assets tools 端点。**1 天**。
+后果：本地起 API 后，分享页与版本接口读库全部失败 → 对**真实存在的 token** 也返回 `share_not_found`。
+也就是说**本机 web/API 的分享链路目前依赖代理才能用**，值得单独查一次（是一直如此，还是网络策略变了）。
 
-### 2.4 同一条链接的多版本
+要在本机做完端到端验证，二选一：
+1. 给服务端 `fetch` 装代理（undici `ProxyAgent`，或 supabase-js `global.fetch`）——改代码；
+2. 换一台不走这条限制的机器 / 网络跑一次「发布 → 回看」。
 
-- **他们**：新版本发布到原链接，评审方默认看最新版，可回看历史版本与评论，评论保留。
-- **我们**：`canvas_revision` 迁移有了，`canvases.ts` 保存时返回 `revision`；但 `share-service.ts` **完全不读 revision**（grep 为空），分享只有一条当前态。`[静态]`
-- **根因**：版本存了没进分享链路。
-- **怎么改**：分享只读接口按 revision 返回 + 版本切换器。**1 天**。
+## 六、施工顺序（按性价比）
 
-### 2.5 多尺寸派生只有几何另一半
-
-- **他们**：one master → 1:1 / 16:9 / 9:16 + print PDF，比例差大时用 AI 补图扩画幅。官方**没有任何一处写明派生不计费**（本轮子代理核过 pricing / FAQ / docs，均无）。
-- **我们**：`canvas/page.tsx` 用 `crop` + `customData.derivedFrom` / `derivedAspect` 派生，纯几何、零成本、可撤销。比例差大时会切主体。`[静态]`
-- **根因**：不是谁更强，是缺另一半——我们缺扩图。
-- **怎么改**：派生后追加可选"扩图"一步（调生图 outpaint 或本地反射填充），默认仍走零成本裁剪。**2 天**。
-
-### 2.6 模型是参数，不是一等公民
-
-- **他们**：30+ 模型由 MCoT 自动路由；`@` 可直接锁模型/Brand Kit/资产/画布元素，优先级高于面板偏好；单次输入硬上限 10 文件 + 10 元素。
-- **我们**：`image-generate.ts` 有 `model` + `inputImages`（assetId → base64）+ 注入的 `brandKitId`（`deps.brandKitId` 真被下游读取，第 541 行起解析 kit 参考图/色值），能力在**工具层**；前端输入框是否支持 `@` 引用未查证。`[静态]`
-- **根因**：模型与引用是 agent 的内部参数，用户看得见的是提示词。
-- **怎么改**：输入框 `@` 补全（资产/Brand Kit/画布元素），映射到工具参数即可，不动管线。**1–2 天**。
-
-### 2.7 委托缺"单次运行花费可见"——但不要补"单次积分上限"
-
-- **他们**：委派可设 `credit limit per run` + 试跑 + 暂停 + 每次运行历史与实际用量；并发 2/4/8/10。
-- **我们**：`commissions` 有 `recurring` / `once`、`dryRun` 试运行（**不动排期**，注释明写）、积分不足跳过并写原因、`creditsSpent` 记在运行记录里、并发 2（`commission-scheduler.ts`）。`[静态]`
-- **判定**：**"单次运行积分上限"不建**——Lovart 的那个控件成立是因为它一次能连跑多步；我们的单次运行固定产出一张图，上限就是常数伪装成控件。
-  真正值得做的是把 `creditsSpent` 显示到运行历史里。**半天**。
-
-### 2.8 Design Research 只在对话里，没有后台
-
-- **他们**：用户离开时后台按项目上下文预研（Google / Pinterest / Behance 等），产出带引用+结论+建议+情绪板，1/2/4/5 次/天。
-- **我们**：`createDesignResearchTool`（只读公开 URL，不编造来源）+ `/api/research` + `design_research_connectors` 迁移，能力在对话里，**有没有定时/离开触发未查证**。`[静态]`
-- **改法**：先核 worker 是否有 research 触发；没有就加一条与 commission 同构的排程。**1 天**。
-
----
-
-## ③ 我们有、他们没有（一行带过）
-
-- **真矢量 SVG**：我们 SVG 导出是真矢量 + 可选文字转曲 + vtracer 描摹；Lovart 的 SVG **只能从 Vectorized object 出**，本质是位图描摹，画布上不能预览/编辑矢量路径。
-- **可画连接器**：PPTX 解析成分层 + 回写，Lovart 官方无任何第三方连接器（Figma/Canva/Slack/Drive 均未查证到页面）。
-- **技能蒸馏 + 技能市场**：`skills-distill` 落库 + marketplace；Lovart 是"跨项目 >3 次自动提炼"。
-- **幂等键 / runId 分组**：重生成不覆盖旧结果且可追溯；Lovart 文档未提。
+1. PPTX 导出（1–2 天，交付硬缺口）
+2. 画布内放大入口（半天，纯 UI 位置）
+3. Research 后台调度（1 天，先核 worker）
+4. @ 画布元素（1 天，动 schema + UI + 工具参数）
+5. 环境：Node → Supabase 代理问题（半天，否则上面每一项都验不了）
 
 ---
 
-## ④ 元差异（≤3 条，不是加功能能补的）
+## 附：Lovart 侧关键数值（供对标，出处见子代理原始抓取）
 
-1. **批量的本质不同**：他们"42 SKU × 4 格式 = 168 张"是**参数矩阵**在一任务内展开；我们"一次 N 张"是**同一 prompt 重复**。要补的不是数量上限，是矩阵维度（SKU 清单 × 尺寸 × 格式）。
-2. **模型可见性不同**：他们把模型做成用户可选/可锁的一等参数（Auto 开关 + `@` 强制）；我们的模型是 agent 内部决策，用户只能旁敲。
-3. **检查在生成后还是生成前**：他们的闭环是"后台巡检发现问题 → 询问后才改"；我们的闸门只在生成前（`propose_plan` 成本确认），**生成后没有环节对照 brief 再看一眼**。
-
----
-
-## ⑤ 施工单（按性价比排序）
-
-| 顺序 | 事项 | 成本档 | 理由 |
-|---|---|---|---|
-| 1 | brief 注入 + 确定性校验 | 1 天 | 只接线，已有表/端点/UI，马上让客户端填的要求真的生效 |
-| 2 | 评论 → 改稿桥（走既有闸门） | 半天 | 纯拼接，评审闭环从"能看"变"能改" |
-| 3 | 画布上的小工具入口（复用 assets tools） | 1 天 | 结构差，功能已在，纯 UI 位置 |
-| 4 | 同链接多版本 | 1 天 | revision 已存，只差分享链路 |
-| 5 | PPTX 可编辑导出 | 1–2 天 | 交付硬缺口，pptxgenjs 映射画布元素即可 |
-| 6 | 输入框 `@` 引用（资产/Brand Kit/元素） | 1–2 天 | 工具参数已在，缺入口 |
-| 7 | 委托运行历史显示 `creditsSpent` | 半天 | 已有变量，缺展示 |
-| 8 | 派生后可选扩图 | 2 天 | 补另一半，默认仍零成本 |
-| 9 | Edit Text / 拆层 | 接 API 半天（需先选供应商） | 按铁律不自研 |
-| 10 | Design Research 后台触发 | 1 天 | 先核 worker 再动 |
-
-顺序原则：**先让已有功能真的生效**（1/2/3/7）→ **再补流程缺口**（4/5/6）→ **最后结构性**（8/9/10）。
-
----
-
-## ⑥ 未查证（原样保留，不进对比表当事实）
-
-- 原生智能对象 / 非破坏调整层 / 蒙版：Lovart docs 均无描述。
-- 实时多人协同（光标 / presence / 同屏编辑）：只确认到异步评论 + 同链接版本。
-- 画布上限（元素数 / 单文件体积 / 单图最大像素）：docs 全无。
-- REST API 端点 / 鉴权 / 限流 / 单价：`/features/ai-design-api` 仅营销句，`/docs` 无 API 章节。
-- 外部连接器（Figma/Canva/Slack/Drive）：未查证到任何官方页面。
-- 导出是否计费、多尺寸派生是否免费：官方**均无表述**（此前认为"明说不计费"的说法不成立）。
-- CMYK + bleed / 300DPI：仅营销页。
-- 审批/签核状态机：**不存在**（`/tools/design-approvals` 是内容生成页，不是审批功能）。
-- Team 席位角色权限、单次任务积分硬顶数值、Free 档"30/d"含义：均未写清。
-- Word 导出：features 索引页文案提到，官方导出格式文档无 → 存疑不计。
-- Free 档是否存在：pricing 只列四档付费，blog 称有 Free → 口径冲突。
-
----
-
-## 附：本轮 O 侧已确认真通的（不是"文件在"，是接了线）
-
-SVG 导出（真矢量 + 文字转曲开关 + vtracer 描摹并给出路径数/颜色数提示）｜PSD 分层（ag-psd，含压缩开关，文字层带预渲染位图）｜ZIP 批量（选中打包，无选中导全部）｜PDF（一元素一页，宽图自动横版）｜
-元素级评论双向（业主 resolve / 公开留言，`allow_comments` 关闭时 403）｜多尺寸派生（derivedFrom 标记 + crop）｜
-委托（recurring/once + dryRun 不动排期 + 积分不足跳过 + 并发 2）｜批量出图（工具内顺序排队 N 个单张任务，每项同构）｜
-报价单点（`calculateCreditCost`，runtime 与 self-use 共用）｜`ask_user_questions` + `propose_plan` 成本闸门｜
-Brand Kit 真被生图工具读取（`deps.brandKitId` → 解析色值/logo 作参考图）｜技能蒸馏落库（`/api/skills`）｜
-画布字体自托管（`/api/fonts/file` + `/api/fonts/web`）。
-
-**已确认"做了但没通"**：Canva 连接器（`process.env.CANVA_CLIENT_ID` 在 `.env.local` 中不存在，自动刷新链路死，只能手贴 token）｜
-`read_local_folder` 工具（需 `LOOMIC_DOCS_ROOT` 才注册，当前未设，整条"资料驱动策划"不生效）。
+单次输入上限 10 文件 / 10 元素；Touch Edit 单次最多 10 标记；Brand Kit 档位 5/10/30/100；
+巡检 2/4/8/10 次/天；Research 1/2/4/5 次/天；并发 2/4/8/10；订阅 2,000 / 3,500 / 11,000 / 27,000 credits 每月；
+Frame 默认 1024×1024；Upscale 2K/4K/8K；视频标准约 5 秒、原生 720p/1080p。
