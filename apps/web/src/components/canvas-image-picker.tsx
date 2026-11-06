@@ -38,11 +38,19 @@ export type SkillMentionItem = {
   description?: string;
 };
 
+export type CanvasElementMentionItem = {
+  kind: "canvas-element";
+  id: string;
+  label: string;
+  elementType: string;
+};
+
 export type MessageMentionPickerItem =
   | CanvasImageItem
   | BrandKitMentionItem
   | ImageModelMentionItem
-  | SkillMentionItem;
+  | SkillMentionItem
+  | CanvasElementMentionItem;
 
 type MessageMentionPickerProps = {
   items: MessageMentionPickerItem[];
@@ -57,6 +65,7 @@ function itemLabel(item: MessageMentionPickerItem): string {
 
 function itemKeywords(item: MessageMentionPickerItem): string[] {
   if (item.kind === "canvas-image") return [item.name];
+  if (item.kind === "canvas-element") return [item.label, item.elementType];
   if (item.kind === "image-model") return [item.label, item.description ?? ""];
   if (item.kind === "skill")
     return [item.label, item.slug, item.description ?? ""];
@@ -65,6 +74,7 @@ function itemKeywords(item: MessageMentionPickerItem): string[] {
 
 function groupTitle(kind: MessageMentionPickerItem["kind"]): string {
   if (kind === "canvas-image") return "This Project";
+  if (kind === "canvas-element") return "On Canvas";
   if (kind === "brand-kit-asset") return "Brand Kit";
   if (kind === "skill") return "Skills";
   return "Model";
@@ -95,6 +105,7 @@ export function MessageMentionPicker({
     },
     {
       "canvas-image": [],
+      "canvas-element": [],
       "brand-kit-asset": [],
       "image-model": [],
       skill: [],

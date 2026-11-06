@@ -55,10 +55,23 @@ export const skillMentionSchema = z.object({
   slug: z.string().min(1),
 });
 
+/**
+ * 画布元素引用：用户在输入框里 @ 了一块具体的元素（那张图 / 那段字）。
+ * 它和「画布图片」的区别是：图片只是素材，元素是**当前画布上的那个对象**，
+ * agent 可以拿这个 id 去 inspect_canvas / manipulate_canvas 动它。
+ */
+export const canvasElementMentionSchema = z.object({
+  mentionType: z.literal("canvas-element"),
+  id: z.string().min(1),
+  label: z.string().min(1),
+  elementType: z.string().min(1).optional(),
+});
+
 export const messageMentionSchema = z.discriminatedUnion("mentionType", [
   imageModelMentionSchema,
   brandKitAssetMentionSchema,
   skillMentionSchema,
+  canvasElementMentionSchema,
 ]);
 
 export const imageGenerationPreferenceSchema = z.object({
@@ -231,10 +244,19 @@ export const skillMentionBlockSchema = z.object({
   slug: z.string().min(1),
 });
 
+export const canvasElementMentionBlockSchema = z.object({
+  type: z.literal("mention"),
+  mentionType: z.literal("canvas-element"),
+  id: z.string().min(1),
+  label: z.string().min(1),
+  elementType: z.string().min(1).optional(),
+});
+
 export const mentionBlockSchema = z.union([
   imageModelMentionBlockSchema,
   brandKitAssetMentionBlockSchema,
   skillMentionBlockSchema,
+  canvasElementMentionBlockSchema,
 ]);
 
 export const contentBlockSchema = z.union([

@@ -477,19 +477,29 @@ export function ChatSidebar({
                 id: mention.id,
                 label: mention.label,
               }
-            : {
-                type: "mention" as const,
-                mentionType: "brand-kit-asset" as const,
-                id: mention.id,
-                label: mention.label,
-                assetType: mention.assetType,
-                ...(mention.textContent !== undefined
-                  ? { textContent: mention.textContent }
-                  : {}),
-                ...(mention.fileUrl !== undefined
-                  ? { fileUrl: mention.fileUrl }
-                  : {}),
-              },
+            : mention.mentionType === "canvas-element"
+              ? {
+                  type: "mention" as const,
+                  mentionType: "canvas-element" as const,
+                  id: mention.id,
+                  label: mention.label,
+                  ...(mention.elementType
+                    ? { elementType: mention.elementType }
+                    : {}),
+                }
+              : {
+                  type: "mention" as const,
+                  mentionType: "brand-kit-asset" as const,
+                  id: mention.id,
+                  label: mention.label,
+                  assetType: mention.assetType,
+                  ...(mention.textContent !== undefined
+                    ? { textContent: mention.textContent }
+                    : {}),
+                  ...(mention.fileUrl !== undefined
+                    ? { fileUrl: mention.fileUrl }
+                    : {}),
+                },
       );
       const userMsg = {
         id: `user-${Date.now()}`,
@@ -821,7 +831,23 @@ export function ChatSidebar({
   handleSendRef.current = (text: string) => void handleSend(text);
 
   // ── Mention picker ──
+  // 画布上的选中元素：让用户能 @「刚才那块」，agent 拿 id 去 inspect/manipulate。
+  const canvasElementMentionItems: MessageMentionPickerItem[] = (
+    selectedCanvasElements ?? []
+  ).map((element) => ({
+    kind: "canvas-element" as const,
+    id: element.id,
+    label:
+      element.type === "text" && element.text?.trim()
+        ? element.text.trim().slice(0, 28)
+        : element.type === "image"
+          ? "画布图片"
+          : `画布${element.type}`,
+    elementType: element.type,
+  }));
+
   const mentionPickerItems: MessageMentionPickerItem[] = [
+    ...canvasElementMentionItems,
     ...(onRequestCanvasImages ? onRequestCanvasImages() : []),
     ...brandKitMentionItems,
     ...imageModelMentionItems,
@@ -837,6 +863,26 @@ export function ChatSidebar({
           mimeType: item.mimeType,
           name: item.name,
         });
+        return;
+      }
+
+      // 画布元素：直接成为一条 mention（同一个元素重复 @ 只留一条）。
+      if (item.kind === "canvas-element") {
+        setMessageMentions((prev) =>
+          prev.some(
+            (m) => m.mentionType === "canvas-element" && m.id === item.id,
+          )
+            ? prev
+            : [
+                ...prev,
+                {
+                  mentionType: "canvas-element" as const,
+                  id: item.id,
+                  label: item.label,
+                  elementType: item.elementType,
+                },
+              ],
+        );
         return;
       }
 

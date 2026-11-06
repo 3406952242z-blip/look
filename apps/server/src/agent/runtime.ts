@@ -271,6 +271,27 @@ function buildMentionXmlBlocks(mentions: MessageMention[]): string[] {
     );
   }
 
+  // 画布元素引用 —— 用户 @ 了画布上某个具体对象，把 id 交给 agent 去动它
+  const mentionedCanvasElements = mentions.filter(
+    (
+      mention,
+    ): mention is Extract<MessageMention, { mentionType: "canvas-element" }> =>
+      mention.mentionType === "canvas-element",
+  );
+  if (mentionedCanvasElements.length > 0) {
+    const elementXml = mentionedCanvasElements
+      .map((mention, i) => {
+        const typeAttr = mention.elementType
+          ? ` type="${escapeXmlAttribute(mention.elementType)}"`
+          : "";
+        return `<canvas_element index="${i + 1}" id="${escapeXmlAttribute(mention.id)}"${typeAttr} display_name="${escapeXmlAttribute(mention.label)}" />`;
+      })
+      .join("\n  ");
+    xmlBlocks.push(
+      `<human_canvas_element_mentions count="${mentionedCanvasElements.length}">\n  ${elementXml}\n  These ids are elements on the canvas the user is looking at right now. Read them with inspect_canvas and change them with manipulate_canvas instead of guessing or re-creating them.\n</human_canvas_element_mentions>`,
+    );
+  }
+
   // Skill mentions — tell the agent to read and follow the mentioned skill
   const mentionedSkills = mentions.filter(
     (mention): mention is Extract<MessageMention, { mentionType: "skill" }> =>
