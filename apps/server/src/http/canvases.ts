@@ -10,6 +10,7 @@ import {
   type PsdElement,
   buildPsd,
 } from "../features/export/psd-export.js";
+import { buildPptx } from "../features/export/pptx-export.js";
 import { traceImage } from "../features/export/vector-trace.js";
 import { createZip } from "../features/export/zip.js";
 
@@ -131,6 +132,57 @@ export async function registerCanvasRoutes(
    * 服务端不栅格化矢量形状，也不假装能：矩形/箭头会被跳过并在响应头里报数，
    * 界面照实告诉用户有几个元素没进去。
    */
+  app.post<{ Params: { canvasId: string } }>(
+    "/api/canvases/:canvasId/export/pptx",
+    async (request, reply) => {
+      try {
+        const user = await options.auth.authenticate(request);
+        if (!user) return sendUnauthorized(reply);
+        // 与 PSD 同源：读服务端的画布内容，不信任客户端传来的元素快照
+        const canvas = await options.canvasService.getCanvas(
+          user,
+          request.params.canvasId,
+        );
+        const content = (canvas?.content ?? {}) as {
+          elements?: PsdElement[];
+          files?: CanvasFileRecord;
+          appState?: { viewBackgroundColor?: string };
+        };
+        const result = await buildPptx({
+          elements: content.elements ?? [],
+          files: content.files ?? {},
+          ...(content.appState?.viewBackgroundColor
+            ? { background: content.appState.viewBackgroundColor }
+            : {}),
+          ...((canvas as { name?: string } | null)?.name
+            ? { title: (canvas as { name?: string }).name as string }
+            : {}),
+        });
+        return reply
+          .header(
+            "content-type",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          )
+          .header(
+            "content-disposition",
+            `attachment; filename="look-${request.params.canvasId.slice(0, 8)}.pptx"`,
+          )
+          .header("x-slide-count", String(result.slides))
+          .header("x-text-layers", String(result.texts))
+          .header("x-image-layers", String(result.images))
+          .header("x-shape-layers", String(result.shapes))
+          .header("x-skipped", JSON.stringify(result.skipped))
+          .send(result.buffer);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "pptx export failed";
+        return reply
+          .code(500)
+          .send({ error: { code: "pptx_export_failed", message } });
+      }
+    },
+  );
+
   app.post<{ Params: { canvasId: string } }>(
     "/api/canvases/:canvasId/export/psd",
     async (request, reply) => {

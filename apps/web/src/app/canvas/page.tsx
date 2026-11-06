@@ -73,6 +73,7 @@ import {
 } from "../../lib/derive-sizes";
 import { randomId } from "../../lib/random-id";
 import {
+  exportCanvasPptx,
   exportCanvasPsd,
   exportCanvasPsdBatch,
   traceCanvasElement,
@@ -481,6 +482,7 @@ function CanvasPageContent() {
    */
   const [exporting, setExporting] = useState(false);
   const [psdExporting, setPsdExporting] = useState(false);
+  const [pptxExporting, setPptxExporting] = useState(false);
   const [psdBatchExporting, setPsdBatchExporting] = useState(false);
   // 体积 vs 兼容：ZIP 压缩能小一半，但 ag-psd 文档说部分软件读不了 —— 让用户自己选
   const [psdCompress, setPsdCompress] = useState(false);
@@ -865,6 +867,40 @@ function CanvasPageContent() {
       setPsdExporting(false);
     }
   }, [canvasId, psdCompress, showDeriveHint]);
+
+  /**
+   * 导出 PPTX：客户拿到的是能自己改字的幻灯片，不是一张图。
+   * 提示里报文字层数，让他知道「改字不用回来找你」成立到什么程度。
+   */
+  const handlePptxExport = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    setPptxExporting(true);
+    try {
+      const result = await exportCanvasPptx(token, canvasId);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `look-${new Date().toISOString().slice(0, 10)}.pptx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const parts = [`${result.textLayers} 个可编辑文字层`];
+      if (result.imageLayers > 0) parts.push(`${result.imageLayers} 张图`);
+      if (result.shapeLayers > 0) parts.push(`${result.shapeLayers} 个形状`);
+      const skippedTotal = Object.values(result.skipped).reduce(
+        (a, b) => a + b,
+        0,
+      );
+      if (skippedTotal > 0)
+        parts.push(`${skippedTotal} 个元素未包含（PPTX 无等价可编辑语义）`);
+      showDeriveHint(`已导出 PPTX：${parts.join(" · ")}`);
+    } catch (err) {
+      console.warn("[canvas] pptx export failed:", err);
+      showDeriveHint("PPTX 导出失败，请重试");
+    } finally {
+      setPptxExporting(false);
+    }
+  }, [canvasId, showDeriveHint]);
 
   /** 整套 PSD：每张图一个独立 PSD（尺寸等于该图本身），打包 zip 下载 */
   const handlePsdBatch = useCallback(async () => {
@@ -1556,6 +1592,17 @@ function CanvasPageContent() {
                 className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {psdExporting ? t("导出中…") : t("导出 PSD")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handlePptxExport()}
+                disabled={pptxExporting}
+                title={t(
+                  "导出 PPTX：文字是真文本层，客户在 PowerPoint / WPS 里能自己改字",
+                )}
+                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                {pptxExporting ? t("导出中…") : t("导出 PPTX")}
               </button>
               <label
                 className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"

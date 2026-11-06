@@ -1139,6 +1139,47 @@ export async function exportCanvasPsdBatch(
   };
 }
 
+/**
+ * 导出 PPTX：文字是真文本层，客户在 PowerPoint / WPS 里能自己改字。
+ * 响应头带着各层计数，界面照实告诉用户「几个文字层、几个图、几个没进去」。
+ */
+export async function exportCanvasPptx(
+  accessToken: string,
+  canvasId: string,
+): Promise<{
+  blob: Blob;
+  slides: number;
+  textLayers: number;
+  imageLayers: number;
+  shapeLayers: number;
+  skipped: Record<string, number>;
+}> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/export/pptx`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  const numberHeader = (name: string) =>
+    Number(response.headers.get(name) ?? 0) || 0;
+  let skipped: Record<string, number> = {};
+  try {
+    skipped = JSON.parse(response.headers.get("x-skipped") ?? "{}");
+  } catch {
+    skipped = {};
+  }
+  return {
+    blob: await response.blob(),
+    slides: numberHeader("x-slide-count"),
+    textLayers: numberHeader("x-text-layers"),
+    imageLayers: numberHeader("x-image-layers"),
+    shapeLayers: numberHeader("x-shape-layers"),
+    skipped,
+  };
+}
+
 /** 描摹：把画布上的一张位图转成 SVG（logo/字标用，照片会翻车） */
 export async function traceCanvasElement(
   accessToken: string,
