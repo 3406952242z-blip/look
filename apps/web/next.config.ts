@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Next 15.5 已经删掉 experimental.webpackBuildWorker：留着它会被 dev overlay
+  // 计成一个 Issue（就是界面上那个「1 Issue」徽标），实际什么也不做。
+  // devIndicators:false 是 Next 15.5 认可的形式，保留。
   devIndicators: false,
-  experimental: {
-    // The Windows recovery environment stalls inside the webpack build worker.
-    ...(process.platform === "win32" ? { webpackBuildWorker: false } : {}),
-  },
   // Same-origin mode: when the page is served straight from :3000 (launcher
   // opens localhost:3000), forward /api to the fastify server. The :8080
   // gateway remains the primary entry (it also handles the WebSocket).
@@ -13,7 +12,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: `http://127.0.0.1:${process.env.LOOMIC_SERVER_PORT || 3001}/api/:path*`,
+        destination: `http://127.0.0.1:${process.env.LOOMIC_SERVER_PORT || 3002}/api/:path*`,
       },
     ];
   },
