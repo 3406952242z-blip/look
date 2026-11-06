@@ -447,6 +447,19 @@ export function CommissionsPage() {
                         {run.durationMs != null && (
                           <span>{(run.durationMs / 1000).toFixed(0)}s</span>
                         )}
+                        {run.status !== "test" && (
+                          <span
+                            className={
+                              run.creditsSpent > 0
+                                ? ""
+                                : "text-emerald-600 dark:text-emerald-400"
+                            }
+                          >
+                            {run.creditsSpent > 0
+                              ? `${run.creditsSpent} 积分`
+                              : "未扣费"}
+                          </span>
+                        )}
                         {run.canvasId && <span>{t("已进画布")}</span>}
                         {run.imageUrl && (
                           <a

@@ -125,6 +125,9 @@ export type CommissionRun = {
   canvasId: string | null;
   error: string | null;
   durationMs: number | null;
+  /** 这一跑实际扣掉的积分；试跑与免费模型为 0。 */
+  creditsSpent: number;
+  model: string | null;
   createdAt: string;
 };
 

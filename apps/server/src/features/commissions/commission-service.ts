@@ -616,6 +616,9 @@ export function createCommissionService(options: {
         canvasId: string | null;
         error: string | null;
         durationMs: number | null;
+        /** 这一跑实际扣了多少积分；试跑与免费模型是 0。 */
+        creditsSpent: number;
+        model: string | null;
         createdAt: string;
       }[]
     > {
@@ -624,7 +627,7 @@ export function createCommissionService(options: {
       const { data, error } = await (client as any)
         .from("commission_runs")
         .select(
-          "id, status, image_url, canvas_id, error, duration_ms, created_at",
+          "id, status, image_url, canvas_id, error, duration_ms, credits_spent, model, created_at",
         )
         .eq("commission_id", id)
         .order("created_at", { ascending: false })
@@ -643,6 +646,8 @@ export function createCommissionService(options: {
           canvas_id: string | null;
           error: string | null;
           duration_ms: number | null;
+          credits_spent: number | null;
+          model: string | null;
           created_at: string;
         }[]
       ).map((row) => ({
@@ -652,6 +657,8 @@ export function createCommissionService(options: {
         canvasId: row.canvas_id,
         error: row.error,
         durationMs: row.duration_ms,
+        creditsSpent: row.credits_spent ?? 0,
+        model: row.model,
         createdAt: row.created_at,
       }));
     },
