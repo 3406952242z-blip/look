@@ -3,6 +3,7 @@ import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 import type { Database } from "@loomic/shared";
 
 import type { ServerEnv } from "../config/env.js";
+import { proxyClientOptions } from "./proxy-fetch.js";
 
 export type AdminSupabaseClient = SupabaseClient<Database>;
 
@@ -20,5 +21,6 @@ export function createAdminSupabaseClient(
       autoRefreshToken: false,
       persistSession: false,
     },
+    ...proxyClientOptions(),
   });
 }

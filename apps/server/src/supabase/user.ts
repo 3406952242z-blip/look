@@ -5,6 +5,7 @@ import { importJWK, jwtVerify } from "jose";
 import type { Database } from "@loomic/shared";
 
 import type { ServerEnv } from "../config/env.js";
+import { proxyAwareFetch } from "./proxy-fetch.js";
 
 export type UserSupabaseClient = SupabaseClient<Database>;
 
@@ -156,6 +157,7 @@ export function createUserSupabaseClientFactory(
       );
     }
 
+    const proxiedFetch = proxyAwareFetch();
     return createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
       auth: {
         autoRefreshToken: false,
@@ -165,6 +167,8 @@ export function createUserSupabaseClientFactory(
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
+        // 配了代理才接管 fetch（见 proxy-fetch.ts：Node 22.12 的内置 fetch 不读 HTTPS_PROXY）
+        ...(proxiedFetch ? { fetch: proxiedFetch } : {}),
       },
     });
   };
