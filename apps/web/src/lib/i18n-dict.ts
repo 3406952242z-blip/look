@@ -474,6 +474,7 @@ export const EN_DICT: Record<string, string> = {
     "No assets yet. Upload an image to get started.",
   还没有记忆: "No memories yet",
   "还没有评论。": "No comments yet.",
+  合并改稿: "Revise together",
   "这个链接只读，不接收意见。":
     "This link is view-only and does not accept feedback.",
   "适合固定产出的物料：每周社媒图、每月节气海报、每天上新图。":

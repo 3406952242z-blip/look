@@ -207,6 +207,31 @@ export function CanvasSharePanel({
 
   const openCount = comments.filter((c) => !c.resolved).length;
 
+  /**
+   * 把「所有未解决评论」一次交给 agent。
+   *
+   * 逐条点「改稿」在客户一次留了五六条意见时会把对话切碎，agent 也可能按顺序
+   * 反复推翻自己。这里合并成一轮，并明确要求先合并重复诉求——但闸门还是原有的
+   * 那一个（句子里写「先给方案我确认」，走既有 propose_plan），不另造审批态。
+   */
+  const requestAllOpenRevisions = () => {
+    const open = comments.filter((c) => !c.resolved);
+    if (open.length === 0) return;
+    const lines = open.map((comment, index) => {
+      const target = comment.elementId ? `[元素 ${comment.elementId}] ` : "";
+      const who = comment.authorName ? `${comment.authorName}：` : "";
+      return `${index + 1}. ${target}${who}${comment.body}`;
+    });
+    const text = [
+      `客户在评审链接里留下了 ${open.length} 条未解决意见，请合并重复诉求后逐条处理：`,
+      ...lines,
+      "先给改稿方案，我确认后再动图；哪一条做不到请直接说明，不要假装已经改好。",
+    ].join("\n");
+    window.dispatchEvent(
+      new CustomEvent("look:send-message", { detail: { text } }),
+    );
+  };
+
   return (
     <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xl">
       <div className="flex items-center justify-between">
@@ -267,9 +292,20 @@ export function CanvasSharePanel({
       </div>
 
       <div>
-        <p className="mb-1 text-[12px] font-medium text-foreground">
-          评论 {openCount > 0 ? `(${openCount} 条待处理)` : ""}
-        </p>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <p className="text-[12px] font-medium text-foreground">
+            评论 {openCount > 0 ? `(${openCount} 条待处理)` : ""}
+          </p>
+          {openCount > 1 && (
+            <button
+              type="button"
+              onClick={requestAllOpenRevisions}
+              className="rounded-md border border-border px-1.5 py-0.5 text-[10.5px] text-foreground hover:bg-muted"
+            >
+              {t("合并改稿")} ({openCount})
+            </button>
+          )}
+        </div>
         {comments.length === 0 ? (
           <p className="text-[11px] text-muted-foreground">
             {t("还没有评论。")}
