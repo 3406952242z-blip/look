@@ -213,4 +213,82 @@ export async function registerShareRoutes(
       return fail(error, reply);
     }
   });
+
+  // ── 版本快照 ────────────────────────────────────────────────────────────
+  // 设计师把「这一刻的画布」发布成一个版本，甲方在分享链接里可以回看历史版本。
+  // 不登录也能读版本列表与单个版本内容 —— 甲方手上只有链接。
+
+  const versionLabelSchema = z.object({
+    label: z.string().trim().max(120).optional(),
+  });
+
+  app.post("/api/canvases/:id/versions", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    const parsed = versionLabelSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: {
+          code: "invalid_request",
+          message: parsed.error.issues[0]?.message ?? "请求无效。",
+        },
+      });
+    }
+    try {
+      return reply.code(201).send({
+        version: await options.shares.publishVersion(
+          user,
+          id,
+          parsed.data.label ?? "",
+        ),
+      });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.get("/api/canvases/:id/versions", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    try {
+      return reply
+        .code(200)
+        .send({ versions: await options.shares.listVersions(user, id) });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.get("/api/share/:token/versions", async (request, reply) => {
+    const { token } = request.params as { token: string };
+    try {
+      return reply
+        .code(200)
+        .send({ versions: await options.shares.listVersionsByToken(token) });
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
+  app.get("/api/share/:token/versions/:versionId", async (request, reply) => {
+    const { token, versionId } = request.params as {
+      token: string;
+      versionId: string;
+    };
+    try {
+      return reply
+        .code(200)
+        .send(await options.shares.readVersionByToken(token, versionId));
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
 }

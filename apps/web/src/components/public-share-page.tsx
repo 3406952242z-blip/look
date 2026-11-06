@@ -41,7 +41,11 @@ type SharePayload = {
   };
   allowComments: boolean;
   comments: PublicComment[];
+  /** 只在看历史版本时出现 */
+  viewedVersion?: { id: string; label: string; createdAt: string };
 };
+
+type VersionItem = { id: string; label: string; createdAt: string };
 
 function serverBase(): string {
   return process.env.NEXT_PUBLIC_SERVER_BASE_URL ?? "";
@@ -61,6 +65,52 @@ export function PublicSharePage({ token }: { token: string }) {
   const [files, setFiles] = useState<Record<string, unknown> | null>(null);
   const [fileProgress, setFileProgress] = useState({ done: 0, total: 0 });
   const fileInputRef = useRef<HTMLDivElement | null>(null);
+  const [versions, setVersions] = useState<VersionItem[]>([]);
+  /** "" = 看最新（当前画布），否则是某个快照 id */
+  const [viewing, setViewing] = useState("");
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${serverBase()}/api/share/${token}/versions`,
+          { signal: AbortSignal.timeout(15_000) },
+        );
+        if (!response.ok) return;
+        const data = (await response.json()) as { versions?: VersionItem[] };
+        setVersions(data.versions ?? []);
+      } catch {
+        // 拿不到版本列表就当没有历史版本，不影响看最新的
+      }
+    })();
+  }, [token]);
+
+  /**
+   * 切版本。历史版本的图片是内嵌 dataURL（快照里的文件可能已从画布删掉），
+   * 所以这里直接把 content.files 交给 Excalidraw，不再逐个去取 /file/ 接口。
+   */
+  const selectVersion = useCallback(
+    async (versionId: string) => {
+      if (versionId === viewing) return;
+      try {
+        const url = versionId
+          ? `${serverBase()}/api/share/${token}/versions/${versionId}`
+          : `${serverBase()}/api/share/${token}`;
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as SharePayload;
+        setViewing(versionId);
+        setFiles(null);
+        setPayload(data);
+        if (versionId) setFiles((data.content.files ?? {}) as never);
+      } catch {
+        // 失败就保持当前视图，不把页面切成错误态
+      }
+    },
+    [token, viewing],
+  );
 
   useEffect(() => {
     void (async () => {
@@ -84,6 +134,9 @@ export function PublicSharePage({ token }: { token: string }) {
 
   useEffect(() => {
     if (!payload) return;
+    // 看历史版本时图片是快照里内嵌的 dataURL（selectVersion 已经塞进 files），
+    // 不要再走 /file/ 逐个下载那条路 —— 快照里的文件可能已经不在当前画布了。
+    if (viewing) return;
     const entries = Object.entries(payload.content.files ?? {});
     if (entries.length === 0) {
       setFiles({});
@@ -223,8 +276,30 @@ export function PublicSharePage({ token }: { token: string }) {
             viewModeEnabled
           />
         )}
-        <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1 text-[12px] font-medium text-neutral-800 shadow">
-          {payload.name} · 只读
+        <div className="absolute left-3 top-3 flex items-center gap-2">
+          <div className="rounded-lg bg-white/90 px-2.5 py-1 text-[12px] font-medium text-neutral-800 shadow">
+            {payload.name} · 只读
+            {viewing ? ` · ${t("历史版本")}` : ""}
+          </div>
+          {versions.length > 0 && (
+            <select
+              value={viewing}
+              onChange={(e) => void selectVersion(e.target.value)}
+              className="rounded-lg bg-white/90 px-2 py-1 text-[12px] text-neutral-800 shadow outline-none"
+            >
+              <option value="">{t("最新版本")}</option>
+              {versions.map((version) => (
+                <option key={version.id} value={version.id}>
+                  {(version.label.trim() || t("未命名版本")) +
+                    " · " +
+                    new Date(version.createdAt).toLocaleDateString("zh-CN", {
+                      month: "numeric",
+                      day: "numeric",
+                    })}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 

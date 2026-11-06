@@ -55,6 +55,13 @@ export type PublicComment = {
   createdAt: string;
 };
 
+/** 快照列表里的一项：只够画一个下拉框，不含内容 */
+export type CanvasVersionSummary = {
+  id: string;
+  label: string;
+  createdAt: string;
+};
+
 export class ShareError extends Error {
   constructor(
     readonly code: string,
@@ -527,6 +534,196 @@ export function createShareService(options: {
       if (error)
         throw new ShareError("brief_update_failed", "保存项目要求失败。", 500);
       return clean;
+    },
+
+    /**
+     * 把画布当前内容存成一个版本快照。
+     *
+     * 只存显式发布的内容：画布一行可能 8MB，每次自动保存都快照会把库和分享页一起拖垮；
+     * 语义上也更对 —— 甲方看到的是「你发布的版本」，画布上的半成品不该外泄。
+     */
+    async publishVersion(
+      user: AuthenticatedUser,
+      canvasId: string,
+      label: string,
+    ): Promise<CanvasVersionSummary> {
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
+      const { data: canvas, error: canvasError } = await client
+        .from("canvases")
+        .select("id, project_id, content")
+        .eq("id", canvasId)
+        .maybeSingle();
+      if (canvasError || !canvas)
+        throw new ShareError("canvas_not_found", "画布不存在或无权访问。", 404);
+
+      const { data, error } = await client
+        .from("canvas_versions")
+        .insert({
+          canvas_id: canvasId,
+          project_id: canvas.project_id,
+          label: label.trim().slice(0, 120),
+          content: canvas.content ?? {},
+          created_by: user.id,
+        })
+        .select("id, label, created_at")
+        .single();
+      if (error || !data) {
+        // 表还没建时给一句能照做的提示，不要抛一个 PGRST205 给用户看。
+        const code = (error as { code?: string } | null)?.code ?? "";
+        if (code === "42P01" || code === "PGRST205")
+          throw new ShareError(
+            "versions_table_missing",
+            "版本表还没建：先执行 supabase/migrations 里的 canvas_versions 迁移。",
+            503,
+          );
+        throw new ShareError("version_publish_failed", "发布版本失败。", 500);
+      }
+      return {
+        id: data.id as string,
+        label: data.label as string,
+        createdAt: data.created_at as string,
+      };
+    },
+
+    async listVersions(
+      user: AuthenticatedUser,
+      canvasId: string,
+    ): Promise<CanvasVersionSummary[]> {
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
+      const { data, error } = await client
+        .from("canvas_versions")
+        .select("id, label, created_at")
+        .eq("canvas_id", canvasId)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) {
+        const code = (error as { code?: string }).code ?? "";
+        // 表没建 / 迁移未跑时，列表当成空，而不是让整个分享面板报错。
+        if (code === "42P01" || code === "PGRST205") return [];
+        throw new ShareError("version_list_failed", "读取版本列表失败。", 500);
+      }
+      return (
+        (data ?? []) as { id: string; label: string; created_at: string }[]
+      ).map((row) => ({
+        id: row.id,
+        label: row.label,
+        createdAt: row.created_at,
+      }));
+    },
+
+    /** 甲方视角：这条链接有哪些历史版本（不需要登录，走管理员客户端） */
+    async listVersionsByToken(
+      shareToken: string,
+    ): Promise<CanvasVersionSummary[]> {
+      const { data: share } = await options.adminClient
+        .from("canvas_shares")
+        .select("canvas_id, revoked")
+        .eq("token", shareToken)
+        .maybeSingle();
+      if (!share || share.revoked)
+        throw new ShareError("share_not_found", "链接已失效或已被撤回。", 404);
+      const { data, error } = await options.adminClient
+        .from("canvas_versions")
+        .select("id, label, created_at")
+        .eq("canvas_id", share.canvas_id as string)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) {
+        const code = (error as { code?: string }).code ?? "";
+        if (code === "42P01" || code === "PGRST205") return [];
+        throw new ShareError("version_list_failed", "读取版本列表失败。", 500);
+      }
+      return (
+        (data ?? []) as { id: string; label: string; created_at: string }[]
+      ).map((row) => ({
+        id: row.id,
+        label: row.label,
+        createdAt: row.created_at,
+      }));
+    },
+
+    /**
+     * 读某个历史版本的内容给甲方看。
+     *
+     * 快照里的图片保持原样内嵌（不做 URL 化）：快照引用的文件可能已经从当前画布删掉了，
+     * 走 /api/share/:token/file/:id 会 404，历史版本就成了破图。版本页访问频率低，
+     * 多传几百 KB 换取「回看就是当年那一眼」是值得的。
+     */
+    async readVersionByToken(
+      shareToken: string,
+      versionId: string,
+    ): Promise<PublicShareRead & { viewedVersion: CanvasVersionSummary }> {
+      const { data: share } = await options.adminClient
+        .from("canvas_shares")
+        .select("canvas_id, allow_comments, revoked, canvas:canvases(id, name)")
+        .eq("token", shareToken)
+        .maybeSingle();
+      if (!share || share.revoked)
+        throw new ShareError("share_not_found", "链接已失效或已被撤回。", 404);
+
+      const embedded = (share as { canvas?: unknown }).canvas;
+      const canvas = (Array.isArray(embedded) ? embedded[0] : embedded) as
+        | { id: string; name: string | null }
+        | null
+        | undefined;
+      if (!canvas)
+        throw new ShareError("canvas_not_found", "画布不存在。", 404);
+
+      const { data: version } = await options.adminClient
+        .from("canvas_versions")
+        .select("id, label, content, created_at")
+        .eq("id", versionId)
+        .eq("canvas_id", canvas.id)
+        .maybeSingle();
+      if (!version)
+        throw new ShareError(
+          "version_not_found",
+          "这个版本不存在，或已被删除。",
+          404,
+        );
+
+      const { data: commentRows } = await options.adminClient
+        .from("canvas_comments")
+        .select("id, element_id, x, y, author_name, body, resolved, created_at")
+        .eq("canvas_id", canvas.id)
+        .order("created_at", { ascending: true });
+
+      return {
+        canvasId: canvas.id,
+        name: canvas.name ?? "未命名",
+        content: version.content,
+        allowComments: share.allow_comments as boolean,
+        comments: (
+          (commentRows ?? []) as {
+            id: string;
+            element_id: string | null;
+            x: number | null;
+            y: number | null;
+            author_name: string;
+            body: string;
+            resolved: boolean;
+            created_at: string;
+          }[]
+        ).map((row) => ({
+          id: row.id,
+          elementId: row.element_id,
+          x: row.x,
+          y: row.y,
+          authorName: row.author_name,
+          body: row.body,
+          resolved: row.resolved,
+          createdAt: row.created_at,
+        })),
+        viewedVersion: {
+          id: version.id as string,
+          label: version.label as string,
+          createdAt: version.created_at as string,
+        },
+      };
     },
   };
 }

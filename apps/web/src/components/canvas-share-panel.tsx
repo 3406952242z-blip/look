@@ -28,6 +28,13 @@ export type CanvasBrief = {
   targetSize?: string;
 };
 
+/** 历史版本（只够画一个列表项，内容在分享页按需拉） */
+export type CanvasVersionItem = {
+  id: string;
+  label: string;
+  createdAt: string;
+};
+
 function serverBase(): string {
   return process.env.NEXT_PUBLIC_SERVER_BASE_URL ?? "";
 }
@@ -54,6 +61,8 @@ export function CanvasSharePanel({
   });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [versions, setVersions] = useState<CanvasVersionItem[]>([]);
+  const [versionLabel, setVersionLabel] = useState("");
 
   const auth = { authorization: `Bearer ${accessToken}` };
 
@@ -232,6 +241,63 @@ export function CanvasSharePanel({
     );
   };
 
+  /**
+   * 版本快照：只发布「这一刻」，不是每次自动保存都快照。
+   *
+   * 甲方要在同一条链接里回看历史版本（客户常说「上一版更好」），而画布一行可能 8MB，
+   * 所以由人显式点发布。发布后面板里能看到列表，甲方那边会多一个版本下拉。
+   */
+  const loadVersions = useCallback(async () => {
+    try {
+      const response = await fetch(
+        `${serverBase()}/api/canvases/${canvasId}/versions`,
+        { headers: auth },
+      );
+      if (!response.ok) return;
+      const body = (await response.json()) as {
+        versions?: CanvasVersionItem[];
+      };
+      setVersions(body.versions ?? []);
+    } catch {
+      // 表还没建 / 网络抖动都不该让面板报错，列表保持空即可
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvasId, accessToken]);
+
+  useEffect(() => {
+    void loadVersions();
+  }, [loadVersions]);
+
+  const publishVersion = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const response = await fetch(
+        `${serverBase()}/api/canvases/${canvasId}/versions`,
+        {
+          method: "POST",
+          headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ label: versionLabel.trim() }),
+        },
+      );
+      const body = (await response.json()) as {
+        version?: CanvasVersionItem;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        setNote(body.error?.message ?? t("发布失败，请重试"));
+        return;
+      }
+      setVersionLabel("");
+      setNote(t("已发布，甲方刷新链接即可回看"));
+      await loadVersions();
+    } catch {
+      setNote(t("发布失败，请重试"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="absolute right-3 top-14 z-30 flex w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-xl">
       <div className="flex items-center justify-between">
@@ -363,6 +429,58 @@ export function CanvasSharePanel({
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="border-t border-border pt-2">
+        <p className="mb-1 text-[12px] font-medium text-foreground">
+          {t("版本快照")} {versions.length > 0 ? `(${versions.length})` : ""}
+        </p>
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-1.5">
+            <input
+              value={versionLabel}
+              onChange={(e) => setVersionLabel(e.target.value)}
+              placeholder={t("这版叫什么（可选）")}
+              className="min-w-0 flex-1 rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
+            />
+            <button
+              type="button"
+              onClick={() => void publishVersion()}
+              disabled={busy}
+              className="shrink-0 rounded-lg bg-foreground px-2 py-1 text-[11px] font-medium text-background disabled:opacity-50"
+            >
+              {t("发布当前版本")}
+            </button>
+          </div>
+          <p className="text-[10px] leading-snug text-muted-foreground">
+            {t("发布后甲方能在同一条链接里回看历史版本；不发布就不对外。")}
+          </p>
+          {versions.length > 0 && (
+            <ul className="flex max-h-[120px] flex-col gap-0.5 overflow-y-auto">
+              {versions.map((version, index) => (
+                <li
+                  key={version.id}
+                  className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground"
+                >
+                  <span className="text-foreground">
+                    {version.label.trim() || t("未命名版本")}
+                  </span>
+                  <span>
+                    {new Date(version.createdAt).toLocaleString("zh-CN", {
+                      month: "numeric",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                  {index === 0 && (
+                    <span className="rounded bg-muted px-1">{t("最新")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="border-t border-border pt-2">

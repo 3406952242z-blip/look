@@ -475,6 +475,18 @@ export const EN_DICT: Record<string, string> = {
   还没有记忆: "No memories yet",
   "还没有评论。": "No comments yet.",
   合并改稿: "Revise together",
+  版本快照: "Versions",
+  发布当前版本: "Publish version",
+  "这版叫什么（可选）": "Version name (optional)",
+  "已发布，甲方刷新链接即可回看":
+    "Published — the client can now review it from the same link.",
+  "发布失败，请重试": "Publishing failed, please retry.",
+  "发布后甲方能在同一条链接里回看历史版本；不发布就不对外。":
+    "After publishing, the client can browse earlier versions from the same link. Unpublished work stays private.",
+  未命名版本: "Untitled version",
+  最新: "Latest",
+  历史版本: "history",
+  最新版本: "Latest version",
   "这个链接只读，不接收意见。":
     "This link is view-only and does not accept feedback.",
   "适合固定产出的物料：每周社媒图、每月节气海报、每天上新图。":
