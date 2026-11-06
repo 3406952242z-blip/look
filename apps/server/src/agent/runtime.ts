@@ -75,6 +75,48 @@ import {
  * Build the text portion of a user message, appending <input_images> XML
  * tags when attachments are present so the LLM can reference them by assetId.
  */
+/**
+ * 客户在分享面板里填的「硬性交付要求」（canvas.brief）。
+ *
+ * 以前这份数据只存在于数据库和前端巡检面板里：agent 完全看不到它，
+ * 于是生成时想怎么写就怎么写，只能靠人事后点一次巡检才发现「要求的字没出现」。
+ * 现在它随每条用户消息注入，让必含文字/禁用文字/限定配色/目标尺寸在生成前
+ * 就是约束，而不是生成后的检查项。
+ */
+export type ProjectBrief = {
+  requiredText?: string[] | undefined;
+  forbiddenText?: string[] | undefined;
+  brandColors?: string[] | undefined;
+  targetSize?: string | undefined;
+};
+
+export function renderBriefBlock(
+  brief: ProjectBrief | null | undefined,
+): string | null {
+  if (!brief) return null;
+  const clean = (values: string[] | undefined): string[] =>
+    (values ?? []).map((v) => v.trim()).filter((v) => v.length > 0);
+  const required = clean(brief.requiredText);
+  const forbidden = clean(brief.forbiddenText);
+  const colors = clean(brief.brandColors);
+  const targetSize = brief.targetSize?.trim() ?? "";
+
+  const lines: string[] = [];
+  if (required.length > 0) lines.push(`必须出现：${required.join(" / ")}`);
+  if (forbidden.length > 0) lines.push(`禁止出现：${forbidden.join(" / ")}`);
+  if (colors.length > 0) lines.push(`限定配色：${colors.join(" / ")}`);
+  if (targetSize) lines.push(`目标尺寸：${targetSize}`);
+  if (lines.length === 0) return null;
+
+  return (
+    `<project_brief>\n` +
+    `客户为这个画布写下的硬性交付要求，逐条必须满足（不是风格建议）：\n` +
+    `${lines.join("\n")}\n` +
+    `出图后请自己对照一遍；无法满足时明说哪一条做不到，不要假装满足。\n` +
+    `</project_brief>`
+  );
+}
+
 export function buildUserMessage(
   prompt: string,
   attachments: ImageAttachment[],
@@ -83,6 +125,7 @@ export function buildUserMessage(
   videoGenerationPreference?: VideoGenerationPreference,
   canvasSummary?: string | null,
   projectStyle?: string | null,
+  projectBrief?: ProjectBrief | null,
 ): { text: string } {
   const xmlBlocks: string[] = [];
 
@@ -97,6 +140,11 @@ export function buildUserMessage(
       `<project_style>\n生成任何图片、设计或排版时必须遵守以下项目风格设定：\n${projectStyle}\n</project_style>`,
     );
   }
+
+  // 客户写下的硬性交付要求（分享面板 brief）：和 style 一样是自动注入的事实，
+  // 不是用户这一句话里说的内容，所以放在用户原话之前。
+  const briefBlock = renderBriefBlock(projectBrief);
+  if (briefBlock) xmlBlocks.push(briefBlock);
 
   const inputImagesXml = buildInputImagesXml(attachments);
   if (inputImagesXml) xmlBlocks.push(inputImagesXml);
@@ -1188,6 +1236,8 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
       try {
         // P1 项目风格文件：resolved in try#1, injected in try#2's user message
         let projectStyle: string | null = null;
+        // 客户写在分享面板里的硬性交付要求，同样 resolved in try#1、注入在 try#2
+        let canvasBrief: ProjectBrief | null = null;
         let agent: LoomicAgent;
         try {
           // Client-supplied model pins (localStorage / initial-prompt sessions)
@@ -1288,13 +1338,14 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               const { data: canvas } = await client
                 .from("canvases")
                 .select(
-                  "project_id, projects!inner(brand_kit_id, style_prompt)",
+                  "project_id, brief, projects!inner(brand_kit_id, style_prompt)",
                 )
                 .eq("id", run.canvasId)
                 .maybeSingle();
               brandKitId = canvas?.projects?.brand_kit_id ?? null;
               projectId = canvas?.project_id ?? null;
               projectStyle = canvas?.projects?.style_prompt ?? null;
+              canvasBrief = (canvas?.brief as ProjectBrief | null) ?? null;
             } catch (err) {
               // Fallback: joined query may fail if FK isn't exposed via PostgREST
               // In that case, try the two-step approach
@@ -1302,10 +1353,11 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
                 const client = options.createUserClient(run.accessToken) as any;
                 const { data: c } = await client
                   .from("canvases")
-                  .select("project_id")
+                  .select("project_id, brief")
                   .eq("id", run.canvasId)
                   .maybeSingle();
                 projectId = c?.project_id ?? null;
+                canvasBrief = (c?.brief as ProjectBrief | null) ?? null;
                 if (c?.project_id) {
                   const { data: p } = await client
                     .from("projects")
@@ -1521,6 +1573,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               run.videoGenerationPreference,
               canvasSummary,
               projectStyle,
+              canvasBrief,
             );
 
             // Build assetId → data URI map for tool-level resolution
@@ -1541,6 +1594,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               run.videoGenerationPreference,
               canvasSummary,
               projectStyle,
+              canvasBrief,
             );
             userMessage = new HumanMessage(enrichedPrompt);
           }
