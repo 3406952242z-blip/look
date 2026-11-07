@@ -71,6 +71,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
 // ---------------------------------------------------------------------------
 
 function GalleryCard({ item }: { item: GalleryItem }) {
+  const { t } = useLocale();
   return (
     <motion.div
       variants={scaleUp}
@@ -122,7 +123,7 @@ export function ShowcaseGallery() {
         <div className="mb-14 md:mb-20">
           <SectionHeader
             title={t("创意无界")}
-            subtitle="探索 AI 驱动的无限设计可能"
+            subtitle={t("探索 AI 驱动的无限设计可能")}
           />
         </div>
 

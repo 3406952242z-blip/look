@@ -853,6 +853,20 @@ export const EN_DICT: Record<string, string> = {
   详细用量: "Usage Details",
   "{n}/天": "{n}/day",
   "{n}/月": "{n}/mo",
+  "导出 PPTX": "Export PPTX",
+  "放大倍数": "Scale factor",
+  包装设计: "Packaging design",
+  建筑设计: "Architecture design",
+  产品设计: "Product design",
+  "探索 AI 驱动的无限设计可能": "Explore infinite AI-driven design possibilities",
+  "AI 驱动的无限设计可能": "Explore infinite AI-driven design possibilities",
+  品牌精品: "Brand premium",
+  方案体验: "Design exploration",
+  拓展思维: "Expand thinking",
+  构思创意: "Ideation",
+  艺术摄影: "Art photography",
+  潮流时尚: "Trend & fashion",
+  数字艺术: "Digital art",
 };
 
 export const ZH_DICT: Record<string, string> = {

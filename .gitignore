@@ -82,3 +82,9 @@ scripts/content/state/
 
 # OCR 语言包本地缓存（每个约 2-5MB，不进版本库）
 apps/server/ocr-langs/
+
+# SQLite database files — accidentally committed via 59a1c34
+state_copy.db
+state_copy.db-*
+*.db-wal
+*.db-shm
