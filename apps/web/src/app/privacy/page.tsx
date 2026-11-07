@@ -5,7 +5,7 @@ import Link from "next/link";
 // 涉及法务定稿的条款（保留期、跨境、代理主体）留白，等确认后再补。
 
 export const metadata: Metadata = {
-  title: "隐私说明 · Look",
+  title: "隐私说明",
   description: "Look 会保存哪些数据、数据流向哪里。",
 };
 

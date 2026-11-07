@@ -5,7 +5,7 @@ import Link from "next/link";
 // 不写 slogan、不写团队规模、不写联系方式 —— 这些还没定。
 
 export const metadata: Metadata = {
-  title: "关于 · Look",
+  title: "关于",
   description:
     "Look 是一个 AI 设计工作台，基于 Loomic（MIT 协议，原作者 fancyboi999）二次开发。",
 };

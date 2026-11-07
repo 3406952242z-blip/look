@@ -24,21 +24,27 @@ const APP_URL =
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
-  title: "Look",
-  description: "AI-powered creative workspace",
+  title: {
+    template: "%s | Look",
+    default: "Look — AI 设计工作台",
+  },
+  description:
+    "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。AI-powered creative workspace.",
   icons: {
     icon: "/favicon.svg",
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Look",
-    description: "AI-powered creative workspace",
+    title: "Look — AI 设计工作台",
+    description:
+      "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Look",
-    description: "AI-powered creative workspace",
+    title: "Look — AI 设计工作台",
+    description:
+      "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
     images: ["/og-image.png"],
   },
 };

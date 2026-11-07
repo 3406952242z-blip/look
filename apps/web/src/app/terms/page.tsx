@@ -5,7 +5,7 @@ import Link from "next/link";
 // 退款政策、SLA、责任上限需要法务确认，这里不编。
 
 export const metadata: Metadata = {
-  title: "服务条款 · Look",
+  title: "服务条款",
   description: "Look 的使用条款：许可、内容所有权、额度与禁止用途。",
 };
 
