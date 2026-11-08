@@ -116,15 +116,15 @@ export default function ExplorePage() {
                       >
                         <img
                           src={work.imageUrl}
-                          alt={work.title}
+                          alt={t(work.title)}
                           className="h-auto w-full object-cover"
                         />
                       </button>
                       <div className="p-4">
-                        <h3 className="font-semibold">{work.title}</h3>
+                        <h3 className="font-semibold">{t(work.title)}</h3>
                         {work.description ? (
                           <p className="mt-1 text-sm text-black/55">
-                            {work.description}
+                            {t(work.description)}
                           </p>
                         ) : null}
                       </div>
@@ -175,18 +175,18 @@ export default function ExplorePage() {
                       className="flex min-h-64 flex-col rounded-[28px] border border-black/10 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.05),0_18px_40px_-28px_rgba(0,0,0,.25)]"
                     >
                       <div className="flex justify-between text-xs uppercase tracking-wider text-black/45">
-                        <span>{skill.category}</span>
+                        <span>{t(skill.category)}</span>
                         <span>{skill.author}</span>
                       </div>
                       <h3 className="mt-8 text-2xl font-semibold">
-                        {skill.name}
+                        {t(skill.name)}
                       </h3>
                       <p className="mt-3 line-clamp-3 text-sm leading-6 text-black/60">
-                        {skill.description}
+                        {t(skill.description)}
                       </p>
                       {examples[0] ? (
                         <p className="mt-4 rounded-xl bg-[#eff1df] p-3 text-sm">
-                          {t("案例")}：{examples[0]}
+                          {t("案例")}：{t(examples[0])}
                         </p>
                       ) : null}
                       <button
@@ -209,11 +209,11 @@ export default function ExplorePage() {
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 p-4 sm:items-center">
           <dialog
             open
-            aria-label={previewSkill.name}
+            aria-label={t(previewSkill.name)}
             className="m-0 max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border-0 bg-white p-7 text-left shadow-2xl"
           >
             <div className="flex justify-between text-xs uppercase tracking-wider text-black/45">
-              <span>{previewSkill.category}</span>
+              <span>{t(previewSkill.category)}</span>
               <button
                 type="button"
                 onClick={() => setPreviewSkill(null)}
@@ -222,10 +222,12 @@ export default function ExplorePage() {
                 {t("关闭")}
               </button>
             </div>
-            <h2 className="mt-4 text-3xl font-semibold">{previewSkill.name}</h2>
+            <h2 className="mt-4 text-3xl font-semibold">
+              {t(previewSkill.name)}
+            </h2>
             <p className="mt-1 text-sm text-black/45">{previewSkill.author}</p>
             <p className="mt-5 text-base leading-7 text-black/70">
-              {previewSkill.description}
+              {t(previewSkill.description)}
             </p>
             {Array.isArray(previewSkill.metadata.examples) &&
             previewSkill.metadata.examples.length ? (
@@ -241,7 +243,7 @@ export default function ExplorePage() {
                         key={example}
                         className="rounded-xl bg-[#f2f3ea] px-4 py-3 text-sm"
                       >
-                        {example}
+                        {t(example)}
                       </li>
                     ))}
                 </ul>

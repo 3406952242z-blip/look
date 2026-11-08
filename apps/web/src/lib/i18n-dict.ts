@@ -1026,6 +1026,32 @@ export const EN_DICT: Record<string, string> = {
   关于: "About",
   关于我们: "About us",
   加入团队: "Join the team",
+  简历版面: "Resume layout",
+  "A4 单页简历：左窄深色栏 + 右宽白栏，量化描述，可直接打印":
+    "A4 single-page resume: narrow dark left rail + wide right column, quantified bullets, print-ready",
+  "AI 设计师 A4 单页简历": "AI designer A4 single-page resume",
+  海报设计: "Poster design",
+  "单张海报：一个视觉重心 + 信息层级清晰 + 印刷安全边距":
+    "Single poster: one visual focus + clear hierarchy + print-safe margins",
+  "周末市集 4:5 社媒海报": "Weekend market 4:5 social poster",
+  "咖啡品牌延展到杯套、纸袋和名片":
+    "Coffee brand extended to cup sleeve, bag and business card",
+  品牌延展物: "Brand extension collateral",
+  护肤精华自然光场景主图: "Skincare serum natural-light scene shot",
+  品牌设计师中英双语履历: "Bilingual (ZH/EN) brand designer resume",
+  新手妈妈的一周早餐计划: "New mom's weekly breakfast plan",
+  "城市摄影展 A3 竖版海报": "City photo exhibition A3 vertical poster",
+  小红书封面: "Xiaohongshu cover",
+  "1:1 白底/场景主图：商品占画面 60-70%，卖点短标签，可直接上架":
+    "1:1 white-bg or scene hero: product fills 60-70%, short selling-point labels, list-ready",
+  "3:4 竖版封面：一句钩子标题 + 一个主体 + 强对比配色，适合知识分享与产品种草":
+    "3:4 vertical cover: one hook headline + one subject + high-contrast palette; fits knowledge sharing and product seeding",
+  "把已定的品牌视觉延展到名片/手提袋/杯套/易拉宝，保持锚点一致":
+    "Extend the approved brand identity to business cards / tote / cup sleeve / roll-up banner, keeping anchor elements consistent",
+  "AI 设计入门：3 个少走弯路的方法":
+    "Getting started with AI design: 3 ways to skip the dead ends",
+  "保温杯白底主图 + 三个短卖点":
+    "Thermos white-bg hero + three short selling points",
 };
 
 export const ZH_DICT: Record<string, string> = {
