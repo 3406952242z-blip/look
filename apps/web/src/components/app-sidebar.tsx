@@ -29,7 +29,7 @@ interface NavItem {
 
 const TOP_NAV_ITEMS: NavItem[] = [
   {
-    href: "/tools",
+    href: "/toolbox",
     label: "工具",
     description: "本地图像工具：白底、无缝、换色",
     descriptionEn:
@@ -46,7 +46,7 @@ const TOP_NAV_ITEMS: NavItem[] = [
     icon: "M3 4.5A2.5 2.5 0 0 1 5.5 2h9A2.5 2.5 0 0 1 17 4.5v11a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 15.5zM5.5 3.5c-.55 0-1 .45-1 1v11c0 .55.45 1 1 1h9c.55 0 1-.45 1-1v-11c0-.55-.45-1-1-1zM6 14l2.3-2.6 1.7 1.8 2.1-3 2 3.8zM7 6.5A1.5 1.5 0 1 0 7 9.5a1.5 1.5 0 0 0 0-3z",
   },
   {
-    href: "/explore",
+    href: "/discover",
     label: "探索",
     description: "浏览公开案例、技能与创作者作品",
     descriptionEn: "Browse public cases, skills & creators",
