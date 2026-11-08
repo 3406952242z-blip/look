@@ -36,15 +36,13 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Look — AI 设计工作台",
-    description:
-      "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
+    description: "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Look — AI 设计工作台",
-    description:
-      "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
+    description: "AI 设计工作台：在无限画布上与 AI 协作，从想法到作品。",
     images: ["/og-image.png"],
   },
 };
