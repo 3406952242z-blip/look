@@ -101,10 +101,10 @@ function GalleryCard({ item }: { item: GalleryItem }) {
             color: "oklch(0.18 0 0)",
           }}
         >
-          {item.category}
+          {t(item.category)}
         </span>
         <p className="text-white text-sm font-medium leading-snug">
-          {item.title}
+          {t(item.title)}
         </p>
       </div>
     </motion.div>

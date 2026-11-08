@@ -2,6 +2,7 @@
 
 import { AnimatedCounter } from "@/components/landing/animated-counter";
 import { FadeUp, StaggerContainer } from "@/components/landing/motion";
+import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import React from "react";
 
@@ -28,6 +29,7 @@ const STATS: StatItem[] = [
 // ---------------------------------------------------------------------------
 
 function StatCard({ stat, isLast }: { stat: StatItem; isLast: boolean }) {
+  const { t } = useLocale();
   return (
     <>
       <FadeUp className="flex flex-col items-center gap-1.5 group">
@@ -55,7 +57,7 @@ function StatCard({ stat, isLast }: { stat: StatItem; isLast: boolean }) {
 
         {/* Label */}
         <span className="text-sm text-muted-foreground mt-0.5">
-          {stat.label}
+          {t(stat.label)}
         </span>
       </FadeUp>
 

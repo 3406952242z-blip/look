@@ -178,7 +178,7 @@ export function LandingFooter() {
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
               <p className="text-sm font-semibold text-foreground mb-4">
-                {col.title}
+                {t(col.title)}
               </p>
               <ul className="space-y-0">
                 {col.links.map((link) => (
@@ -187,7 +187,7 @@ export function LandingFooter() {
                       href={link.href}
                       className="block py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors duration-150"
                     >
-                      {link.label}
+                      {t(link.label)}
                     </Link>
                   </li>
                 ))}

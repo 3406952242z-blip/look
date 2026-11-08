@@ -181,6 +181,7 @@ const FEATURES: Feature[] = [
 // ---------------------------------------------------------------------------
 
 function FeatureItem({ feature }: { feature: Feature }) {
+  const { t } = useLocale();
   const Icon = feature.icon;
 
   const textContent = (
@@ -195,12 +196,12 @@ function FeatureItem({ feature }: { feature: Feature }) {
 
       {/* Title */}
       <h3 className="text-2xl md:text-3xl font-bold text-foreground leading-tight">
-        {feature.title}
+        {t(feature.title)}
       </h3>
 
       {/* Description */}
       <p className="text-muted-foreground leading-relaxed text-base">
-        {feature.description}
+        {t(feature.description)}
       </p>
     </ScrollReveal>
   );
@@ -268,7 +269,7 @@ export function FeatureShowcase() {
         <div className="mb-20 md:mb-28">
           <SectionHeader
             title={t("设计，超越生成")}
-            subtitle="Look 不只是生成工具，更是你的智能设计伙伴"
+            subtitle={t("Look 不只是生成工具，更是你的智能设计伙伴")}
             className="[&_h2]:tracking-tighter"
           />
         </div>

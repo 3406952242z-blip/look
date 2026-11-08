@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { useLocale } from "@/lib/i18n";
+import { tTemplate, useLocale } from "@/lib/i18n";
 import { fadeInUp, featureCategories, pricingTiers } from "./pricing-data";
 
 const tierIds = pricingTiers.map((t) => t.id);
@@ -15,6 +15,7 @@ const proIndex = tierIds.indexOf("pro");
 const INITIAL_CATEGORIES = 2;
 
 function CellValue({ value }: { value: string | boolean }) {
+  const { t } = useLocale();
   if (value === true) {
     return (
       <span className="inline-flex items-center justify-center text-foreground">
@@ -25,7 +26,7 @@ function CellValue({ value }: { value: string | boolean }) {
   if (value === false) {
     return <span className="text-muted-foreground">—</span>;
   }
-  return <span>{value}</span>;
+  return <span>{tTemplate(value, t)}</span>;
 }
 
 export function PricingComparison() {
@@ -68,10 +69,10 @@ export function PricingComparison() {
                     i === proIndex ? "bg-accent/5" : ""
                   }`}
                 >
-                  <span>{tier.name}</span>
+                  <span>{t(tier.name)}</span>
                   {tier.badge && i === proIndex && (
                     <span className="mt-1 block text-[10px] font-semibold leading-tight text-accent-foreground">
-                      {tier.badge}
+                      {t(tier.badge)}
                     </span>
                   )}
                 </th>
@@ -108,6 +109,7 @@ function CategoryRows({
 }: {
   category: (typeof featureCategories)[number];
 }) {
+  const { t } = useLocale();
   return (
     <>
       <tr className="bg-muted">
@@ -115,7 +117,7 @@ function CategoryRows({
           colSpan={tierIds.length + 1}
           className="px-4 py-2.5 text-sm font-semibold"
         >
-          {category.name}
+          {t(category.name)}
         </td>
       </tr>
 
@@ -124,7 +126,7 @@ function CategoryRows({
           key={feature.name}
           className="border-b border-border transition-colors hover:bg-muted/50"
         >
-          <td className="px-4 py-3 text-left text-sm">{feature.name}</td>
+          <td className="px-4 py-3 text-left text-sm">{t(feature.name)}</td>
           {tierIds.map((tierId, i) => (
             <td
               key={tierId}

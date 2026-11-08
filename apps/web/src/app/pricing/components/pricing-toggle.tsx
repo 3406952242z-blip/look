@@ -37,7 +37,7 @@ export function PricingToggle({ value, onChange }: PricingToggleProps) {
               value === key ? "text-foreground" : "text-muted-foreground"
             }`}
           >
-            {label}
+            {t(label)}
           </span>
           {key === "yearly" && (
             <span className="bg-accent text-accent-foreground relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none">

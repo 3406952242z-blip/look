@@ -1,9 +1,3 @@
-/**
- * zh -> en 与 en -> zh 双向字典，键就是界面上的原文字符串。
- * t("中文原文") 在这里查英文；反过来查中文。缺词条时 t() 原样返回，不会报错。
- *
- * 由 scripts/normalize-i18n-dict.mts 规范化生成，手工编辑也安全（重复键会被去重）。
- */
 export const EN_DICT: Record<string, string> = {
   Home: "Home",
   Projects: "Projects",
@@ -854,11 +848,12 @@ export const EN_DICT: Record<string, string> = {
   "{n}/天": "{n}/day",
   "{n}/月": "{n}/mo",
   "导出 PPTX": "Export PPTX",
-  "放大倍数": "Scale factor",
+  放大倍数: "Scale factor",
   包装设计: "Packaging design",
   建筑设计: "Architecture design",
   产品设计: "Product design",
-  "探索 AI 驱动的无限设计可能": "Explore infinite AI-driven design possibilities",
+  "探索 AI 驱动的无限设计可能":
+    "Explore infinite AI-driven design possibilities",
   "AI 驱动的无限设计可能": "Explore infinite AI-driven design possibilities",
   品牌精品: "Brand premium",
   方案体验: "Design exploration",
@@ -867,6 +862,170 @@ export const EN_DICT: Record<string, string> = {
   艺术摄影: "Art photography",
   潮流时尚: "Trend & fashion",
   数字艺术: "Digital art",
+  "服务端重采样，输出精确倍数尺寸":
+    "Server-side resampling, precise scale output",
+  "2x / 4x 放大": "2x / 4x upscale",
+  "分层 PSD、提案 PDF、矢量 SVG": "Layered PSD, proposal PDF, vector SVG",
+  "导出 PSD / PDF / SVG": "Export PSD / PDF / SVG",
+  "位图转矢量、文字转路径 · 在画布工具栏":
+    "Bitmap to vector, text to paths · in canvas toolbar",
+  "描摹 / 转曲": "Trace & convert to outlines",
+  "AI 抠图，透明底 PNG · 在画布工具栏":
+    "AI background removal, transparent PNG · in canvas toolbar",
+  最划算: "Best value",
+  "选择 Pro": "Choose Pro",
+  "视频 1080P": "1080p video",
+  高清图片: "HD images",
+  "4 个任务并行": "4 concurrent jobs",
+  "5,000 积分/月": "5,000 credits/mo",
+  天天出活的设计师: "For daily designers",
+  最受欢迎: "Most popular",
+  "选择 Starter": "Choose Starter",
+  "2 个任务并行": "2 concurrent jobs",
+  "1,200 积分/月": "1,200 credits/mo",
+  "偶尔出图，够用": "Light and affordable",
+  标准图片: "Standard images",
+  "1 个任务并行": "1 concurrent job",
+  "每日 50 积分": "50 daily credits",
+  "50 积分/天": "50 credits/day",
+  "先用起来，不花钱": "Start free, no cost",
+  年付: "Yearly",
+  月付: "Monthly",
+  "AI 生成只是起点。在画布上直接修改每一个元":
+    "AI generation is just the start. Edit every element directly on canvas",
+  "精准编辑 -- 像素级控制": "Precision editing — pixel-level control",
+  "上传你的品牌素材，AI 自动理解品牌调性。":
+    "Upload your brand assets — AI learns your brand identity",
+  "风格一致 -- 品牌设计系统": "Style consistency — brand design system",
+  "不是冰冷的指令执行。Look 理解你的设计需求":
+    "Not cold command execution. Look understands your design needs",
+  "智能对话 -- 理解创意意图":
+    "Smart conversations — understand creative intent",
+  "在无限画布上与 AI 协作。从一个简单的想法":
+    "Collaborate with AI on an infinite canvas. Start with a simple idea",
+  "AI Canvas -- 画布级创作": "AI Canvas — canvas-level creation",
+  服务可用性: "Service availability",
+  "AI 模型": "AI models",
+  设计作品: "Design works",
+  创作者: "Creators",
+  "Look 不只是生成工具，更是你的智能设计伙伴":
+    "Look isn't just a generator — it's your intelligent design partner",
+  "{n} 积分/天": "{n} credits/day",
+  "{n} 积分/月": "{n} credits/mo",
+  "{n} 个并行任务": "{n} concurrent jobs",
+  "额度过期不累计，按月重置": "Credits reset monthly, no rollover",
+  每天自动领取额度: "Auto-claim credits daily",
+  标准分辨率: "Standard resolution",
+  高清分辨率: "HD resolution",
+  超高清分辨率: "Ultra HD resolution",
+  "/ 月（年付）": "/ mo (billed yearly)",
+  永久免费: "Free forever",
+  查看: "View",
+  选择旗舰版: "Choose Ultra",
+  选择专业版: "Choose Pro",
+  团队版: "Business",
+  旗舰版: "Ultra",
+  专业版: "Pro",
+  入门版: "Starter",
+  免费版: "Free",
+  每日: "Daily",
+  视频: "Video",
+  选择入门版: "Choose Starter",
+  高产出工作室: "High-output studio",
+  "选择 Ultra": "Choose Ultra",
+  规模化生产: "Production at scale",
+  "选择 Business": "Choose Business",
+  超高清图片: "Ultra HD images",
+  创作能力: "Creative capability",
+  最高图片分辨率: "Max image resolution",
+  超高清: "Ultra HD",
+  标准: "Standard",
+  最高视频分辨率: "Max video resolution",
+  并发任务: "Concurrent jobs",
+  积分与用量: "Credits & usage",
+  每月积分: "Monthly credits",
+  "0（按日领取）": "0 (claimed daily)",
+  每日领取: "Daily claim",
+  "积分是怎么扣的？": "How are credits charged?",
+  "按模型和档位扣。图片大致 4–40 积分一张（标准档便宜、超清档最贵，模型之间也不同）；视频按秒计费。每次生成前会先给出报价，你能看到这一单要花多少再决定。":
+    "Charged by model and tier. Images cost roughly 4-40 credits each (standard tier cheapest, ultra HD the most expensive, and models differ); video is billed per second. You get a quote before each generation, so you see the cost before committing.",
+  "积分会累积到下个月吗？": "Do credits roll over?",
+  "免费档的每日额度当天有效，第二天重新领取；订阅积分按月发放。用兑换码充进来的积分进的是账户余额，不会过期。":
+    "Free-tier daily credits expire the same day and refresh the next; subscription credits are granted monthly. Credits topped up with a redeem code go into your account balance and never expire.",
+  "怎么付款？": "How do I pay?",
+  "目前开通的是兑换码：转账后拿到一串 16 位码，在应用里「额度 → 我有兑换码」输入即可到账。在线支付（Lemon Squeezy）需要部署方先配置商户密钥才会启用，没配的时候点升级按钮会直接告诉你原因，不会假装在下单。":
+    "Redeem codes are the only method enabled today: transfer payment, receive a 16-character code, and enter it under Credits - I have a redeem code. Online checkout (Lemon Squeezy) requires the operator to configure merchant keys first; when it is not configured, the upgrade button explains why instead of pretending to place an order.",
+  "可以升级或降级吗？": "Can I upgrade or downgrade?",
+  "目前没有自助订阅变更。需要更高额度时，用兑换码充值即可；要改套餐请通过你购买时的渠道联系运营方。":
+    "There is no self-serve plan change yet. Top up with a redeem code when you need more; to switch plans, contact the operator through the channel you purchased from.",
+  "余额不足会怎样？": "What happens when I run out of credits?",
+  "生成会被拦下并提示余额不足，不会先扣钱再失败，也不会偷偷降级成便宜模型。":
+    "The generation is blocked with an insufficient-credits message. Nothing is charged for a failed run, and there is no silent downgrade to a cheaper model.",
+  "我的作品和数据存在哪里？": "Where are my works and data stored?",
+  "存在这套部署自己连接的 Supabase 里，具体存了什么、发往哪些模型供应商，写在「隐私说明」页。":
+    "In the Supabase project this deployment connects to. What is stored and which model providers receive it is documented on the Privacy page.",
+  "在无限画布上与 AI 协作。从一个简单的想法开始，AI 帮你构建完整的设计系统——布局、配色、排版，一切所见即所得。":
+    "Work with AI on an infinite canvas. Start from a simple idea and AI builds a complete design system - layout, palette, typography, all WYSIWYG.",
+  "不是冰冷的指令执行。Look 理解你的设计需求，主动提出建议，在对话中迭代出最佳方案。":
+    "Not cold command execution. Look understands your design intent, suggests directions, and iterates to the best result in conversation.",
+  "上传你的品牌素材，AI 自动理解品牌调性。无论生成多少作品，始终保持风格统一。":
+    "Upload your brand assets and AI learns the brand's tone. However many pieces you generate, the style stays consistent.",
+  "AI 生成只是起点。在画布上直接修改每一个元素，精确调整到你满意为止。":
+    "AI generation is just the start. Edit every element directly on the canvas and fine-tune until it is right.",
+  "灵活定价，按需选择": "Flexible pricing, pick what you need",
+  "下单请求失败，请稍后再试。":
+    "Checkout request failed, please try again later.",
+  一次点击就出结果: "One click, done",
+  "白底 / 无缝 / 换个颜色": "White background / seamless tile / recolor",
+  "图上文字变可编辑图层，底图自动擦字":
+    "Text becomes an editable layer; the background is cleaned up automatically",
+  "梦幻水母 -- AI 数字雕塑": "Dream Jellyfish - AI digital sculpture",
+  "朋克牛仔 -- AI 时尚造型": "Punk Denim - AI fashion styling",
+  "暗调飘逸 -- AI 风格化写真": "Moody Flow - AI stylized portrait",
+  创意拼贴: "Creative collage",
+  "东方美学 -- AI 混合媒体创作": "Eastern Aesthetic - AI mixed media",
+  静物写真: "Still life",
+  "复古珠宝盒 -- AI 精致静物": "Vintage Jewelry Box - AI fine still life",
+  时尚大片: "Fashion editorial",
+  "复古运动风 -- AI 编辑摄影": "Retro Sportswear - AI editorial photography",
+  人像摄影: "Portrait photography",
+  "清新双人 -- AI 自然光写真": "Fresh Duo - AI natural-light portrait",
+  光影摄影: "Light & shadow",
+  "闪光灯下 -- AI 戏剧性光影": "Under Flash - AI dramatic lighting",
+  "关闭 (Esc)": "Close (Esc)",
+  "缩小 (-)": "Zoom out (-)",
+  "放大 (+)": "Zoom in (+)",
+  左右翻转: "Flip horizontal",
+  上下翻转: "Flip vertical",
+  逆时针旋转: "Rotate left",
+  "顺时针旋转 (R)": "Rotate right (R)",
+  重置: "Reset",
+  "{n} 个任务并行": "{n} concurrent jobs",
+  描述你的想法: "Describe your idea",
+  "用自然语言描述你想要的设计，或上传参考图片。AI 会理解你的真实意图。":
+    "Describe the design you want in plain language, or upload a reference image. AI reads your real intent.",
+  "AI 智能创作": "AI-driven creation",
+  "Look 分析你的需求，生成多个专业设计方案。从配色到排版，每个细节都经过精心考量。":
+    "Look analyzes your brief and generates several professional options. From palette to typography, every detail is considered.",
+  精细调整: "Fine-tune",
+  "在画布上自由编辑任何元素。满意后一键导出，支持多种格式。":
+    "Edit any element freely on the canvas. When you are happy, export in one click - multiple formats supported.",
+  "从想法到作品，简单到超乎想象":
+    "From idea to finished work - simpler than you would think",
+  "{n} 积分": "{n} credits",
+  "视频 {n}": "Video {n}",
+  产品: "Product",
+  功能介绍: "Features",
+  更新日志: "Changelog",
+  产品路线图: "Roadmap",
+  资源: "Resources",
+  帮助文档: "Help docs",
+  设计博客: "Design blog",
+  社区论坛: "Community forum",
+  模板市场: "Template marketplace",
+  关于: "About",
+  关于我们: "About us",
+  加入团队: "Join the team",
 };
 
 export const ZH_DICT: Record<string, string> = {

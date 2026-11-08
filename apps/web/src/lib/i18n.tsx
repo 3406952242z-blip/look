@@ -75,3 +75,28 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 export function useLocale() {
   return useContext(LocaleContext);
 }
+
+/**
+ * 翻译「已经插过值」的动态文案。
+ *
+ * 定价卡片这类地方，文案是 `${n} 个任务并行` 拼出来的成品字符串，
+ * 直接 t() 查不到（字典里存的是 `{n} 个任务并行` 占位键）。
+ * 这里先按模板把数字提出来，再查占位键还原。
+ */
+const TEMPLATE_PATTERNS: Array<{ re: RegExp; key: string }> = [
+  { re: /^([\d,.]+) 积分\/月$/, key: "{n} 积分/月" },
+  { re: /^每日 ([\d,.]+) 积分$/, key: "{n} 积分/天" },
+  { re: /^([\d,.]+) 个任务并行$/, key: "{n} 个任务并行" },
+  { re: /^([\d,.]+) 个并行任务$/, key: "{n} 个并行任务" },
+  { re: /^([\d,.]+) 积分$/, key: "{n} 积分" },
+  { re: /^([\d,.]+) 积分\/天$/, key: "{n} 积分/天" },
+  { re: /^视频 (\S+)$/, key: "视频 {n}" },
+];
+
+export function tTemplate(text: string, t: (zh: string) => string): string {
+  for (const { re, key } of TEMPLATE_PATTERNS) {
+    const m = text.match(re);
+    if (m) return t(key).replace("{n}", m[1] as string);
+  }
+  return t(text);
+}

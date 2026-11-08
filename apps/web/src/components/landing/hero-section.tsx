@@ -376,10 +376,10 @@ export function HeroSection() {
           className="mt-6 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tighter bg-gradient-to-r from-foreground via-foreground to-muted-foreground bg-clip-text text-transparent"
         >
           <span className="block">
-            <TypewriterText text="创造力的边界" speed={60} delay={200} />
+            <TypewriterText text={t("创造力的边界")} speed={60} delay={200} />
           </span>
           <span className="block">
-            <TypewriterText text="不止是星辰大海" speed={60} delay={640} />
+            <TypewriterText text={t("不止是星辰大海")} speed={60} delay={640} />
           </span>
         </motion.h1>
 

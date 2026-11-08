@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { tTemplate, useLocale } from "@/lib/i18n";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Crown, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -29,6 +30,7 @@ export function PricingCard({
   currentPlan,
   onCheckout,
 }: PricingCardProps) {
+  const { t } = useLocale();
   const price =
     billingPeriod === "monthly" ? tier.monthlyPrice : tier.yearlyPrice;
   const isCurrentPlan = currentPlan === tier.id;
@@ -64,7 +66,7 @@ export function PricingCard({
     const buttonContent = loading ? (
       <Loader2 className="h-4 w-4 animate-spin" />
     ) : (
-      tier.cta
+      t(tier.cta)
     );
 
     if (tier.ctaVariant === "accent") {
@@ -135,15 +137,17 @@ export function PricingCard({
       {/* Badge */}
       {tier.badge && (
         <span className="bg-accent text-accent-foreground absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap">
-          {tier.badge}
+          {t(tier.badge)}
         </span>
       )}
 
       {/* Name */}
-      <h3 className="text-foreground text-lg font-semibold">{tier.name}</h3>
+      <h3 className="text-foreground text-lg font-semibold">{t(tier.name)}</h3>
 
       {/* Description */}
-      <p className="text-muted-foreground mt-1 text-sm">{tier.description}</p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t(tier.description)}
+      </p>
 
       {/* Price */}
       <div className="mt-5">
@@ -166,7 +170,9 @@ export function PricingCard({
       </div>
 
       {/* Credit label */}
-      <p className="text-muted-foreground mt-2 text-sm">{tier.creditLabel}</p>
+      <p className="text-muted-foreground mt-2 text-sm">
+        {tTemplate(tier.creditLabel, t)}
+      </p>
 
       {/* Divider */}
       <div className="bg-border my-5 h-px" />
@@ -176,7 +182,7 @@ export function PricingCard({
         {tier.features.map((feature) => (
           <li key={feature} className="flex items-start gap-2 text-sm">
             <Check className="text-foreground mt-0.5 size-4 shrink-0" />
-            <span>{feature}</span>
+            <span>{tTemplate(feature, t)}</span>
           </li>
         ))}
       </ul>

@@ -18,11 +18,11 @@ import { Modal } from "@/components/ui/modal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { runAssetTool, uploadAsset } from "@/lib/assets-api";
 import {
   createExcalidrawImageElement,
   fetchAsDataURL,
 } from "@/lib/canvas-elements";
-import { runAssetTool, uploadAsset } from "@/lib/assets-api";
 import { getServerBaseUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
 import { editImageDirect } from "@/lib/server-api";

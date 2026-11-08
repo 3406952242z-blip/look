@@ -49,7 +49,7 @@ export function PricingFAQ() {
                 className="hover:bg-muted/30 flex w-full cursor-pointer items-center justify-between px-6 py-5 text-left transition-colors"
               >
                 <span className="text-foreground text-base font-medium pr-4">
-                  {item.question}
+                  {t(item.question)}
                 </span>
                 <motion.span
                   animate={{ rotate: isOpen ? 180 : 0 }}
@@ -72,7 +72,7 @@ export function PricingFAQ() {
                     className="overflow-hidden"
                   >
                     <p className="text-muted-foreground px-6 pb-5 text-sm leading-relaxed">
-                      {item.answer}
+                      {t(item.answer)}
                     </p>
                   </motion.div>
                 )}

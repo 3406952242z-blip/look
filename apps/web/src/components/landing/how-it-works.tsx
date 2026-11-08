@@ -47,6 +47,7 @@ const STEPS: Step[] = [
 // ---------------------------------------------------------------------------
 
 function StepCard({ step, isLast }: { step: Step; isLast: boolean }) {
+  const { t } = useLocale();
   const Icon = step.icon;
 
   return (
@@ -91,12 +92,12 @@ function StepCard({ step, isLast }: { step: Step; isLast: boolean }) {
 
       {/* Title */}
       <h3 className="text-xl font-semibold text-foreground mb-3">
-        {step.title}
+        {t(step.title)}
       </h3>
 
       {/* Description */}
       <p className="text-muted-foreground text-sm leading-relaxed">
-        {step.description}
+        {t(step.description)}
       </p>
 
       {/* Desktop connector arrow (hidden on last card) */}
@@ -136,7 +137,7 @@ export function HowItWorks() {
         <div className="mb-16 md:mb-20">
           <SectionHeader
             title={t("三步开始创作")}
-            subtitle="从想法到作品，简单到超乎想象"
+            subtitle={t("从想法到作品，简单到超乎想象")}
           />
         </div>
 
