@@ -16,6 +16,7 @@ import {
   ApiAuthError,
   createProject,
 } from "@/lib/server-api";
+import { EVENT, track } from "@/lib/track";
 
 /** sessionStorage key used to pass attachments from Home → Canvas auto-send. */
 export const INITIAL_ATTACHMENTS_KEY = "loomic:initial-attachments";
@@ -113,6 +114,11 @@ export function useCreateProject() {
       try {
         const result = await createProject(token, { name: "Untitled" });
         const canvasId = result.project.primaryCanvas.id;
+        track(EVENT.projectCreated, {
+          project_id: result.project.id,
+          withPrompt: Boolean(opts?.prompt),
+          withAttachments: Boolean(opts?.attachments?.length),
+        });
 
         const url = opts?.prompt
           ? `/canvas?id=${canvasId}&prompt=${encodeURIComponent(opts.prompt)}`

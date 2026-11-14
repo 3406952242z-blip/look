@@ -83,6 +83,7 @@ import { registerAllProviders } from "./generation/providers/register-all.js";
 import { registerAssetRoutes } from "./http/assets.js";
 import { registerAuthRoutes } from "./http/auth.js";
 import { registerBrandKitRoutes } from "./http/brand-kits.js";
+import { registerEventRoutes } from "./http/events.js";
 import { registerCanvaRoutes } from "./http/canva.js";
 import { registerCanvasRoutes } from "./http/canvases.js";
 import { registerChatRoutes } from "./http/chat.js";
@@ -345,6 +346,11 @@ export async function buildApp(
     creditService,
     viewerService,
     admin: getAdminClient(),
+  });
+  void registerEventRoutes(app, {
+    auth,
+    admin: getAdminClient(),
+    viewerService,
   });
   void registerResearchRoutes(app, {
     auth,

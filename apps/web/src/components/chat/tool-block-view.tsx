@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useLocale } from "@/lib/i18n";
+import { EVENT, track } from "@/lib/track";
 import type { ToolBlock } from "@loomic/shared";
 import { ChatImage } from "./image-lightbox";
 import {
@@ -196,6 +197,22 @@ export const ToolBlockView = React.memo(function ToolBlockView({
     (a: { type: string }) => a.type === "image",
   );
   const isImageTool = block.toolName === "generate_image";
+
+  // 生图成功事件：以「出现 image artifact」为准（可能先出图后收到 completed，
+  // 也可能断流永远收不到 completed），ref 保证一个工具块只报一次。
+  const successTrackedRef = useRef(false);
+  useEffect(() => {
+    if (!successTrackedRef.current && isImageTool && imageArtifact) {
+      successTrackedRef.current = true;
+      track(EVENT.generationSucceeded, {
+        tool: "generate_image",
+        model:
+          ((block.input as Record<string, unknown> | undefined)?.model as
+            | string
+            | undefined) ?? null,
+      });
+    }
+  }, [isImageTool, imageArtifact, block.input]);
   const isVideoTool = block.toolName === "generate_video";
   const isMediaTool = isImageTool || isVideoTool;
   const mediaError =

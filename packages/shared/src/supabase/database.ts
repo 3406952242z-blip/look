@@ -1123,6 +1123,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      analytics_events: {
+        Row: {
+          id: number;
+          user_id: string | null;
+          workspace_id: string | null;
+          session_key: string | null;
+          name: string;
+          props: Json;
+          path: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          session_key?: string | null;
+          name: string;
+          props?: Json;
+          path?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          session_key?: string | null;
+          name?: string;
+          props?: Json;
+          path?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       design_research_reports: {
         Row: {
           id: string;

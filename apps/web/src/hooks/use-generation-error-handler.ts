@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useTierLimitToast } from "@/components/credits/tier-limit-toast";
 import { useToast } from "@/components/toast";
 import { ApiApplicationError } from "@/lib/server-api";
+import { EVENT, track } from "@/lib/track";
 
 const TIER_LIMIT_CODES = new Set([
   "concurrency_limit",
@@ -31,17 +32,20 @@ export function useGenerationErrorHandler() {
       if (!(error instanceof ApiApplicationError)) {
         // Not an application error — log for debugging, show generic toast to user
         console.error("[generation-error] Unexpected error:", error);
+        track(EVENT.generationFailed, { code: "unexpected" });
         showErrorToast("生成失败，请重试。");
         return false;
       }
 
       // Credit-insufficient: caller should open CreditInsufficientDialog
       if (error.code === "insufficient_credits") {
+        track(EVENT.generationFailed, { code: error.code });
         return true;
       }
 
       // Tier limit errors: show toast notification
       if (TIER_LIMIT_CODES.has(error.code)) {
+        track(EVENT.generationFailed, { code: error.code });
         showTierLimit({ code: error.code, message: error.message });
         return true;
       }
@@ -52,6 +56,7 @@ export function useGenerationErrorHandler() {
         error.code,
         error.message,
       );
+      track(EVENT.generationFailed, { code: error.code });
       showErrorToast("生成失败，请重试。");
       return false;
     },

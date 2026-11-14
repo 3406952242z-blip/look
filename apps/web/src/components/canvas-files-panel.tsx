@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n";
+import { EVENT, track } from "@/lib/track";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 // biome-ignore lint/suspicious/noExplicitAny: Excalidraw API/element has no public type
@@ -170,6 +171,7 @@ export function CanvasFilesPanel({
 
   const handleDownload = useCallback((file: ImageFile) => {
     if (!file.dataURL) return;
+    track(EVENT.exportCompleted, { kind: "files_panel", format: "png" });
     const a = document.createElement("a");
     a.href = file.dataURL;
     a.download = `${file.name}.png`;
