@@ -21,6 +21,7 @@ import type { UploadService } from "../features/uploads/upload-service.js";
 import { generateImage } from "../generation/image-generation.js";
 import {
   firstAvailableImageModelId,
+  getDefaultImageModelId,
   resolveImageProviderName,
 } from "../generation/providers/registry.js";
 import { createUserSupabaseClientFactory } from "../supabase/user.js";
@@ -200,7 +201,12 @@ export async function registerGenerateRoutes(
       );
     }
 
-    const model = payload.model ?? firstAvailableImageModelId();
+    // 顺序：请求指定 → 部署首选（IMAGE_DEFAULT_MODEL）→ 第一个已注册模型。
+    // 只用 firstAvailable 会让配好的默认模型失效，落到任意 provider 的首项。
+    const model =
+      payload.model ??
+      getDefaultImageModelId() ??
+      firstAvailableImageModelId();
     if (!model) {
       return reply.code(400).send(
         applicationErrorResponseSchema.parse({
