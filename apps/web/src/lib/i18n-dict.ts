@@ -1,5 +1,7 @@
 export const EN_DICT: Record<string, string> = {
   Home: "Home",
+  "项目数已达当前套餐上限，升级后可继续创建":
+    "Project limit reached for your plan. Upgrade to create more.",
   Projects: "Projects",
   "Brand Kit": "Brand Kit",
   Skills: "Skills",
@@ -1135,4 +1137,6 @@ export const ZH_DICT: Record<string, string> = {
   "Usage Details": "详细用量",
   "{n}/day": "{n}/天",
   "{n}/mo": "{n}/月",
+  "Project limit reached for your plan. Upgrade to create more.":
+    "项目数已达当前套餐上限，升级后可继续创建",
 };

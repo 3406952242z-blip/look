@@ -335,10 +335,16 @@ export async function buildApp(
   void registerBrandKitRoutes(app, {
     auth,
     brandKitService,
+    creditService,
+    viewerService,
+    admin: getAdminClient(),
   });
   void registerProjectRoutes(app, {
     auth,
     projectService,
+    creditService,
+    viewerService,
+    admin: getAdminClient(),
   });
   void registerResearchRoutes(app, {
     auth,

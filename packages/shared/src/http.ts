@@ -84,6 +84,8 @@ export const applicationErrorCodeSchema = z.enum([
   "project_delete_failed",
   "project_not_found",
   "project_slug_taken",
+  "project_limit_reached",
+  "brand_kit_limit_reached",
   "project_update_failed",
   "session_not_found",
   "settings_not_found",

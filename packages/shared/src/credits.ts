@@ -50,7 +50,10 @@ export interface PlanConfig {
   maxProjects: number;
   /** Max brand kits allowed */
   maxBrandKits: number;
-  /** Whether watermark is applied to generated content */
+  /**
+   * @deprecated 产品未实现水印差异，且已明确「生图一律无水印」。
+   * 保留字段仅为兼容旧读数，永远为 false，不得写进定价页卖点。
+   */
   watermark: boolean;
   /** Monthly price in USD */
   monthlyPrice: number;
@@ -68,7 +71,7 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
     maxVideoResolution: "720p",
     maxProjects: 3,
     maxBrandKits: 1,
-    watermark: true,
+    watermark: false,
     monthlyPrice: 0,
     yearlyPrice: 0,
   },

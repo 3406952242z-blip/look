@@ -9,10 +9,17 @@ import {
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
 
+import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
+import type { CreditService } from "../features/credits/credit-service.js";
+import {
+  PlanLimitError,
+  assertQuota,
+} from "../features/credits/plan-limits.js";
 import {
   type ProjectService,
   ProjectServiceError,
 } from "../features/projects/project-service.js";
+import type { AdminSupabaseClient } from "../supabase/admin.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
 export async function registerProjectRoutes(
@@ -20,6 +27,9 @@ export async function registerProjectRoutes(
   options: {
     auth: RequestAuthenticator;
     projectService: ProjectService;
+    creditService?: CreditService;
+    viewerService?: ViewerService;
+    admin?: AdminSupabaseClient;
   },
 ) {
   app.get("/api/projects/:projectId", async (request, reply) => {
@@ -108,6 +118,21 @@ export async function registerProjectRoutes(
       }
 
       const payload = projectCreateRequestSchema.parse(request.body);
+
+      // 配额闸门：定价页承诺 maxProjects，这里必须真拦。
+      if (options.creditService && options.viewerService && options.admin) {
+        const viewer = await options.viewerService.ensureViewer(user);
+        const sub = await options.creditService.getSubscription(
+          viewer.workspace.id,
+        );
+        await assertQuota(
+          options.admin,
+          { workspaceId: viewer.workspace.id, userId: user.id },
+          sub.plan,
+          "projects",
+        );
+      }
+
       const project = await options.projectService.createProject(user, payload);
 
       return reply.code(201).send(
@@ -121,6 +146,14 @@ export async function registerProjectRoutes(
           issues: error.issues,
           message: "Invalid request body",
         });
+      }
+
+      if (error instanceof PlanLimitError) {
+        return reply.code(error.statusCode).send(
+          applicationErrorResponseSchema.parse({
+            error: { code: error.code, message: error.message },
+          }),
+        );
       }
 
       return sendProjectError(error, reply, "project_create_failed");

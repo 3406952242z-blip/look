@@ -10,7 +10,12 @@ import { useCallback, useRef, useState } from "react";
 import { useToast } from "@/components/toast";
 import type { ReadyAttachment } from "@/hooks/use-image-attachments";
 import { useAuth } from "@/lib/auth-context";
-import { ApiAuthError, createProject } from "@/lib/server-api";
+import { useLocale } from "@/lib/i18n";
+import {
+  ApiApplicationError,
+  ApiAuthError,
+  createProject,
+} from "@/lib/server-api";
 
 /** sessionStorage key used to pass attachments from Home → Canvas auto-send. */
 export const INITIAL_ATTACHMENTS_KEY = "loomic:initial-attachments";
@@ -28,6 +33,7 @@ export function useCreateProject() {
   const { session, signOut } = useAuth();
   const router = useRouter();
   const { error: toastError } = useToast();
+  const { t } = useLocale();
   const [creating, setCreating] = useState(false);
 
   const signOutRef = useRef(signOut);
@@ -127,11 +133,18 @@ export function useCreateProject() {
           routerRef.current.replace("/login");
           return;
         }
-        toastError("项目创建失败");
+        if (
+          err instanceof ApiApplicationError &&
+          err.code === "project_limit_reached"
+        ) {
+          toastError(t("项目数已达当前套餐上限，升级后可继续创建"));
+          return;
+        }
+        toastError(t("项目创建失败"));
         setCreating(false);
       }
     },
-    [session?.access_token, creating, toastError],
+    [session?.access_token, creating, toastError, t],
   );
 
   return { create, creating };

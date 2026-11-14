@@ -32,7 +32,8 @@ interface PricingPlan {
 // 完全对不上，用户一眼就能看出来。
 //
 // 功能点只写「代码里真的生效」的：积分、并发、分辨率、视频规格。
-// maxProjects / maxBrandKits / watermark 这三个字段业务代码目前没有引用，
+// maxProjects / maxBrandKits 现已由 server/src/features/credits/plan-limits.ts 强制执行；
+// watermark 永久 false（产品决定：生图一律无水印），不作为卖点。
 // 写上去就是虚假宣传，等真做了再补回来。
 
 type T = (zh: string) => string;
