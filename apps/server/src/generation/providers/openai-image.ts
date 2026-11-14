@@ -32,8 +32,13 @@ const OPENAI_IMAGE_MODELS: readonly ModelInfo[] = [
     description: "Image generation and editing with flexible image sizes.",
     iconUrl: ICON_OPENAI,
   },
-  // gemini-3.1-flash-image 已移除：本部署的 relay 不提供该 id，选中即 404。
-  // Gemini 若要走 Google 官方，请用 google-official/* 组的 provider。
+  {
+    id: `${MODEL_PREFIX}gemini-3.1-flash-image`,
+    displayName: "Gemini 3.1 Flash Image",
+    description:
+      "Google's Nano Banana-class image model — fast, strong text rendering and style control.",
+    iconUrl: "https://github.com/google.png",
+  },
 ];
 
 // All sizes are multiples of 16 and stay within the current Image API pixel limits.
@@ -117,9 +122,13 @@ export class OpenAIImageProvider implements ImageProvider {
     const geminiKey = process.env.GEMINI_IMAGE_API_KEY?.trim();
     if (!geminiKey) return this.client;
     if (!this.geminiClient) {
+      // gemini 模型常与主 relay 不同家（如只授予单模型的第三方中转），
+      // 需要自己的 base：GEMINI_IMAGE_API_BASE，缺省才回落到主 base。
+      const geminiBase =
+        process.env.GEMINI_IMAGE_API_BASE?.trim() || this.baseURL;
       this.geminiClient = new OpenAI({
         apiKey: geminiKey,
-        ...(this.baseURL ? { baseURL: this.baseURL } : {}),
+        ...(geminiBase ? { baseURL: geminiBase } : {}),
         timeout: 90_000,
         maxRetries: 1,
       });
