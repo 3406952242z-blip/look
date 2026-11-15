@@ -12,11 +12,10 @@
 </p>
 
 <p align="center">
-  <img width="900" src="docs/images/base-image.png" alt="Look" />
+  <img width="900" src="docs/images/look-home.png" alt="Look workspace" />
 </p>
 
 <p align="center">
-  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
 </p>
 
 
@@ -34,11 +33,10 @@
 </p>
 
 <p align="center">
-  <img width="900" src="docs/images/home-image.png" alt="Look Workspace" />
+  <img width="900" src="docs/images/look-example.png" alt="Generated result" />
 </p>
 
 <p align="center">
-  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
 </p>
 
 
@@ -55,11 +53,10 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 开源，可以自己部署，数据全在你手里。
 
 <p align="center">
-  <img width="900" src="docs/images/canvas-image.png" alt="Look Canvas" />
+  <img width="900" src="docs/images/look-pricing.png" alt="Pricing" />
 </p>
 
 <p align="center">
-  <sub>示意图 · 原项目截图，待替换为本项目实机运行截图</sub>
 </p>
 
 
