@@ -88,3 +88,8 @@ state_copy.db
 state_copy.db-*
 *.db-wal
 *.db-shm
+
+# 桌面安装包的本地运行时（109MB Postgres 二进制），删目录即卸载
+.local-stack/
+# 本地数据库数据目录
+.local-stack-data/
