@@ -8,4 +8,7 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - esbuild
+  # electron / electron-builder 的 postinstall 会下载可执行文件，pnpm 默认拦截
+  - electron
+  - electron-builder
   - sharp
