@@ -175,6 +175,10 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 | **中英运行时切换** | 字典以中文原文为 key，新增文案必须双侧补齐。 |
 | **自己的埋点** | 一张 `analytics_events` 表、一个任何异常都回 `204` 的批量 `POST /api/events`（埋点绝不影响主流程）、`scripts/funnel.mjs` 一屏打印漏斗。不引第三方 SDK，不需要 cookie 同意书。 |
 
+### 📖 深入阅读
+
+- [我们如何把画布从 base64 里救出来](docs/blog/canvas-storage-architecture.md) — storage-first 改造、两套写入约定打架、以及三个"不报错"的坑（PostgREST 静默 0、RLS 假空表、`undefined` 字段被 JSON 吞掉）
+
 ## 🚀 Getting Started
 
 ### Prerequisites
