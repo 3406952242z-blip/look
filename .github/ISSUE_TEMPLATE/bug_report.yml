@@ -1,0 +1,36 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: please check that your `apps/web/.env.local` and root `.env.local` both exist — most "generation failed" reports turn out to be a model API key that is missing or paired with the wrong base URL.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected vs. what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: which
+    attributes:
+      label: Which process logs matter
+      description: web (3000) / api (3002) / worker / gateway (8080)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste the failing request's server output. Strip any API keys first.
+      render: shell
