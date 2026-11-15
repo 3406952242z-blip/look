@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 允许用 LOOK_DIST_DIR 把构建产物写到独立目录。
+  // 用途：在不影响 .next（现有生产构建）的前提下，用另一套环境变量跑一遍，
+  // 例如指向本地 Postgres 栈做端到端验证。
+  ...(process.env.LOOK_DIST_DIR ? { distDir: process.env.LOOK_DIST_DIR } : {}),
   // Next 15.5 已经删掉 experimental.webpackBuildWorker：留着它会被 dev overlay
   // 计成一个 Issue（就是界面上那个「1 Issue」徽标），实际什么也不做。
   // devIndicators:false 是 Next 15.5 认可的形式，保留。
