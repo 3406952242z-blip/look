@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Open-source alternative to <b>Lovart</b> / <b>CapCut Video Studio</b> / <b>Canva AI</b><br/>
+  Open-source alternative to <b>Lovart</b> / <b>Canva AI</b><br/>
   Canvas-based AI creative workspace — no timeline, no templates, just talk.
 </p>
 
@@ -173,11 +173,9 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 
 ### 1. Clone & Install
 
-> 下面是**上游仓库**地址。如果你部署的是本仓库（Look），请换成你自己的仓库地址。
-
 ```bash
-git clone https://github.com/fancyboi999/Loomic.git   # 上游仓库
-cd Loomic
+git clone https://github.com/3406952242z-blip/look.git
+cd look
 pnpm install
 ```
 
@@ -227,7 +225,7 @@ GOOGLE_API_KEY=your-google-api-key             # for Gemini + Imagen + Veo
 
 The database URL above is a direct connection and requires IPv6. If your network does not support IPv6, copy the **Session pooler** URI (port 5432) from your Supabase project's **Connect** dialog into `SUPABASE_DB_URL`. Its host and username differ from the direct connection. Leave `SUPABASE_JWT_SECRET` empty for remote token verification, or set it to a single public JWK object (not a JWKS `{"keys":[...]}` object).
 
-Next.js reads `apps/web/.env.local` separately. Copy `apps/web/.env.local.example` to that path, then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the same public values as the root `.env.local`. Set `NEXT_PUBLIC_SERVER_BASE_URL` to your local API URL (by default `http://localhost:3001`).
+Next.js reads `apps/web/.env.local` separately. Copy `apps/web/.env.local.example` to that path, then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the same public values as the root `.env.local`. Set `NEXT_PUBLIC_SERVER_BASE_URL` to your local API URL (by default `http://localhost:3002`; port 3001 is commonly taken by Android ADB).
 
 Google sign-in needs separate OAuth credentials; `GOOGLE_API_KEY` is only for AI models. To enable the **Continue with Google** button, create a **Web application** OAuth client in Google Auth Platform. Set `http://localhost:3000` as an authorized JavaScript origin and `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback` as an authorized redirect URI. Add the client's ID and secret under **Supabase Dashboard → Authentication → Sign In / Providers → Google**, then enable the provider. In **Authentication → URL Configuration**, allow `http://localhost:3000/auth/callback` as a redirect URL. You can use the seeded email/password accounts without configuring Google OAuth.
 
