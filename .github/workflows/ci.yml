@@ -28,6 +28,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # server / web 的 typecheck 依赖 @loomic/shared 的 dist 产物。
+      # 本地能过是因为之前手动 build 过，干净 runner 上没有，必须先构建。
+      - name: Build shared
+        run: pnpm --filter @loomic/shared build
+
       - name: Typecheck
         run: pnpm typecheck
 
