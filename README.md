@@ -290,44 +290,29 @@ Open http://localhost:3000 and start creating!
 
 ## ☁️ Deployment
 
-### Frontend → Vercel
+本项目有四个进程（web / api / worker / gateway），**不是单体应用**——这一点决定了它能怎么部署。完整步骤见 **[docs/self-hosting.md](docs/self-hosting.md)**，这里只讲关键判断。
+
+| 部分 | 能部署到哪 | 注意 |
+| --- | --- | --- |
+| web（Next.js） | Vercel 或其他 Node 托管 | 需要 SSR，**不能**用静态导出（没有 `out` 目录） |
+| api + worker | 任何能跑长驻 Node 进程的地方（Railway / Fly / VPS / Docker） | 这是**两个入口文件**，靠启动命令区分，不是靠环境变量切换 |
+| 数据库 / 存储 / 认证 | Supabase | 迁移统一走 `scripts/apply-migration.mts` |
+
+`apps/server/Dockerfile` 是 api 和 worker 共用的镜像，区别只在最后跑哪个入口：
 
 ```bash
-# Connect your repo to Vercel, then set:
-# Build Command:   pnpm --filter @loomic/shared build && pnpm --filter @loomic/web build
-# Output Directory: apps/web/out
-# Environment Variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SERVER_BASE_URL
+# api
+node --env-file=/app/.env --import tsx ./src/server.ts
+
+# worker（必须常驻）
+node --env-file=/app/.env --import tsx ./src/worker.ts
 ```
 
-### Backend → Railway
+### 部署前必查三件事
 
-The backend runs as two services from a single Docker image, differentiated by `SERVICE_MODE`:
-
-**API Service:**
-```bash
-SERVICE_MODE=api
-LOOMIC_SERVER_PORT=3001
-```
-
-**Worker Service:**
-```bash
-SERVICE_MODE=worker
-WORKER_ID=railway-w1
-```
-
-Both services share the same environment variables (Supabase, AI keys, etc.).
-
-The `Dockerfile` at `apps/server/Dockerfile` handles the multi-stage build.
-
-### Database → Supabase
-
-```bash
-# Apply all migrations
-supabase db push
-
-# Generate TypeScript types (after schema changes)
-supabase gen types typescript --linked > packages/shared/src/supabase-types.ts
-```
+1. `apps/web/.env.local` **只**放 `NEXT_PUBLIC_*`；`service_role` key 写进去等于公开整个数据库
+2. 单端口反代模式下 `NEXT_PUBLIC_SERVER_BASE_URL` 必须留空，写死 `localhost` 会让所有非本机设备登录失败
+3. worker 挂了不会报错，只表现为「图一直生成中」。用 pm2 / systemd 管住它
 
 ---
 
