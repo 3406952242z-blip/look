@@ -95,3 +95,5 @@ state_copy.db-*
 .local-stack-data/
 # 临时 commit message 文件（.m.txt 的变体）
 .m-*.txt
+# 桌面端/本地验证用的独立构建产物（每台机器自己生成，不进库）
+.next-*/
