@@ -109,3 +109,26 @@ dist-desktop/
 
 # electron-builder 在打包时用 npm 装依赖生成的锁文件（不是本仓库包管理器的）
 apps/desktop/package-lock.json
+
+# ── 开源前摘除：只存在于本机的私有资产 ──────────────────────────
+# 交接卡里有真实密钥清单、私人绝对路径、本机恢复步骤，公开等同泄漏。
+# 需要跨设备同步请另建私有仓库，不要放回这里。
+docs/agent-handoff/
+AGENTS.md
+tmp/
+scripts/ops/
+scripts/recover.ps1
+scripts/decrypt-handoff-backup.cjs
+scripts/deploy-web.mjs
+scripts/deploy-web.sh
+scripts/publish-cleaned-files.mjs
+scripts/see.mjs
+scripts/content/gen-discovery.mjs
+scripts/content/gen-examples.mjs
+scripts/_cleanup-canvas.mts
+scripts/_deck-probe.mts
+scripts/_helpers.mts
+scripts/_i18n-gap.json
+scripts/_peek-*.mts
+scripts/_probe-*.mts
+scripts/_verify-*.mts

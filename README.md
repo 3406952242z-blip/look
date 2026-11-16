@@ -16,10 +16,6 @@
 </p>
 
 <p align="center">
-</p>
-
-
-<p align="center">
   <img src="https://img.shields.io/badge/Next.js-15-black?logo=next.js" alt="Next.js" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
@@ -35,10 +31,6 @@
 <p align="center">
   <img width="900" src="docs/images/look-example.png" alt="Generated result" />
 </p>
-
-<p align="center">
-</p>
-
 
 ---
 
@@ -56,11 +48,27 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
   <img width="900" src="docs/images/look-pricing.png" alt="Pricing" />
 </p>
 
-<p align="center">
-</p>
-
-
 ---
+
+## 🖥️ 桌面版：一个安装包，全程离线
+
+不想配 Supabase、不想租服务器？**Look 有桌面安装包**：双击安装，本地自动拉起 PostgreSQL + PostgREST + API + 界面，作品存在你自己的硬盘上，断网也能打开继续改。
+
+- **零云端依赖**：`apps/desktop/runtime/` 在本地起一套单用户栈。网关用 `/rest/v1`、`/storage/v1`、`/auth/v1` 三个前缀复刻 Supabase 接口（监听 54321），前端代码一行不改就能跑。
+- **数据在你机器上**：Windows 下在 `%APPDATA%\Look\data` —— `pg/`（数据库）、`storage/`（作品文件）、`logs/`（日志）。卸载不会删你的作品。
+- **首次启动自动建号登录**，没有注册流程；想换回登录表单，手动退出一次即可。
+- **唯一还需要联网的**：模型 API key。生图/生视频必须调云端模型，这部分绕不过去。
+
+自己打包（Windows）：
+
+```bash
+pnpm install
+node scripts/build-desktop.mjs              # 构建 standalone 前端（必须前台跑，需要 TTY）
+node scripts/prepare-desktop-resources.mjs  # 收拢运行时资源
+pnpm --filter @loomic/desktop exec electron-builder --win --x64
+```
+
+产物在 `dist-desktop/`：NSIS 安装包 + `win-unpacked` 免安装目录。构建脚本和运行时全部进仓库，没有隐藏步骤。
 
 ## ✨ Features
 
@@ -281,7 +289,7 @@ This starts all services simultaneously:
 | Service | URL | Description |
 |---------|-----|-------------|
 | Web | http://localhost:3000 | Next.js frontend |
-| API Server | http://localhost:3001 | Fastify API + WebSocket |
+| API Server | http://localhost:3002 | Fastify API + WebSocket |
 | Worker | — | Background job processor |
 
 Open http://localhost:3000 and start creating!
@@ -379,7 +387,7 @@ look/
 │   └── json-image-prompt/      #   Image prompt templates
 │
 ├── supabase/
-│   └── migrations/             # Database migrations (18 files)
+│   └── migrations/             # Database migrations (53 files)
 │
 ├── .env.example                # Environment template
 ├── turbo.json                  # Turborepo config
@@ -438,7 +446,7 @@ look/
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `LOOMIC_SERVER_PORT` | `3001` | API server port |
+| `LOOMIC_SERVER_PORT` | `3002` | API server port |
 | `LOOMIC_WEB_ORIGIN` | `http://localhost:3000` | Frontend origin (CORS) |
 | `LOOMIC_AGENT_BACKEND_MODE` | `state` | Agent persistence (`state` or `filesystem`) |
 | `LOOMIC_SKILLS_ROOT` | `../../skills` | Path to skills directory |
