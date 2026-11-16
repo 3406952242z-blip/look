@@ -58,7 +58,7 @@ export function PricingCard({
           disabled
         >
           <Crown className="mr-1.5 h-4 w-4" />
-          Current Plan
+          {t("当前方案")}
         </Button>
       );
     }
@@ -165,7 +165,7 @@ export function PricingCard({
           </motion.div>
         </AnimatePresence>
         {billingPeriod === "yearly" && tier.yearlyPrice > 0 && (
-          <p className="text-muted-foreground mt-1 text-xs">Billed annually</p>
+          <p className="text-muted-foreground mt-1 text-xs">{t("按年计费")}</p>
         )}
       </div>
 

@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 import { createCheckout } from "@/lib/payments-api";
 import { ApiApplicationError } from "@/lib/server-api";
 
+import { useLocale } from "@/lib/i18n";
+
 import { PricingCards } from "./components/pricing-cards";
 import { PricingComparison } from "./components/pricing-comparison";
 import { PricingCTA } from "./components/pricing-cta";
@@ -27,6 +29,7 @@ function openLemonCheckout(url: string) {
 }
 
 export default function PricingPage() {
+  const { t } = useLocale();
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("yearly");
   // 支付通道没开时，把后端说的原因原样显示出来，而不是让按钮看起来坏了
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
@@ -100,18 +103,18 @@ export default function PricingPage() {
         {hasActiveSubscription && (
           <div className="mx-auto mb-6 flex max-w-md items-center justify-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
             <span className="text-muted-foreground">
-              You are on the{" "}
+              {t("你当前使用的是")}{" "}
               <span className="font-medium text-foreground capitalize">
                 {subscription.plan}
               </span>{" "}
-              plan.
+              {t("方案")}
             </span>
             <Link
               href="/settings?tab=billing"
               className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
             >
               <Settings className="h-3.5 w-3.5" />
-              Manage
+              {t("管理")}
             </Link>
           </div>
         )}
