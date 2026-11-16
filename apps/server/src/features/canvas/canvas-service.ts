@@ -180,6 +180,34 @@ export function createCanvasService(options: {
           return custom?.source === "generated";
         });
         if (orphaned.length === 0) return { content: fromClient, restored: 0 };
+
+        // 元素补回来了，**它们引用的文件也必须一起补**。
+        // Excalidraw 是按 element.fileId 去 content.files 里取图渲染的；
+        // 只把 element 塞回去、files 仍用浏览器那份快照，结果就是
+        // "元素在、图是裂的" —— 之前 5 个元素只剩 1 条 files 就是这么来的，
+        // 用户看到的现象是「生成成功了，刷新一下图全没了」。
+        const serverFiles = ((server as { files?: Record<string, unknown> })
+          .files ?? {}) as Record<string, unknown>;
+        const mergedFiles: Record<string, unknown> = {
+          ...(((fromClient as { files?: Record<string, unknown> }).files ??
+            {}) as Record<string, unknown>),
+        };
+        let restoredFiles = 0;
+        for (const el of orphaned as { fileId?: unknown }[]) {
+          const fid = el?.fileId;
+          if (typeof fid !== "string" || mergedFiles[fid]) continue;
+          const file = serverFiles[fid];
+          if (file) {
+            mergedFiles[fid] = file;
+            restoredFiles += 1;
+          }
+        }
+        if (restoredFiles > 0) {
+          console.warn(
+            `[canvas] 同时补回 ${restoredFiles} 个文件条目（元素没有文件就会裂图）`,
+          );
+        }
+
         return {
           content: {
             ...fromClient,
@@ -187,6 +215,7 @@ export function createCanvasService(options: {
               ...((fromClient.elements ?? []) as unknown[]),
               ...orphaned,
             ] as CanvasContent["elements"],
+            files: mergedFiles,
           } as CanvasContent,
           restored: orphaned.length,
         };

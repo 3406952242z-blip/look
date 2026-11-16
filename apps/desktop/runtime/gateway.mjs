@@ -124,13 +124,24 @@ async function handleStorage(req, res, subPath, url) {
 
   // 注意：parts 已经 filter(Boolean)，下标从 0 开始（'object' 在 parts[0]）
   // 签名 URL：本地没有过期概念，签一个带 token 的地址即可
-  if (parts[0] === 'sign' && parts[1]) {
-    // /object/sign/<bucket>/<name>
-    const bucket = parts[1];
-    const name = parts.slice(2).join('/');
-    const signed = `${bucket}/${name}?token=local`;
+  // 真实的签名路径是 /storage/v1/object/sign/<bucket>/<name> —— 走到这里时
+  // /storage/v1 已经被剥掉，parts 是 ['object','sign',bucket,...]。
+  // 以前这里判断的是 parts[0] === 'sign'，永远不成立：签名请求掉进下面的
+  // 对象下载分支，拿 bucket='sign' 去找文件 → 404 → storage-js 拿到
+  // data.signedURL === undefined，再拼成 `${this.url}` + undefined，
+  // 最终写进画布的 dataURL 就是 `http://127.0.0.1:54321/storage/v1undefined`，
+  // 表现为"图插进去了但永远裂图"。
+  // 两种前缀都认，避免别处再拼一次 /sign。
+  if ((parts[0] === 'object' && parts[1] === 'sign' && parts[2]) || (parts[0] === 'sign' && parts[1])) {
+    const off = parts[0] === 'object' ? 2 : 1;
+    const bucket = parts[off];
+    const name = parts.slice(off + 1).join('/');
     res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
-    res.end(JSON.stringify({ signedURL: `/object/${signed}` }));
+    // 本地没有过期概念：给一个指向自身对象端点的地址即可。
+    // 字段名必须是 signedURL（storage-js 读的是它），相对路径则由它自己补前缀。
+    res.end(
+      JSON.stringify({ signedURL: `/object/${bucket}/${name}?token=local` }),
+    );
     return;
   }
 
