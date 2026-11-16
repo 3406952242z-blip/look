@@ -20,6 +20,20 @@ type ExcalidrawLike = {
 export interface Placeholder {
   elementIds: string[];
   rectId: string;
+  /** 服务端作业 id：占位框落地后刷新页面，靠它认领回同一次生成。 */
+  jobId?: string;
+}
+
+/** 占位框上打的标记，用来在重新打开画布时找出「上次没跑完的生成」。 */
+export const GENERATING_MARKER = "lookGenerating";
+
+export interface PendingGeneration {
+  rectId: string;
+  elementIds: string[];
+  x: number;
+  y: number;
+  startedAt: number;
+  jobId?: string;
 }
 
 const SIZE = 600;
@@ -30,6 +44,7 @@ export function insertGeneratingPlaceholder(
   api: ExcalidrawLike,
   point: { x: number; y: number },
   label: string,
+  options?: { jobId?: string },
 ): Placeholder | null {
   try {
     const now = Date.now();
@@ -61,6 +76,12 @@ export function insertGeneratingPlaceholder(
       updated: now,
       link: null,
       locked: true,
+      // 状态标记：重新打开画布时靠它认出「上次的生成没跑完」
+      customData: {
+        [GENERATING_MARKER]: true,
+        startedAt: now,
+        ...(options?.jobId ? { jobId: options.jobId } : {}),
+      },
     };
     const text = {
       id: textId,
@@ -102,7 +123,11 @@ export function insertGeneratingPlaceholder(
       elements: [...api.getSceneElements(), rect, text],
       captureUpdate: "IMMEDIATELY",
     });
-    return { elementIds: [rectId, textId], rectId };
+    return {
+      elementIds: [rectId, textId],
+      rectId,
+      ...(options?.jobId ? { jobId: options.jobId } : {}),
+    };
   } catch {
     return null;
   }
@@ -162,4 +187,35 @@ export function resolveSourceIds(
 ): string[] {
   const live = Object.keys(api.getAppState()?.selectedElementIds ?? {});
   return [...new Set([...snapshot, ...live])];
+}
+
+/**
+ * 找出画布上所有「生成中」的占位框。
+ *
+ * 之前占位框是纯图形，一旦生成没走完（切页、刷新、崩溃），它就永久留在画布上，
+ * 变成用户看到的那句「正在生成图片...」的空壳。现在每个占位框自带 jobId 和时间戳，
+ * 重新进入画布就能决定是接着等还是清掉。
+ */
+export function listPendingGenerations(api: ExcalidrawLike): PendingGeneration[] {
+  try {
+    const out: PendingGeneration[] = [];
+    for (const el of api.getSceneElements()) {
+      const data = (el as { customData?: Record<string, unknown> }).customData;
+      if (!data || data[GENERATING_MARKER] !== true) continue;
+      if ((el as { isDeleted?: boolean }).isDeleted) continue;
+      const rectId = String((el as { id: string }).id);
+      const jobId = typeof data.jobId === "string" ? data.jobId : undefined;
+      out.push({
+        rectId,
+        elementIds: [rectId, `${rectId}-t`],
+        x: Number((el as { x?: number }).x ?? 0),
+        y: Number((el as { y?: number }).y ?? 0),
+        startedAt: Number(data.startedAt ?? 0),
+        ...(jobId ? { jobId } : {}),
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }

@@ -24,6 +24,10 @@ export type ImageGeneratorData = {
   quality: string;
   inputImages?: string[];
   errorMessage?: string;
+  /** 服务端作业 id：重进画布时靠它认领回同一次生成。 */
+  jobId?: string;
+  /** 提交作业的时间戳，用来判定占位块是否已经「躺太久」。 */
+  startedAt?: number;
 };
 
 function generateId(): string {

@@ -12,7 +12,7 @@ import {
   resolveSourceIds,
 } from "@/lib/canvas-generation";
 import { useLocale } from "@/lib/i18n";
-import { generateImageDirect } from "@/lib/server-api";
+import { submitImageJob, waitImageJob } from "@/lib/server-api";
 import { randomId } from "../../lib/random-id";
 
 interface QuickAddStatus {
@@ -125,31 +125,52 @@ export function CanvasQuickAdd({
     // 先看这次生成是以哪张图为依据：点之前选中的 + 现在选中的，取并集
     const selectedIds = resolveSourceIds(excalidrawApi, sourceIdsRef.current);
     const references = collectReferenceImages(excalidrawApi, selectedIds);
+    const baseText = references.length
+      ? t("正在按选中的图重画…")
+      : t("正在生成图片…");
+
+    // 先把作业提交到服务端拿到 jobId，再把 jobId 写进占位框。
+    // 顺序很重要：先落占位框再提交的话，提交失败就留一个空壳；
+    // 而且没有 jobId 的占位框，刷新后无法认领，只能被清理。
+    let jobId: string;
+    try {
+      jobId = await submitImageJob(accessToken, {
+        prompt: trimmed,
+        aspectRatio: "1:1",
+        ...(references.length ? { inputImages: references } : {}),
+      });
+    } catch (err) {
+      console.warn("[quick-add] submit failed:", err);
+      const reason =
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message || "")
+          : "";
+      report({
+        kind: "error",
+        text: reason ? `${t("生成失败")}：${reason}` : t("生成失败，请重试"),
+      });
+      setBusy(null);
+      window.setTimeout(() => onStatus?.(null), 6000);
+      return;
+    }
+
     // 占位框直接落在双击的位置：进度要发生在画布上，而不是只有右下角一行字
     const placeholder = insertGeneratingPlaceholder(
       excalidrawApi,
       sceneCoords,
-      t(references.length ? "正在按选中的图重画…" : "正在生成图片…"),
+      baseText,
+      { jobId },
     );
-    report({
-      kind: "busy",
-      text: references.length ? t("正在按选中的图重画…") : t("正在生成图片…"),
-    });
+    report({ kind: "busy", text: baseText });
     // 上游生图要 30-40 秒，中间不给任何反馈时用户只会看到「卡死了」。
     // 每秒把已耗时写进状态条，让人知道它还在动。
     const startedAt = Date.now();
-    const baseText = references.length
-      ? t("正在按选中的图重画…")
-      : t("正在生成图片…");
     const ticker = window.setInterval(() => {
       const secs = Math.floor((Date.now() - startedAt) / 1000);
       report({ kind: "busy", text: `${baseText} ${secs}s` });
     }, 1000);
     try {
-      const result = await generateImageDirect(accessToken, trimmed, {
-        aspectRatio: "1:1",
-        ...(references.length ? { inputImages: references } : {}),
-      });
+      const result = await waitImageJob(accessToken, jobId);
       removeGeneratingPlaceholder(excalidrawApi, placeholder);
       await insertImageOnCanvas(
         excalidrawApi,

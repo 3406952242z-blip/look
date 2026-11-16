@@ -142,6 +142,9 @@ export async function registerJobRoutes(
           ...(payload.aspect_ratio !== undefined
             ? { aspect_ratio: payload.aspect_ratio }
             : {}),
+          ...(payload.input_images?.length
+            ? { input_images: payload.input_images }
+            : {}),
           quality,
         },
       });

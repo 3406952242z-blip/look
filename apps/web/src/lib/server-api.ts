@@ -594,6 +594,115 @@ export async function fetchVideoModels(): Promise<{
   return (await response.json()) as { models: VideoModelInfo[] };
 }
 
+/** 生图作业的默认上限：上游 30–40 秒出图，留足重试余量。 */
+export const IMAGE_JOB_TIMEOUT_MS = 300_000;
+
+export type ImageJobSubmitInput = {
+  prompt: string;
+  model?: string;
+  aspectRatio?: string;
+  quality?: string;
+  /** 参考图（画布上选中的图片），data URL。服务端上限 3 张。 */
+  inputImages?: string[];
+  canvasId?: string;
+  projectId?: string;
+};
+
+/**
+ * 提交生图作业，立刻拿到 jobId。
+ * 作业一旦落库，刷新页面也不会丢——这是「生成卡死还留个空壳」的根治办法：
+ * 状态存在服务端，前端只是它的一个观察者。
+ */
+export async function submitImageJob(
+  accessToken: string,
+  input: ImageJobSubmitInput,
+): Promise<string> {
+  const quality =
+    input.quality === "standard" ||
+    input.quality === "hd" ||
+    input.quality === "ultra"
+      ? input.quality
+      : undefined;
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/jobs/image-generation`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      body: JSON.stringify({
+        prompt: input.prompt,
+        ...(input.model ? { model: input.model } : {}),
+        ...(input.aspectRatio ? { aspect_ratio: input.aspectRatio } : {}),
+        ...(quality ? { quality } : {}),
+        ...(input.inputImages?.length
+          ? { input_images: input.inputImages }
+          : {}),
+        ...(input.canvasId ? { canvas_id: input.canvasId } : {}),
+        ...(input.projectId ? { project_id: input.projectId } : {}),
+      }),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  const body = (await response.json()) as { job: { id: string } };
+  return body.job.id;
+}
+
+/** 从作业结果里取出生图返回值。执行器写的是 snake_case，前端要 camelCase。 */
+export function imageResultFromJob(job: unknown): GenerateImageResponse {
+  const result = ((job as { result?: Record<string, unknown> } | null)?.result ??
+    {}) as Record<string, unknown>;
+  const payload = (job as { payload?: Record<string, unknown> } | null)?.payload ?? {};
+  return {
+    url: String(result.signed_url ?? result.url ?? ""),
+    prompt: String(payload.prompt ?? ""),
+    mimeType: String(result.mime_type ?? "image/png"),
+    width: Number(result.width ?? 1024) || 1024,
+    height: Number(result.height ?? 1024) || 1024,
+  };
+}
+
+/**
+ * 轮询作业直到出结果。每秒回调一次已耗时，供 UI 显示「已等 N 秒」。
+ * 超时只代表前端不再等，作业本身还在服务端跑——重新进画布能接着认领。
+ */
+export async function waitImageJob(
+  accessToken: string,
+  jobId: string,
+  options?: {
+    timeoutMs?: number;
+    onElapsed?: (seconds: number) => void;
+    shouldStop?: () => boolean;
+  },
+): Promise<GenerateImageResponse> {
+  const timeoutMs = options?.timeoutMs ?? IMAGE_JOB_TIMEOUT_MS;
+  const startedAt = Date.now();
+  let lastReported = -1;
+  for (;;) {
+    if (options?.shouldStop?.()) {
+      throw new Error("已取消");
+    }
+    const { job } = await fetchJob(accessToken, jobId);
+    if (job.status === "succeeded") {
+      return imageResultFromJob(job);
+    }
+    if (job.status === "failed" || job.status === "dead_letter") {
+      throw new Error(job.error_message || "生成失败");
+    }
+    if (job.status === "canceled") {
+      throw new Error("生成已取消");
+    }
+    const elapsedMs = Date.now() - startedAt;
+    const secs = Math.floor(elapsedMs / 1000);
+    if (secs !== lastReported) {
+      lastReported = secs;
+      options?.onElapsed?.(secs);
+    }
+    if (elapsedMs > timeoutMs) {
+      throw new Error("生成超时，稍后重新进入画布可以继续等待");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+}
+
 export async function generateImageDirect(
   accessToken: string,
   prompt: string,
@@ -603,26 +712,25 @@ export async function generateImageDirect(
     quality?: string;
     /** 参考图（画布上选中的图片）。服务端上限 3 张。 */
     inputImages?: string[];
+    canvasId?: string;
+    projectId?: string;
+    onElapsed?: (seconds: number) => void;
   },
 ): Promise<GenerateImageResponse> {
-  const response = await fetch(
-    `${getServerBaseUrl()}/api/agent/generate-image`,
-    {
-      method: "POST",
-      headers: authJsonHeaders(accessToken),
-      body: JSON.stringify({
-        prompt,
-        ...(options?.model ? { model: options.model } : {}),
-        ...(options?.aspectRatio ? { aspectRatio: options.aspectRatio } : {}),
-        ...(options?.quality ? { quality: options.quality } : {}),
-        ...(options?.inputImages?.length
-          ? { inputImages: options.inputImages }
-          : {}),
-      }),
-    },
-  );
-  if (!response.ok) return handleErrorResponse(response);
-  return (await response.json()) as GenerateImageResponse;
+  const jobId = await submitImageJob(accessToken, {
+    prompt,
+    ...(options?.model ? { model: options.model } : {}),
+    ...(options?.aspectRatio ? { aspectRatio: options.aspectRatio } : {}),
+    ...(options?.quality ? { quality: options.quality } : {}),
+    ...(options?.inputImages?.length
+      ? { inputImages: options.inputImages }
+      : {}),
+    ...(options?.canvasId ? { canvasId: options.canvasId } : {}),
+    ...(options?.projectId ? { projectId: options.projectId } : {}),
+  });
+  return waitImageJob(accessToken, jobId, {
+    ...(options?.onElapsed ? { onElapsed: options.onElapsed } : {}),
+  });
 }
 
 export type EditImageResponse = GenerateImageResponse;

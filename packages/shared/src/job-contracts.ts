@@ -25,6 +25,8 @@ export const imageGenerationPayloadSchema = z.object({
   model: z.string().optional(),
   aspect_ratio: z.string().optional(),
   quality: z.enum(["standard", "hd", "ultra"]).optional(),
+  /** 参考图（画布上选中的图片），data URL。 */
+  input_images: z.array(z.string()).max(3).optional(),
 });
 export type ImageGenerationPayload = z.infer<
   typeof imageGenerationPayloadSchema
@@ -99,6 +101,7 @@ export const createImageJobRequestSchema = z.object({
   model: z.string().optional(),
   aspect_ratio: z.string().optional(),
   quality: z.enum(["standard", "hd", "ultra"]).optional(),
+  input_images: z.array(z.string()).max(3).optional(),
 });
 export type CreateImageJobRequest = z.infer<typeof createImageJobRequestSchema>;
 

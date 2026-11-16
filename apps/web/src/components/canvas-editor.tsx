@@ -2,6 +2,8 @@
 
 import "@excalidraw/excalidraw/index.css";
 
+import { CanvasPropertiesPanel } from "./canvas/canvas-properties-panel";
+import { recoverPendingGenerations } from "@/lib/canvas-generation-recovery";
 import { useLocale } from "@/lib/i18n";
 import { useTheme } from "next-themes";
 import dynamic from "next/dynamic";
@@ -252,6 +254,11 @@ export function CanvasEditor({
             }
           }, 120);
         }
+        // 同一个时机：接管上一次没跑完的生图作业（刷新/切页留下的僵尸占位框）
+        recoverPendingGenerations(api, accessTokenRef.current, (text, kind) => {
+          setQuickAddStatus({ kind, text });
+          setTimeout(() => setQuickAddStatus(null), 5000);
+        });
       }
     },
     [onApiReady, initialContent],
@@ -819,6 +826,7 @@ export function CanvasEditor({
           <>
             <CanvasLineOverlay api={excalidrawApi} version={sceneVersion} />
             <CanvasSelectionBadge api={excalidrawApi} version={sceneVersion} />
+            <CanvasPropertiesPanel api={excalidrawApi} version={sceneVersion} />
           </>
         )}
         {excalidrawApi && (

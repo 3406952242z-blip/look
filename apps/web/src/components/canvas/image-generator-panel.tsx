@@ -16,7 +16,11 @@ import {
   updateImageGeneratorElement,
 } from "../../lib/canvas-image-generator";
 import type { ImageModelInfo } from "../../lib/server-api";
-import { fetchImageModels, generateImageDirect } from "../../lib/server-api";
+import {
+  fetchImageModels,
+  submitImageJob,
+  waitImageJob,
+} from "../../lib/server-api";
 
 type ImageGeneratorPanelProps = {
   elementId: string;
@@ -162,38 +166,10 @@ export function ImageGeneratorPanel({
     }
   }, [models, model, handleModelChange]);
 
-  const handleGenerate = useCallback(async () => {
-    if (!prompt.trim() || loading) return;
-
-    // Cancel any previous in-flight request
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setLoading(true);
-    setError(null);
-    updateImageGeneratorElement(excalidrawApi, elementId, {
-      status: "generating",
-      prompt: prompt.trim(),
-      model,
-      aspectRatio,
-      quality,
-    });
-
-    try {
-      const result = await generateImageDirect(
-        accessTokenRef.current,
-        prompt.trim(),
-        { model, aspectRatio, quality },
-      );
-
-      // Check if this generation was cancelled while awaiting
-      if (controller.signal.aborted) return;
-
-      // Download and insert as real image element at same position
+  /** 把作业结果落成画布上的真图片（占位元素就地替换）。 */
+  const applyResult = useCallback(
+    async (result: { url: string; mimeType: string }) => {
       const dataURL = await fetchAsDataURL(result.url);
-      if (controller.signal.aborted) return;
-
       const fileId = generateId();
       excalidrawApi.addFiles([
         {
@@ -210,10 +186,9 @@ export function ImageGeneratorPanel({
         y: elementBounds.y,
         width: elementBounds.width,
         height: elementBounds.height,
-        title: prompt.trim().slice(0, 60),
+        title: (prompt || "").trim().slice(0, 60),
       });
 
-      // Replace: delete placeholder, add image
       const elements = excalidrawApi.getSceneElements().map((el: any) => {
         if (el.id === elementId) return { ...el, isDeleted: true };
         return el;
@@ -222,7 +197,62 @@ export function ImageGeneratorPanel({
         elements: [...elements, imageElement],
         captureUpdate: "IMMEDIATELY",
       });
+    },
+    [excalidrawApi, elementId, elementBounds, prompt],
+  );
 
+  const handleGenerate = useCallback(async () => {
+    if (!prompt.trim() || loading) return;
+
+    // Cancel any previous in-flight request
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(null);
+
+    // 先提交作业：作业在服务端排队，jobId 写进占位元素。
+    // 这样即使这次生成途中刷新页面，重进画布也能认领回同一个作业，
+    // 而不是留一个永远「生成中」的占位块。
+    let jobId: string;
+    try {
+      jobId = await submitImageJob(accessTokenRef.current, {
+        prompt: prompt.trim(),
+        ...(model ? { model } : {}),
+        ...(aspectRatio ? { aspectRatio } : {}),
+        ...(quality ? { quality } : {}),
+      });
+    } catch (err) {
+      console.error("[image-gen] submit error:", err);
+      handleGenerationError(err);
+      setLoading(false);
+      updateImageGeneratorElement(excalidrawApi, elementId, {
+        status: "error",
+        errorMessage: "提交失败",
+      });
+      return;
+    }
+
+    updateImageGeneratorElement(excalidrawApi, elementId, {
+      status: "generating",
+      prompt: prompt.trim(),
+      model,
+      aspectRatio,
+      quality,
+      jobId,
+      startedAt: Date.now(),
+    });
+
+    try {
+      const result = await waitImageJob(accessTokenRef.current, jobId, {
+        shouldStop: () => controller.signal.aborted,
+      });
+
+      // Check if this generation was cancelled while awaiting
+      if (controller.signal.aborted) return;
+
+      await applyResult(result);
       onClose();
     } catch (err) {
       // Ignore aborted requests (user cancelled or component unmounted)
@@ -250,7 +280,52 @@ export function ImageGeneratorPanel({
     elementBounds,
     onClose,
     handleGenerationError,
+    applyResult,
   ]);
+
+  // 打开画布时，如果这个占位元素还挂在「生成中」，说明上次没跑完：
+  // 作业还在服务端就接着等（超 15 分钟或没有 jobId 就判死，让用户重试）。
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current) return;
+    const el = excalidrawApi
+      .getSceneElements()
+      .find((e: any) => e.id === elementId) as any;
+    const data = el?.customData as
+      | { status?: string; jobId?: string; startedAt?: number }
+      | undefined;
+    if (!data || data.status !== "generating") return;
+    resumedRef.current = true;
+
+    const startedAt = data.startedAt ?? 0;
+    const stale = !data.jobId || Date.now() - startedAt > 15 * 60 * 1000;
+    if (stale) {
+      updateImageGeneratorElement(excalidrawApi, elementId, {
+        status: "error",
+        errorMessage: "上次生成已中断",
+      });
+      return;
+    }
+
+    setLoading(true);
+    void (async () => {
+      try {
+        const result = await waitImageJob(
+          accessTokenRef.current,
+          data.jobId as string,
+        );
+        await applyResult(result);
+        onClose();
+      } catch (err) {
+        console.error("[image-gen] resume error:", err);
+        setLoading(false);
+        updateImageGeneratorElement(excalidrawApi, elementId, {
+          status: "error",
+          errorMessage: "上次生成已中断",
+        });
+      }
+    })();
+  }, [excalidrawApi, elementId, applyResult, onClose]);
 
   return createPortal(
     <div

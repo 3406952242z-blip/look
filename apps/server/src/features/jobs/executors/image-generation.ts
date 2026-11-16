@@ -1,5 +1,8 @@
 import { generateImage } from "../../../generation/image-generation.js";
-import { resolveImageProviderName } from "../../../generation/providers/registry.js";
+import {
+  getDefaultImageModelId,
+  resolveImageProviderName,
+} from "../../../generation/providers/registry.js";
 // @credits-system — Image generation executor: applies watermark for free-tier users
 import { type ExecutorContext, registerExecutor } from "../job-executor.js";
 
@@ -49,8 +52,12 @@ registerExecutor(
     const createdBy: string | null = jobRow.created_by ?? null;
     const workspaceId: string = jobRow.workspace_id ?? jobId;
 
-    // Resolve provider dynamically from model ID via registry
-    const model = payload.model ?? "black-forest-labs/flux-kontext-pro";
+    // Resolve provider dynamically from model ID via registry。
+    // 默认模型必须问部署自己（IMAGE_DEFAULT_MODEL / 第一个可用模型），不能写死云模型：
+    // 本地栈只注册了千问图像模型，写死 flux 会让作业直接 failed。
+    const model = payload.model ?? getDefaultImageModelId();
+    if (!model)
+      throw errors.badRequest("No image model is configured on this server.");
     const providerName = resolveImageProviderName(model);
 
     // Renew VT every 60s (half of the 120s image queue VT) to prevent
