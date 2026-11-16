@@ -253,19 +253,31 @@ export async function registerGenerateRoutes(
       }
 
       const providerName = resolveImageProviderName(model);
-      const result = await generateImage(
-        providerName,
-        {
-          prompt: payload.prompt,
-          model,
-          aspectRatio: payload.aspectRatio ?? "1:1",
-          ...(payload.quality ? { quality: payload.quality } : {}),
-          ...(payload.inputImages?.length
-            ? { inputImages: payload.inputImages }
-            : {}),
-        },
-        userOverride,
-      );
+      // 上游生图实测 30-40 秒；卡住时这个 promise 永不 settle，请求就一直挂着
+      // （前端只能看到转圈，直到代理超时 ECONNRESET）。给一条明确的上限，
+      // 超时回可读错误，让用户知道该重试，而不是以为产品死了。
+      const GENERATE_TIMEOUT_MS = 180_000;
+      const result = await Promise.race([
+        generateImage(
+          providerName,
+          {
+            prompt: payload.prompt,
+            model,
+            aspectRatio: payload.aspectRatio ?? "1:1",
+            ...(payload.quality ? { quality: payload.quality } : {}),
+            ...(payload.inputImages?.length
+              ? { inputImages: payload.inputImages }
+              : {}),
+          },
+          userOverride,
+        ),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`生成超时（${GENERATE_TIMEOUT_MS / 1000} 秒未返回），请重试`)),
+            GENERATE_TIMEOUT_MS,
+          ),
+        ),
+      ]);
 
       // Download and persist to Supabase Storage
       const { signedUrl, assetId } = await downloadAndUpload(

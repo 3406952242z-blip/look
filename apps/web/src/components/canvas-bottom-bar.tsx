@@ -279,7 +279,20 @@ export function CanvasBottomBar({
   /* ── Zoom helpers ── */
   const applyZoom = useCallback(
     (value: number) => {
-      excalidrawApi?.updateScene({ appState: { zoom: { value } } });
+      if (!excalidrawApi) return;
+      // 只写 zoom 不动 scroll：白板库以场景原点为锚点重排，画面会整体「飞走」，
+      // 用户看到的是放大后景色全没了。这里按「视口中心那一点原地不动」重算偏移。
+      const st = excalidrawApi.getAppState();
+      const prevZoom = st.zoom?.value || 1;
+      const centerSceneX = (st.scrollX ?? 0) + (st.width ?? 0) / prevZoom / 2;
+      const centerSceneY = (st.scrollY ?? 0) + (st.height ?? 0) / prevZoom / 2;
+      excalidrawApi.updateScene({
+        appState: {
+          zoom: { value },
+          scrollX: centerSceneX - (st.width ?? 0) / value / 2,
+          scrollY: centerSceneY - (st.height ?? 0) / value / 2,
+        },
+      });
     },
     [excalidrawApi],
   );

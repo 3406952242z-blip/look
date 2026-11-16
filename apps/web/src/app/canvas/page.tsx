@@ -1424,6 +1424,30 @@ function CanvasPageContent() {
           画布自己让出高度，任何位置都不会再被挡。 */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="z-20 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 bg-card/80 px-3 py-2 backdrop-blur">
+          {/* 画布是全屏路由，之前没有任何常规返回入口：只有「读取失败」的错误态
+              才给了一个按钮。第一次进来的人只能靠浏览器后退，所以补在顶栏最前。 */}
+          <button
+            type="button"
+            onClick={() => router.push("/projects")}
+            className="flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
+            aria-label={t("返回项目列表")}
+            title={t("返回项目列表")}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M9.5 3.5 5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="hidden sm:inline">{t("项目")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push("/home")}
+            className="flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
+            aria-label={t("首页")}
+            title={t("首页")}
+          >
+            {t("首页")}
+          </button>
+          <span className="mx-1 h-4 w-px bg-border/70" aria-hidden="true" />
           <CanvasLogoMenu
             accessToken={accessToken}
             projectId={canvasData.projectId}

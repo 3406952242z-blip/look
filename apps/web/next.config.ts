@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   // 计成一个 Issue（就是界面上那个「1 Issue」徽标），实际什么也不做。
   // devIndicators:false 是 Next 15.5 认可的形式，保留。
   devIndicators: false,
+  // rewrite 代理默认 30 秒就掐连接。生图上游实测 35 秒才回，用户看到的是
+  // 「正在生成图片…」永久转圈 + 服务端 ECONNRESET（请求明明成功了）。
+  // 这里放宽到 5 分钟，真正该管超时的是生成层自己。
+  experimental: { proxyTimeout: 300_000 },
   // Same-origin mode: when the page is served straight from :3000 (launcher
   // opens localhost:3000), forward /api to the fastify server. The :8080
   // gateway remains the primary entry (it also handles the WebSocket).

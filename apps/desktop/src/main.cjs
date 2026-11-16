@@ -211,8 +211,19 @@ function createWindow(url) {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
-  // 外链一律用系统浏览器打开
+  // 外链一律用系统浏览器打开 —— 但不是「什么都开」。
+  // 画布里用的是通用白板库，它自带「Excalidraw 官网 / Discord / X」这类入口，
+  // 用户只是点了一下画布区域就会弹出系统浏览器（反馈：「一点画布跳到浏览器新开了一个」）。
+  // 这里只放行 http(s)，并把白板库的品牌/社交域名挡掉；本站地址留在窗口内。
+  const EXTERNAL_BLOCKLIST = /(^|\/\/|@)([\w-]+\.)*(excalidraw\.com|discord\.(gg|com)|twitter\.com|x\.com)(\/|$)/i;
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
+    let parsed = null;
+    try { parsed = new URL(target); } catch { return { action: 'deny' }; }
+    const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const isLocal = ['127.0.0.1', 'localhost'].includes(parsed.hostname);
+    if (!isHttp) return { action: 'deny' };
+    if (isLocal) return { action: 'allow' };      // 本站开新窗口照旧
+    if (EXTERNAL_BLOCKLIST.test(target)) return { action: 'deny' };
     shell.openExternal(target);
     return { action: 'deny' };
   });

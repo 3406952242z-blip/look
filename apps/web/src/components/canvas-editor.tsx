@@ -758,6 +758,20 @@ export function CanvasEditor({
       >
         <Excalidraw
           langCode={locale === "en" ? "en" : "zh-CN"}
+          // 白板库自带的主菜单里有「打开/保存到文件/导出图片/社交链接」，
+          // Electron 里点社交链接会真的弹出系统浏览器（用户报的「一点画布跳到浏览器」）。
+          // 这些能力本产品自己有对应入口（顶栏导出、素材面板），关掉减少误触。
+          UIOptions={{
+            canvasActions: {
+              loadScene: false,
+              saveToActiveFile: false,
+              export: false,
+              saveAsImage: false,
+              clearCanvas: false,
+              changeViewBackgroundColor: false,
+              toggleTheme: false,
+            },
+          }}
           theme={resolvedTheme === "dark" ? "dark" : "light"}
           initialData={{
             elements: initialContent.elements as any,

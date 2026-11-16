@@ -557,3 +557,17 @@
   .surface-card, .surface-card:hover, .press, .press:active { transition: none; transform: none; }
   .skeleton-shimmer { animation: none; }
 }
+
+/* ------------------------------------------------------------------ *
+ * 白板库默认工具栏是「通用画板」的十来件套（菱形 / 框架 / 嵌入网页 /
+ * 激光笔），放在设计工具里既占位置又容易误触（用户反馈「很多工具
+ * 没什么实用性」）。这里只保留设计真正会用到的：选择、矩形、椭圆、
+ * 箭头、直线、自由画、文字、图片、橡皮。
+ * 用 data-testid 隐藏而不是改库，升级库不会被覆盖。
+ * ------------------------------------------------------------------ */
+.excalidraw .App-toolbar [data-testid="toolbar-diamond"],
+.excalidraw .App-toolbar [data-testid="toolbar-frame"],
+.excalidraw .App-toolbar [data-testid="toolbar-embeddable"],
+.excalidraw .App-toolbar [data-testid="toolbar-laser"] {
+  display: none !important;
+}
