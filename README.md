@@ -59,6 +59,30 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 - **首次启动自动建号登录**，没有注册流程；想换回登录表单，手动退出一次即可。
 - **唯一还需要联网的**：模型 API key。生图/生视频必须调云端模型，这部分绕不过去。
 
+**第一次使用：填一个模型 key**
+
+装好打开，画布就能用（项目、生成画布、导出、本地 AI 对话都不需要 key），只有生图/生视频要你自己配一个服务商。第一次启动会在下面这个位置自动生成一份带注释的配置模板：
+
+```
+%APPDATA%\Look\data\env.local
+```
+
+打开它，把 key 填在对应位置（三选一，阿里云百炼最省事），保存后重启应用：
+
+```bash
+# ① 阿里云百炼 DashScope —— https://bailian.console.aliyun.com
+QWEN_IMAGE_API_KEY=你的key
+
+# ② 任意 OpenAI 兼容中转 / 官方
+# OPENAI_API_KEY=你的key
+# OPENAI_API_BASE=https://api.openai.com/v1
+
+# ③ Google Gemini
+# GEMINI_IMAGE_API_KEY=你的key
+```
+
+> 这个文件只在你本机，不会上传也不会进版本库。卸载应用时它会被保留，重装接着用。
+
 自己打包（Windows）：
 
 ```bash
