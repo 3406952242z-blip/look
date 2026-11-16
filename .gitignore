@@ -106,6 +106,7 @@ resources-staging/
 
 # electron-builder 安装包产物
 dist-desktop/
+dist-out/
 
 # electron-builder 在打包时用 npm 装依赖生成的锁文件（不是本仓库包管理器的）
 apps/desktop/package-lock.json
