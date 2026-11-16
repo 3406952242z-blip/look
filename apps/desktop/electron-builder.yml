@@ -1,0 +1,57 @@
+# Look 桌面端打包配置
+#
+# 打包前提（三个产物都得先就位，否则 extraResources 会是空的）：
+#   node scripts/build-desktop.mjs                       → apps/web/.next-standalone
+#   pnpm --filter @loomic/server deploy --prod .deploy-server
+#   node scripts/prepare-desktop-resources.mjs           → apps/desktop/resources-staging/look
+# electron-builder 要求精确版本（它要下对应平台的二进制），
+# 根 package.json 写的是范围 ^45.3.2，这里单独钉死，避免改动依赖声明。
+electronVersion: 45.3.2
+
+appId: dev.look.desktop
+productName: Look
+copyright: Copyright © 2026 Look
+
+directories:
+  output: ../../dist-desktop
+  buildResources: build
+
+# 主进程只有 src 和 package.json。所有运行时依赖走 extraResources，
+# 因为 server/web/runtime 各自的 node_modules 结构不能被 asar 打平。
+files:
+  - src/**/*
+  - package.json
+
+# 全部塞到 resources/look 下，主进程里 ROOT = process.resourcesPath/look
+extraResources:
+  - from: resources-staging/look
+    to: look
+
+# 本地服务要 spawn 子进程、写数据目录，asar 内的可执行文件跑不了，
+# 所以那些二进制都放在 extraResources（.exe 不会被压进 asar）。
+asar: true
+asarUnpack: []
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: Look-Setup-${version}.${ext}
+
+nsis:
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Look
+  # 用户的作品和 AI key 在 %APPDATA%\Look，卸载时不删，避免误删作品。
+  # 真要清干净：卸载后再删 %APPDATA%\Look。
+  deleteAppDataOnUninstall: false
+
+# 安装包解压后约 1G，压缩等级取折中，别让装一次等太久（这是顶层字段，不能放 nsis 里）
+compression: normal

@@ -97,3 +97,15 @@ state_copy.db-*
 .m-*.txt
 # 桌面端/本地验证用的独立构建产物（每台机器自己生成，不进库）
 .next-*/
+
+# pnpm deploy 产物（server 独立部署目录，打包时再现生成）
+.deploy-server/
+
+# 桌面端资源装配产物（由 scripts/prepare-desktop-resources.mjs 生成）
+resources-staging/
+
+# electron-builder 安装包产物
+dist-desktop/
+
+# electron-builder 在打包时用 npm 装依赖生成的锁文件（不是本仓库包管理器的）
+apps/desktop/package-lock.json

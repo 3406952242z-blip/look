@@ -3,9 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "description": "Look 桌面端：数据库、文件、AI key 全部在本地，删安装目录即卸载",
+  "author": "Look",
   "main": "src/main.cjs",
   "scripts": {
     "dev": "electron .",
-    "dist": "electron-builder --win --x64"
+    "prepare-resources": "node ../../scripts/prepare-desktop-resources.mjs",
+    "dist": "electron-builder --win --x64",
+    "pack": "electron-builder --win --x64 --dir"
   }
 }
