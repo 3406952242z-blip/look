@@ -46,7 +46,7 @@
 
 ### 3. 抄两段值到 `.env.local`
 
-集成详情页给的 **Client ID** 和 **Client secret**，追加到 `D:/aaaaaaaaa/ALOOK/.env.local` 末尾：
+集成详情页给的 **Client ID** 和 **Client secret**，追加到项目根目录的 `.env.local` 末尾：
 
 ```
 CANVA_CLIENT_ID=这里粘贴_client_id

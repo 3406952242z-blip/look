@@ -1,6 +1,6 @@
 # 数据库与 Storage 同步
 
-线上库是托管的 Supabase 项目 `tkzsqxtxjncjeenwoyrv`（ap-southeast-1）。两台设备默认**连同一个库**，
+线上库是托管的 Supabase 项目（项目 ref 填你自己的，见 Supabase 控制台 → Project Settings → General）。两台设备默认**连同一个库**，
 所以换设备通常不需要重建数据库，只要把 `.env.local` 带过去。
 
 需要重建（新建独立环境、别人接手、或怀疑结构漂移）时按下面走。

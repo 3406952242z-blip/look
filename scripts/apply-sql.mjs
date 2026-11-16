@@ -17,7 +17,7 @@ const sql = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const client = new pg.Client({
   host: "aws-0-ap-southeast-1.pooler.supabase.com",
   port: 5432,
-  user: "postgres.tkzsqxtxjncjeenwoyrv",
+  user: `postgres.${process.env.SUPABASE_DB_PROJECT_REF ?? ""}`,  // 项目 ref，见 Supabase 控制台
   password: env.SUPABASE_DB_PASSWORD,
   database: "postgres",
   ssl: { rejectUnauthorized: false },
