@@ -20,7 +20,14 @@ const BG_PRESETS = [
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const;
 const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 30;
-const ZOOM_STEP = 1.1;
+// 固定台阶：连乘 1.1 会得到 121% / 133% 这种既不成整也不连续的数，
+// 用户回不到整数档位，观感就是「缩放不对劲」。
+const ZOOM_LEVELS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8];
+const nextZoom = (cur: number, dir: 1 | -1) => {
+  const eps = cur * 0.001;
+  if (dir > 0) return ZOOM_LEVELS.find((z) => z > cur + eps) ?? ZOOM_MAX;
+  return [...ZOOM_LEVELS].reverse().find((z) => z < cur - eps) ?? ZOOM_MIN;
+};
 
 /* ── Types ── */
 interface CanvasBottomBarProps {
@@ -299,16 +306,12 @@ export function CanvasBottomBar({
 
   const handleZoomIn = useCallback(() => {
     if (!excalidrawApi) return;
-    applyZoom(
-      Math.min(excalidrawApi.getAppState().zoom.value * ZOOM_STEP, ZOOM_MAX),
-    );
+    applyZoom(nextZoom(excalidrawApi.getAppState().zoom.value, 1));
   }, [excalidrawApi, applyZoom]);
 
   const handleZoomOut = useCallback(() => {
     if (!excalidrawApi) return;
-    applyZoom(
-      Math.max(excalidrawApi.getAppState().zoom.value / ZOOM_STEP, ZOOM_MIN),
-    );
+    applyZoom(nextZoom(excalidrawApi.getAppState().zoom.value, -1));
   }, [excalidrawApi, applyZoom]);
 
   const handleZoomTo = useCallback(

@@ -246,7 +246,7 @@ export function CanvasEditor({
         if (elements.length > 0) {
           setTimeout(() => {
             try {
-              api.scrollToContent?.(elements, { fitToViewport: true, animate: false });
+              api.scrollToContent?.(elements, { fitToContent: true, maxZoom: 1, animate: false });
             } catch {
               /* 场景为空或 API 未就绪时忽略 */
             }

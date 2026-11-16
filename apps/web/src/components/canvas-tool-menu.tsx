@@ -9,6 +9,7 @@ import {
   Layers,
   LayoutGrid,
   Minus,
+  MoreHorizontal,
   MousePointer2,
   Pencil,
   Presentation,
@@ -269,6 +270,8 @@ export function CanvasToolMenu({
 }: CanvasToolMenuProps) {
   const { t } = useLocale();
   const [activeTool, setActiveTool] = useState<string>("selection");
+  // 一次性生成流程的折叠菜单
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Image generator state
   const [activeGeneratorId, setActiveGeneratorId] = useState<string | null>(
@@ -767,49 +770,48 @@ export function CanvasToolMenu({
 
         <div className="my-1 h-px w-7 rounded-full bg-foreground/25" />
 
-        {/* P1: Subject library */}
-        <button
-          type="button"
-          title={t("主体库")}
-          aria-label={t("主体库")}
-          onClick={() => setShowSubjectLibrary(true)}
-          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <Layers className="size-[16px]" />
-        </button>
-
-        {/* P1: Batch generate (整套出图) */}
-        <button
-          type="button"
-          title={t("整套出图")}
-          aria-label={t("整套出图")}
-          onClick={() => setShowBatchDialog(true)}
-          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <LayoutGrid className="size-[16px]" />
-        </button>
-
-        {/* P2: Pitch Deck */}
-        <button
-          type="button"
-          title={t("演示稿（Pitch Deck）")}
-          aria-label={t("演示稿")}
-          onClick={() => setShowDeckDialog(true)}
-          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <Presentation className="size-[16px]" />
-        </button>
-
-        {/* P2: Dynamic storyboard */}
-        <button
-          type="button"
-          title={t("动态分镜")}
-          aria-label={t("动态分镜")}
-          onClick={() => setShowStoryboardDialog(true)}
-          className="flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <Clapperboard className="size-[16px]" />
-        </button>
+        {/* 主体库 / 整套出图 / 演示稿 / 动态分镜 —— 这四个是「弹窗式流程」，
+            不是画笔。和画图工具平铺在一列里，用户会以为每个都是一支笔（反馈
+            「很多工具没什么实用性」）。收进「更多」，工具条只留高频道具。 */}
+        <div className="relative">
+          <button
+            type="button"
+            title={t("更多生成")}
+            aria-label={t("更多生成")}
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+            className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
+              moreOpen
+                ? "bg-foreground/[0.08] text-foreground"
+                : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
+            }`}
+          >
+            <MoreHorizontal className="size-[16px]" />
+          </button>
+          {moreOpen && (
+            <div className="absolute left-10 top-0 z-40 w-44 rounded-xl border border-border bg-card p-1 shadow-card">
+              {[
+                { icon: Layers, label: t("主体库"), onSelect: () => setShowSubjectLibrary(true) },
+                { icon: LayoutGrid, label: t("整套出图"), onSelect: () => setShowBatchDialog(true) },
+                { icon: Presentation, label: t("演示稿（Pitch Deck）"), onSelect: () => setShowDeckDialog(true) },
+                { icon: Clapperboard, label: t("动态分镜"), onSelect: () => setShowStoryboardDialog(true) },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    item.onSelect();
+                    setMoreOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                >
+                  <item.icon className="size-[15px]" />
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Image Generator Panel -- floats below the selected placeholder */}
