@@ -254,11 +254,26 @@ export function CanvasEditor({
             }
           }, 120);
         }
-        // 同一个时机：接管上一次没跑完的生图作业（刷新/切页留下的僵尸占位框）
-        recoverPendingGenerations(api, accessTokenRef.current, (text, kind) => {
-          setQuickAddStatus({ kind, text });
-          setTimeout(() => setQuickAddStatus(null), 5000);
-        });
+        // 接管上一次没跑完的生图作业（刷新/切页留下的僵尸占位框）。
+        //
+        // 不能在 api 就绪的这一刻只扫一次：那时场景常常还是空的（画布内容
+        // 从服务端水合要晚几百毫秒），扫到 0 个元素就再也不重试 —— 刷新之后
+        // 那个「永远生成中」的空壳就是这么留下的。所以轮询等到场景里有东西，
+        // 或者等够 8 秒为止。
+        let attempts = 0;
+        const tryRecover = () => {
+          attempts += 1;
+          const scene = api.getSceneElements?.() ?? [];
+          if (scene.length === 0 && attempts < 10) {
+            setTimeout(tryRecover, 800);
+            return;
+          }
+          recoverPendingGenerations(api, accessTokenRef.current, (text, kind) => {
+            setQuickAddStatus({ kind, text });
+            setTimeout(() => setQuickAddStatus(null), 5000);
+          });
+        };
+        tryRecover();
       }
     },
     [onApiReady, initialContent],
