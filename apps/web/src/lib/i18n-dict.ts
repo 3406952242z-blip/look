@@ -485,6 +485,7 @@ export const EN_DICT: Record<string, string> = {
   "发布失败，请重试": "Publishing failed, please retry.",
   "发布后甲方能在同一条链接里回看历史版本；不发布就不对外。":
     "After publishing, the client can browse earlier versions from the same link. Unpublished work stays private.",
+  未命名: "Untitled",
   未命名版本: "Untitled version",
   最新: "Latest",
   历史版本: "history",

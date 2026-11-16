@@ -112,7 +112,7 @@ export function useCreateProject() {
 
       setCreating(true);
       try {
-        const result = await createProject(token, { name: "Untitled" });
+        const result = await createProject(token, { name: t("未命名") });
         const canvasId = result.project.primaryCanvas.id;
         track(EVENT.projectCreated, {
           project_id: result.project.id,
