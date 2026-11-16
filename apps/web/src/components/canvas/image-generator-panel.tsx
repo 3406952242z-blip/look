@@ -66,6 +66,8 @@ export function ImageGeneratorPanel({
   const [serverDefaultModel, setServerDefaultModel] = useState<string | null>(
     null,
   );
+  // 用户本次是否亲手选过模型（选过就尊重，不再回落到默认）
+  const userPickedModelRef = useRef(false);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [showRatioDropdown, setShowRatioDropdown] = useState(false);
   const [showQualityDropdown, setShowQualityDropdown] = useState(false);
@@ -156,7 +158,9 @@ export function ImageGeneratorPanel({
   );
 
   const handleModelChange = useCallback(
-    (m: string) => {
+    // byUser=true 表示用户亲手选的，之后不再被服务端默认覆盖
+    (m: string, byUser = false) => {
+      if (byUser) userPickedModelRef.current = true;
       setModel(m);
       setShowModelDropdown(false);
       updateImageGeneratorElement(excalidrawApi, elementId, { model: m });
@@ -164,19 +168,24 @@ export function ImageGeneratorPanel({
     [excalidrawApi, elementId],
   );
 
-  // If the stored model isn't available anymore (stale localStorage pin or
-  // an unconfigured provider), fall back to the first available model
-  // instead of letting generation fail with model_not_found.
+  // 模型归属部署，不归属这张画布。
+  //
+  // 元素里存着的 model 可能来自上一台机器、上一份配置（例如 gpt-image-2），
+  // 在本机根本没有可用 key，点了必然 401。所以：只要用户这一次没有亲手在
+  // 下拉里选过，就一律回到服务端默认模型。
   useEffect(() => {
-    if (models.length > 0 && !models.some((m) => m.id === model)) {
-      // 服务端默认优先，其次第一个可用模型
-      const fallback =
-        (serverDefaultModel && models.some((m) => m.id === serverDefaultModel)
-          ? serverDefaultModel
-          : null) ??
-        models.find((m) => m.accessible !== false)?.id ??
-        models[0]!.id;
-      handleModelChange(fallback);
+    if (models.length === 0) return;
+    if (userPickedModelRef.current) return;
+    if (serverDefaultModel && serverDefaultModel !== model) {
+      handleModelChange(serverDefaultModel);
+      return;
+    }
+    if (!models.some((m) => m.id === model)) {
+      handleModelChange(
+        serverDefaultModel ??
+          models.find((m) => m.accessible !== false)?.id ??
+          models[0]!.id,
+      );
     }
   }, [models, model, handleModelChange, serverDefaultModel]);
 
@@ -408,7 +417,7 @@ export function ImageGeneratorPanel({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => handleModelChange(m.id)}
+                    onClick={() => handleModelChange(m.id, true)}
                     className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted ${m.id === model ? "bg-muted" : ""} ${m.accessible === false ? "opacity-60" : ""}`}
                   >
                     {m.iconUrl && (

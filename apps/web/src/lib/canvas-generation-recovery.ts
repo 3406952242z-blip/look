@@ -11,6 +11,10 @@
  *   - 有 jobId 且没超龄 → 继续等它，出图后就地替换占位框
  *   - 有 jobId 但作业已死 → 清掉占位框，告诉用户结果
  *   - 没 jobId（老数据）→ 直接清掉
+ *
+ * 第二条路径：右侧「AI 生成图片」面板不插占位框，它是把 jobId 写进自己的
+ * image-generator 元素里（customData.loomic.imageGenerator）。这条路以前完全
+ * 没人收尾——刷新之后那块元素要么消失、要么永远转圈。这里一并认领。
  */
 
 import { insertImageOnCanvas } from "./canvas-elements";
@@ -28,6 +32,53 @@ type ExcalidrawLike = {
   getAppState: () => any;
   updateScene: (scene: { elements: any[]; captureUpdate?: string }) => void;
 };
+
+/** 「AI 生成图片」面板留下的、状态还停在 generating 的元素。 */
+type StuckGenerator = {
+  elementId: string;
+  jobId?: string;
+  startedAt?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+function listStuckGenerators(api: ExcalidrawLike): StuckGenerator[] {
+  const out: StuckGenerator[] = [];
+  for (const el of api.getSceneElements() as any[]) {
+    if (el?.isDeleted) continue;
+    const gen = el?.customData?.loomic?.imageGenerator;
+    if (!gen || gen.status !== "generating") continue;
+    out.push({
+      elementId: el.id,
+      ...(gen.jobId ? { jobId: gen.jobId as string } : {}),
+      ...(typeof gen.startedAt === "number" ? { startedAt: gen.startedAt } : {}),
+      x: el.x ?? 0,
+      y: el.y ?? 0,
+      width: el.width ?? 600,
+      height: el.height ?? 600,
+    });
+  }
+  return out;
+}
+
+/** 删掉一个元素（就地标记，不重排场景）。 */
+function dropElement(api: ExcalidrawLike, elementId: string) {
+  api.updateScene({
+    elements: (api.getSceneElements() as any[]).map((el) =>
+      el.id === elementId
+        ? {
+            ...el,
+            isDeleted: true,
+            version: (el.version ?? 1) + 1,
+            versionNonce: Math.floor(Math.random() * 2_000_000_000),
+          }
+        : el,
+    ),
+    captureUpdate: "IMMEDIATELY",
+  });
+}
 
 export type RecoverOutcome = {
   resumed: number;
@@ -51,7 +102,6 @@ export function recoverPendingGenerations(
   onNotice?: (text: string, kind: "ok" | "error") => void,
 ): () => void {
   const pending = listPendingGenerations(api);
-  if (pending.length === 0) return () => {};
 
   let stopped = false;
   const outcome: RecoverOutcome = { resumed: 0, cleaned: 0, failed: 0 };
@@ -90,6 +140,52 @@ export function recoverPendingGenerations(
         if (stopped) return;
         outcome.failed += 1;
         dropPlaceholder(api, item.elementIds);
+        const reason =
+          error && typeof error === "object" && "message" in error
+            ? String((error as { message?: unknown }).message || "")
+            : "";
+        onNotice?.(reason || "上次的生成没有完成", "error");
+      }
+    })();
+  }
+
+  // 面板路径：状态还停在 generating 的元素
+  for (const stuck of listStuckGenerators(api)) {
+    const age = Date.now() - (stuck.startedAt || 0);
+    if (!stuck.jobId || age > STALE_MS) {
+      dropElement(api, stuck.elementId);
+      outcome.cleaned += 1;
+      continue;
+    }
+    outcome.resumed += 1;
+    void (async () => {
+      try {
+        const result = await waitImageJob(accessToken, stuck.jobId as string, {
+          shouldStop: () => stopped,
+        });
+        if (stopped) return;
+        dropElement(api, stuck.elementId);
+        await insertImageOnCanvas(
+          api as any,
+          {
+            type: "image",
+            url: result.url,
+            mimeType: result.mimeType,
+            width: result.width,
+            height: result.height,
+            placement: {
+              x: stuck.x,
+              y: stuck.y,
+              width: Math.max(stuck.width, 256),
+              height: Math.max(stuck.height, 256),
+            },
+          } as any,
+          [],
+        );
+      } catch (error) {
+        if (stopped) return;
+        outcome.failed += 1;
+        dropElement(api, stuck.elementId);
         const reason =
           error && typeof error === "object" && "message" in error
             ? String((error as { message?: unknown }).message || "")
