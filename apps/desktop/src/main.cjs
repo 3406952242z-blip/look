@@ -146,6 +146,17 @@ async function bootApi() {
   log('[boot] API 就绪');
 }
 
+// worker 是独立进程，没有端口可等，只能起来后看日志。缺了它生图永远排队超时。
+function bootWorker() {
+  const script = path.join(RUNTIME, 'worker-local.mjs');
+  if (!existsSync(script)) {
+    log('[warn] 找不到 worker 启动脚本，AI 生图将不可用');
+    return;
+  }
+  log('[boot] 启动 worker…');
+  startService('worker', process.execPath, [script]);
+}
+
 async function bootWeb() {
   const keys = loadLocalKeys();
   const webEnv = {
@@ -270,7 +281,7 @@ async function shutdown() {
   shuttingDown = true;
   log('[stop] 开始关闭…');
   // 逆序：先停最外层
-  for (const name of ['web', 'api', 'stack']) {
+  for (const name of ['web', 'worker', 'api', 'stack']) {
     const entry = children.find((c) => c.name === name);
     if (!entry || entry.child.killed) continue;
     try {
@@ -304,6 +315,7 @@ app.whenReady().then(async () => {
   try {
     await bootLocalStack();
     await bootApi();
+    bootWorker();
     await bootWeb();
     createWindow(`http://127.0.0.1:${PORTS.web}/`);
     // 不 await：检查更新慢或失败都不该让界面晚出现一毫秒
