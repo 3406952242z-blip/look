@@ -221,6 +221,18 @@ async function startDatabase() {
       console.log(`[db] 迁移完成 ${ok}/${pending.length}${tail}`);
     }
     writeFileSync(MARKER, new Date().toISOString());
+
+    // 单用户本地环境的关键一步：本仓库的 auth.uid() 读的是 GUC
+    // `look.current_user_id`。云端靠 Supabase 从 JWT 里注入；本地 PostgREST 用
+    // anon/service_role 连接，JWT 里没有 sub，于是 auth.uid() 恒为 null，
+    // 所有依赖它的 RPC 直接 RAISE 'Not authenticated' —— 表现就是「项目创建失败」。
+    //
+    // 必须用 ALTER DATABASE 而不是 ALTER ROLE：PostgREST 是以 authenticator 登录后
+    // 再 SET ROLE 切到 anon，而角色级设置只在「以该角色登录」时才会应用，SET ROLE
+    // 不会带上它 —— 实测 ALTER ROLE 完全无效。数据库级设置在连接建立时生效，
+    // 之后切角色也不会被清掉。
+    await c.query(`ALTER DATABASE ${DB_NAME} SET look.current_user_id = '${conf.localUserId}'`);
+
     // 确保本地用户存在（前端外键会引用）
     await c.query(
       `INSERT INTO auth.users (id, email) VALUES ($1,$2)
