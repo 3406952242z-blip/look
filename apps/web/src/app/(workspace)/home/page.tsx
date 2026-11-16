@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReadyAttachment } from "@/hooks/use-image-attachments";
+import { HOME_INTENTS, type HomeIntent } from "@/lib/home-intents";
 import { useLocale } from "@/lib/i18n";
 import type {
   ImageGenerationPreference,
@@ -238,6 +239,24 @@ export default function HomePage() {
     [],
   );
 
+
+  /**
+   * 一级意图 chip：要么把 brief 填进输入框（走真实生成管线），
+   * 要么打开已经存在的流程。不做「点了没反应」的装饰。
+   */
+  const handleIntent = useCallback(
+    (intent: HomeIntent) => {
+      if (intent.opens === "logo-guide") {
+        setLogoGuideOpen(true);
+        return;
+      }
+      if (intent.prompt) {
+        promptRef.current?.fill(intent.prompt);
+      }
+    },
+    [setLogoGuideOpen],
+  );
+
   // -----------------------------------------------------------------------
   // Render
   // -----------------------------------------------------------------------
@@ -279,6 +298,25 @@ export default function HomePage() {
         >
           {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
+
+        {/* 一级意图：先选「要什么」，再写字。原来是空输入框面对用户，等于让人干想 */}
+        <motion.div
+          variants={fadeUp}
+          custom={2.5}
+          className="mb-4 flex w-full flex-wrap items-center justify-center gap-2 md:mb-5"
+        >
+          {HOME_INTENTS.map((intent) => (
+            <button
+              key={intent.id}
+              type="button"
+              onClick={() => handleIntent(intent)}
+              title={intent.needsImage ? t("先在输入框里加一张图") : intent.label}
+              className="flex min-h-[36px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+            >
+              {t(intent.label)}
+            </button>
+          ))}
+        </motion.div>
 
         {/* Prompt input */}
         <motion.div variants={fadeUp} custom={3} className="w-full">

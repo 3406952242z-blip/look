@@ -1079,6 +1079,10 @@ export const EN_DICT: Record<string, string> = {
   解锁: "Unlock",
   无衬线: "Sans",
   手写: "Hand-drawn",
+  "Logo 设计": "Logo",
+  "品牌视觉": "Brand visuals",
+  "改图": "Edit image",
+  "先在输入框里加一张图": "Add an image to the prompt first",
 };
 
 export const ZH_DICT: Record<string, string> = {
@@ -1185,4 +1189,8 @@ export const ZH_DICT: Record<string, string> = {
   "Unlock": "解锁",
   "Sans": "无衬线",
   "Hand-drawn": "手写",
+  "Logo": "Logo 设计",
+  "Brand visuals": "品牌视觉",
+  "Edit image": "改图",
+  "Add an image to the prompt first": "先在输入框里加一张图",
 };
