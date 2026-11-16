@@ -21,6 +21,29 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
+ * 全离线桌面安装版没有账号体系：装完即用，不注册、不登录。
+ *
+ * build-desktop.mjs 在构建时写入 NEXT_PUBLIC_LOOK_LOCAL=1，云端部署（Supabase）
+ * 不设这个变量，所以登录/注册流程在网页版完全不变。
+ *
+ * 注意「自动登录」不等于「伪造会话」：本地网关的 /auth/v1/token 对单用户恒返回
+ * 200，但仍然必须真的走一次登录换取 access_token —— 没有 token，所有 RLS 查询
+ * 都是 401，画布和项目会全空。
+ */
+const LOCAL_MODE = process.env.NEXT_PUBLIC_LOOK_LOCAL === "1";
+const LOCAL_EMAIL = process.env.NEXT_PUBLIC_LOOK_LOCAL_EMAIL ?? "local@look.local";
+const AUTO_LOGIN_OFF_KEY = "look:auto-login-off";
+
+function autoLoginDisabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(AUTO_LOGIN_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The session supabase-js persisted, read without taking its refresh lock.
  *
  * getSession() acquires the cross-tab lock "lock:sb-<ref>-auth-token". A tab that
@@ -81,6 +104,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       apply(null);
     }, 10_000);
 
+    // 离线安装版：没有已存会话就直接登进去，登录页永远不该出现。
+    // 主动点过「退出」的人除外 —— 否则退出后刷新一下又被登回去，像故障。
+    if (!stored && LOCAL_MODE && !autoLoginDisabled()) {
+      supabase.auth
+        .signInWithPassword({ email: LOCAL_EMAIL, password: "local" })
+        .then(({ data, error }) => {
+          if (error || !data.session) return; // 落到常规路径，最终显示登录表单
+          clearTimeout(authTimeout);
+          settled = true;
+          apply(data.session);
+        })
+        .catch(() => {});
+    }
+
     // Diagnostics: the loading screen cannot see why it is still up, so the
     // provider reports its boot result to the window for the panel to read.
     (window as unknown as Record<string, unknown>).__authBoot = {
@@ -131,6 +168,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);
+    // 本地版默认自动登录，主动退出后要停掉自动登录，留一个能退出的出口。
+    try {
+      window.localStorage.setItem(AUTO_LOGIN_OFF_KEY, "1");
+    } catch {}
   }
 
   useEffect(() => {
