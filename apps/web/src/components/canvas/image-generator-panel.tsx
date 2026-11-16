@@ -62,6 +62,10 @@ export function ImageGeneratorPanel({
   const [loading, setLoading] = useState(data.status === "generating");
   const [error, setError] = useState<string | null>(data.errorMessage ?? null);
   const [models, setModels] = useState<ImageModelInfo[]>([]);
+  // 服务端说它默认用哪个，就用哪个——客户端不猜
+  const [serverDefaultModel, setServerDefaultModel] = useState<string | null>(
+    null,
+  );
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [showRatioDropdown, setShowRatioDropdown] = useState(false);
   const [showQualityDropdown, setShowQualityDropdown] = useState(false);
@@ -82,7 +86,10 @@ export function ImageGeneratorPanel({
     let cancelled = false;
     fetchImageModels()
       .then((r) => {
-        if (!cancelled) setModels(r.models);
+        if (!cancelled) {
+          setModels(r.models);
+          setServerDefaultModel(r.defaultModel ?? null);
+        }
       })
       .catch((err) => {
         console.warn("[image-gen] Failed to fetch models:", err);
@@ -162,9 +169,16 @@ export function ImageGeneratorPanel({
   // instead of letting generation fail with model_not_found.
   useEffect(() => {
     if (models.length > 0 && !models.some((m) => m.id === model)) {
-      handleModelChange(models[0]!.id);
+      // 服务端默认优先，其次第一个可用模型
+      const fallback =
+        (serverDefaultModel && models.some((m) => m.id === serverDefaultModel)
+          ? serverDefaultModel
+          : null) ??
+        models.find((m) => m.accessible !== false)?.id ??
+        models[0]!.id;
+      handleModelChange(fallback);
     }
-  }, [models, model, handleModelChange]);
+  }, [models, model, handleModelChange, serverDefaultModel]);
 
   /** 把作业结果落成画布上的真图片（占位元素就地替换）。 */
   const applyResult = useCallback(
@@ -237,7 +251,7 @@ export function ImageGeneratorPanel({
     updateImageGeneratorElement(excalidrawApi, elementId, {
       status: "generating",
       prompt: prompt.trim(),
-      model,
+      ...(model ? { model } : {}),
       aspectRatio,
       quality,
       jobId,
@@ -377,7 +391,7 @@ export function ImageGeneratorPanel({
                 />
               )}
               <span className="text-foreground">
-                {currentModel?.displayName ?? model.split("/").pop()}
+                {currentModel?.displayName ?? model?.split("/").pop() ?? t("默认模型")}
               </span>
               <svg
                 aria-hidden="true"

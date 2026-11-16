@@ -4,13 +4,18 @@ import type { ImageGenerationPreference } from "@loomic/shared";
 import { useCallback, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "loomic:image-model-preference";
-const DEFAULT_MODEL = "openai-official/gpt-image-2";
 
 export type ImageModelPreference = ImageGenerationPreference;
 
+/**
+ * auto = 不指定模型，让服务端用它自己的默认模型。
+ *
+ * 以前这里钉死 "openai-official/gpt-image-2"：本地安装包只配了千问的 key，
+ * 于是每个新用户点生成都必然 401「生成失败」。模型属于部署，不属于客户端。
+ */
 const defaultPreference: ImageModelPreference = {
   mode: "auto",
-  models: [DEFAULT_MODEL],
+  models: [],
 };
 
 // Listeners for cross-component reactivity
@@ -67,7 +72,8 @@ function normalizePreference(
 
   return {
     mode: preference.mode === "manual" ? "manual" : "auto",
-    models: models.length > 0 ? models : defaultPreference.models,
+    // 空数组是合法状态：auto 且没有手动指定，请求里就不带 model 字段
+    models,
   };
 }
 

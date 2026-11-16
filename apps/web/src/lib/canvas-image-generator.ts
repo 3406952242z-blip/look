@@ -19,7 +19,8 @@ export type ImageGeneratorData = {
   type: "image-generator";
   status: ImageGeneratorStatus;
   prompt: string;
-  model: string;
+  /** 不填则由服务端默认模型决定 */
+  model?: string | undefined;
   aspectRatio: string;
   quality: string;
   inputImages?: string[];
@@ -90,7 +91,7 @@ export function createImageGeneratorElement(
     type: "image-generator",
     status: "idle",
     prompt: "",
-    model: options?.model ?? "openai-official/gpt-image-2",
+    model: options?.model,
     aspectRatio,
     quality: options?.quality ?? "hd",
   };

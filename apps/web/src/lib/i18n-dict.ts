@@ -1083,6 +1083,7 @@ export const EN_DICT: Record<string, string> = {
   "品牌视觉": "Brand visuals",
   "改图": "Edit image",
   "先在输入框里加一张图": "Add an image to the prompt first",
+  "默认模型": "Default model",
 };
 
 export const ZH_DICT: Record<string, string> = {
@@ -1193,4 +1194,5 @@ export const ZH_DICT: Record<string, string> = {
   "Brand visuals": "品牌视觉",
   "Edit image": "改图",
   "Add an image to the prompt first": "先在输入框里加一张图",
+  "Default model": "默认模型",
 };

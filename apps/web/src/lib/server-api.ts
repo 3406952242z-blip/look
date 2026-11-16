@@ -541,12 +541,17 @@ export type ImageModelInfo = {
 
 export async function fetchImageModels(): Promise<{
   models: ImageModelInfo[];
+  /** 这个部署真正默认用的模型（本地栈 = IMAGE_DEFAULT_MODEL）；客户端不该自己猜 */
+  defaultModel?: string | null;
 }> {
   const response = await fetch(`${getServerBaseUrl()}/api/image-models`);
   if (!response.ok) {
     throw new Error(`Failed to fetch image models: ${response.status}`);
   }
-  return (await response.json()) as { models: ImageModelInfo[] };
+  return (await response.json()) as {
+    models: ImageModelInfo[];
+    defaultModel?: string | null;
+  };
 }
 
 export type VideoModelInfo = {

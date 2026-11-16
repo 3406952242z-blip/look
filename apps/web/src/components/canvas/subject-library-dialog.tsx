@@ -77,7 +77,6 @@ export function SubjectLibraryDialog({
       const result = await editImageDirect(accessToken, {
         prompt: `保持画面中的主体（${active.name}）外观、比例、材质与细节完全一致，只改变场景与背景。${prompt.trim()}`,
         image: subjectDataUrl,
-        model: "openai-official/gpt-image-2",
         quality: "hd",
       });
       setProgress("落画布…");

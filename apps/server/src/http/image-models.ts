@@ -11,7 +11,10 @@ import {
 import { loadServerEnv } from "../config/env.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type { CreditService } from "../features/credits/credit-service.js";
-import { getAvailableImageModels } from "../generation/providers/registry.js";
+import {
+  getAvailableImageModels,
+  getDefaultImageModelId,
+} from "../generation/providers/registry.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 import { createUserSupabaseClientFactory } from "../supabase/user.js";
 
@@ -24,6 +27,8 @@ export async function registerImageModelRoutes(
   },
 ) {
   app.get("/api/image-models", async (request, reply) => {
+    // 部署自己说了算：本机装的是千问就返回千问，客户端不该再猜
+    const defaultModel = getDefaultImageModelId();
     const models = getAvailableImageModels();
 
     // Try to authenticate — unauthenticated users still see models
@@ -85,6 +90,6 @@ export async function registerImageModelRoutes(
       });
     }
 
-    return reply.code(200).send({ models: annotated });
+    return reply.code(200).send({ models: annotated, defaultModel });
   });
 }

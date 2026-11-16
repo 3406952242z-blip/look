@@ -57,7 +57,7 @@ registerExecutor(
     // 本地栈只注册了千问图像模型，写死 flux 会让作业直接 failed。
     const model = payload.model ?? getDefaultImageModelId();
     if (!model)
-      throw errors.badRequest("No image model is configured on this server.");
+      throw new Error("No image model is configured on this server.");
     const providerName = resolveImageProviderName(model);
 
     // Renew VT every 60s (half of the 120s image queue VT) to prevent

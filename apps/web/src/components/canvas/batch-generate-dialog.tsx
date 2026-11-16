@@ -107,7 +107,6 @@ export function BatchGenerateDialog({
         const result = await generateImageDirect(accessToken, prompt.trim(), {
           aspectRatio: size.aspect,
           quality: "standard",
-          model: "openai-official/gpt-image-2",
         });
         const dataURL = await fetchAsDataURL(result.url);
         const fileId = generateId();
