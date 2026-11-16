@@ -190,7 +190,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
   const numValue = (v: unknown) => (typeof v === "number" ? Math.round(v) : 0);
 
   return (
-    <div className="absolute right-3 top-3 z-30 flex w-60 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 text-[12px] shadow-card backdrop-blur max-h-[calc(100%-24px)]">
+    <div className="absolute right-3 top-14 z-30 flex max-h-[calc(100%-76px)] w-60 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 text-[12px] shadow-card backdrop-blur">
       <div className="flex items-center justify-between">
         <span className="text-[12px] font-medium text-foreground">
           {t("属性")}
