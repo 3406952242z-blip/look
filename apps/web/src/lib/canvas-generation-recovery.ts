@@ -13,11 +13,12 @@
  *   - 没 jobId（老数据）→ 直接清掉
  *
  * 第二条路径：右侧「AI 生成图片」面板不插占位框，它是把 jobId 写进自己的
- * image-generator 元素里（customData.loomic.imageGenerator）。这条路以前完全
- * 没人收尾——刷新之后那块元素要么消失、要么永远转圈。这里一并认领。
+ * image-generator 元素里（customData.type === "image-generator"，扁平结构）。
+ * 这条路以前完全没人收尾——刷新之后那块元素要么消失、要么永远转圈。
  */
 
 import { insertImageOnCanvas } from "./canvas-elements";
+import { getImageGeneratorData } from "./canvas-image-generator";
 import {
   listPendingGenerations,
   removeGeneratingPlaceholder,
@@ -48,7 +49,7 @@ function listStuckGenerators(api: ExcalidrawLike): StuckGenerator[] {
   const out: StuckGenerator[] = [];
   for (const el of api.getSceneElements() as any[]) {
     if (el?.isDeleted) continue;
-    const gen = el?.customData?.loomic?.imageGenerator;
+    const gen = getImageGeneratorData(el);
     if (!gen || gen.status !== "generating") continue;
     out.push({
       elementId: el.id,
