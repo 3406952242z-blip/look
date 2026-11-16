@@ -1,0 +1,5 @@
+comment = 'Postgres Message Queue — local SQL-only shim for the Look desktop build'
+default_version = '1.5.0'
+relocatable = false
+superuser = false
+trusted = true
