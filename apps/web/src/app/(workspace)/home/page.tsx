@@ -392,10 +392,19 @@ export default function HomePage() {
                 key={project.id}
                 variants={cardItem}
                 whileHover={hoverLift}
-                className="press surface-card group relative aspect-[286/208] cursor-pointer bg-card p-2.5 text-left sm:p-3.5"
+                role="button"
+                tabIndex={0}
+                aria-label={`${t("打开项目")}：${project.name}`}
+                className="press surface-card group relative aspect-[286/208] cursor-pointer bg-card p-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:ring-offset-2 sm:p-3.5"
                 onClick={() =>
                   router.push(`/canvas?id=${project.primaryCanvas.id}`)
                 }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push(`/canvas?id=${project.primaryCanvas.id}`);
+                  }
+                }}
               >
                 {/* Trash icon -- hover reveal */}
                 <button
