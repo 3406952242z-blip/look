@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // 用途：在不影响 .next（现有生产构建）的前提下，用另一套环境变量跑一遍，
   // 例如指向本地 Postgres 栈做端到端验证。
   ...(process.env.LOOK_DIST_DIR ? { distDir: process.env.LOOK_DIST_DIR } : {}),
+  // 只有打桌面安装包时才开 standalone：产出一个自带依赖的最小可运行目录，
+  // 体积从 890MB 降到 150MB 左右。默认关闭，普通 build/start 行为完全不变。
+  ...(process.env.LOOK_STANDALONE ? { output: "standalone" as const } : {}),
   // Next 15.5 已经删掉 experimental.webpackBuildWorker：留着它会被 dev overlay
   // 计成一个 Issue（就是界面上那个「1 Issue」徽标），实际什么也不做。
   // devIndicators:false 是 Next 15.5 认可的形式，保留。

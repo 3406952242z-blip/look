@@ -11,15 +11,27 @@ const { spawn } = require('node:child_process');
 const { appendFileSync, existsSync, mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
-// 开发时指向仓库根；打包后指向 resources/look
+// 两套目录布局：
+//   开发   仓库根/         apps/desktop/runtime/     .local-stack-data/
+//   打包   resources/look/ resources/look/runtime/   %APPDATA%/Look/data/
+// __dirname = apps/desktop/src，退三层才是仓库根（src → desktop → apps → ALOOK）
 const IS_PACKAGED = app.isPackaged;
-// __dirname = apps/desktop/src，要退三层才是仓库根（src → desktop → apps → ALOOK）
-const ROOT = IS_PACKAGED ? path.join(process.resourcesPath, 'look') : path.resolve(__dirname, '..', '..', '..');
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
+const ROOT = IS_PACKAGED ? path.join(process.resourcesPath, 'look') : REPO_ROOT;
+const RUNTIME = IS_PACKAGED ? path.join(ROOT, 'runtime') : path.join(REPO_ROOT, 'apps', 'desktop', 'runtime');
+
+// 安装目录通常不可写（Program Files），数据必须落在用户目录。
+// 不能用 app.getPath('userData')：它取的是 package.json 的 name，
+// 打包后会变成 %APPDATA%\@loomic\desktop 这种带 scope 的怪路径。
+// 用户看得见的目录必须是 %APPDATA%\Look。
+const DATA_DIR = IS_PACKAGED
+  ? path.join(app.getPath('appData'), 'Look', 'data')
+  : path.join(REPO_ROOT, '.local-stack-data');
 
 const PORTS = { gateway: 54321, api: 3003, web: 3100 };
 
 // GUI 进程的 stdout 在 Windows 上看不见，所有日志必须落盘，否则出问题只能猜。
-const LOG_DIR = path.join(ROOT, '.local-stack-data', 'logs');
+const LOG_DIR = path.join(DATA_DIR, 'logs');
 try { mkdirSync(LOG_DIR, { recursive: true }); } catch {}
 const LOG_FILE = path.join(LOG_DIR, 'desktop.log');
 function log(...parts) {
@@ -30,7 +42,7 @@ function log(...parts) {
 
 // 本地密钥由 start-local.mjs 首次运行时生成并持久化。
 function loadLocalKeys() {
-  const p = path.join(ROOT, '.local-stack-data', 'local-keys.json');
+  const p = path.join(DATA_DIR, 'local-keys.json');
   if (!existsSync(p)) return {};
   try {
     return JSON.parse(readFileSync(p, 'utf8'));
@@ -62,11 +74,30 @@ async function waitPort(port, timeoutMs = 90000, label = '') {
   throw new Error(`${label || port} 在 ${Math.round(timeoutMs / 1000)} 秒内没有就绪`);
 }
 
+// 所有子进程共享的基础环境：告诉脚本去哪找数据、迁移、服务端
+function baseEnv() {
+  return {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    LOOK_ROOT: IS_PACKAGED ? ROOT : REPO_ROOT,
+    LOOK_DATA_DIR: DATA_DIR,
+    LOOK_MIGRATIONS_DIR: IS_PACKAGED
+      ? path.join(ROOT, 'migrations')
+      : path.join(REPO_ROOT, 'supabase', 'migrations'),
+    LOOK_SERVER_DIR: IS_PACKAGED ? path.join(ROOT, 'server') : path.join(REPO_ROOT, 'apps', 'server'),
+    // 开发时直接用仓库里的 .env.local（有你的真实 AI key）
+    // 打包版没有这个文件，用用户在首次向导里填的配置
+    LOOK_ENV_FILE: IS_PACKAGED
+      ? path.join(DATA_DIR, 'env.local')
+      : path.join(REPO_ROOT, '.env.local'),
+  };
+}
+
 // ------------------------------------------------------------------ 子进程
 function startService(name, command, args, options = {}) {
   const child = spawn(command, args, {
     cwd: options.cwd || ROOT,
-    env: { ...process.env, ...options.env },
+    env: { ...baseEnv(), ...options.env },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
@@ -98,41 +129,53 @@ function startService(name, command, args, options = {}) {
 
 // ------------------------------------------------------------------ 启动序列
 async function bootLocalStack() {
-  const script = path.join(ROOT, '.local-stack', 'start-local.mjs');
+  const script = path.join(RUNTIME, 'start-local.mjs');
   if (!existsSync(script)) throw new Error(`找不到本地栈脚本: ${script}`);
   log('[boot] 启动数据库/网关…');
-  startService('stack', process.execPath, [script], { env: { ELECTRON_RUN_AS_NODE: '1' } });
-  await waitPort(PORTS.gateway, 120000, '数据库/网关');
+  startService('stack', process.execPath, [script]);
+  await waitPort(PORTS.gateway, 180000, '数据库/网关');
   log('[boot] 数据库/网关就绪');
 }
 
 async function bootApi() {
-  const script = path.join(ROOT, '.local-stack', 'api-local.mjs');
+  const script = path.join(RUNTIME, 'api-local.mjs');
   if (!existsSync(script)) throw new Error(`找不到本地 API 脚本: ${script}`);
   log('[boot] 启动 API…');
-  startService('api', process.execPath, [script], { env: { ELECTRON_RUN_AS_NODE: '1' } });
-  await waitPort(PORTS.api, 90000, 'API');
+  startService('api', process.execPath, [script]);
+  await waitPort(PORTS.api, 120000, 'API');
   log('[boot] API 就绪');
 }
 
 async function bootWeb() {
-  const appWeb = path.join(ROOT, 'apps', 'web');
-  const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
   const keys = loadLocalKeys();
-  log('[boot] 启动界面…');
-  startService('web', process.execPath, [nextBin, 'dev', '-p', String(PORTS.web)], {
-    cwd: appWeb,
-    env: {
-      ELECTRON_RUN_AS_NODE: '1',
-      LOOK_DIST_DIR: '.next-desktop',
-      NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORTS.gateway}`,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
-      NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${PORTS.web}`,
-      LOOMIC_SERVER_PORT: String(PORTS.api),
-      NEXT_PUBLIC_SERVER_BASE_URL: '',
-    },
-  });
-  await waitPort(PORTS.web, 180000, '界面');
+  const webEnv = {
+    NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORTS.gateway}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
+    NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${PORTS.web}`,
+    LOOMIC_SERVER_PORT: String(PORTS.api),
+    NEXT_PUBLIC_SERVER_BASE_URL: '',
+  };
+
+  if (IS_PACKAGED) {
+    // 生产：跑 Next 的 standalone 产物，启动快、不编译
+    const serverJs = path.join(ROOT, 'web', 'server.js');
+    if (!existsSync(serverJs)) throw new Error(`找不到界面产物: ${serverJs}`);
+    log('[boot] 启动界面（standalone）…');
+    startService('web', process.execPath, [serverJs], {
+      cwd: path.join(ROOT, 'web'),
+      env: { ...webEnv, NODE_ENV: 'production', PORT: String(PORTS.web), HOSTNAME: '127.0.0.1' },
+    });
+    await waitPort(PORTS.web, 90000, '界面');
+  } else {
+    // 开发：next dev（首次编译慢，但改代码即时生效）
+    const nextBin = path.join(REPO_ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
+    log('[boot] 启动界面（next dev）…');
+    startService('web', process.execPath, [nextBin, 'dev', '-p', String(PORTS.web)], {
+      cwd: path.join(REPO_ROOT, 'apps', 'web'),
+      env: { ...webEnv, LOOK_DIST_DIR: '.next-desktop' },
+    });
+    await waitPort(PORTS.web, 240000, '界面');
+  }
   log('[boot] 界面就绪');
 }
 
@@ -164,6 +207,61 @@ function createWindow(url) {
   });
 
   mainWindow.loadURL(url);
+}
+
+// ------------------------------------------------------------------ 更新检查
+// 只查 GitHub Releases 的最新 tag，发现更新就弹一个「去下载」。
+// 不做自动下载/自动安装：这是开源分发的软件，不该自己决定往别人机器里装什么
+// （真要做全自动得上 electron-updater + 代码签名证书，那是后话）。
+// 离线、仓库私有、被限流——全部静默略过，绝不阻塞启动、绝不弹错误框。
+const REPO = '3406952242z-blip/look';
+
+function compareVersions(a, b) {
+  const pa = String(a).replace(/^v/, '').split('.').map(Number);
+  const pb = String(b).replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
+
+async function checkForUpdates() {
+  if (!IS_PACKAGED) return;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { 'User-Agent': 'Look-Desktop', Accept: 'application/vnd.github+json' },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      log(`[update] 查询失败 HTTP ${res.status}（忽略）`);
+      return;
+    }
+    const release = await res.json();
+    const latest = release.tag_name;
+    if (!latest || compareVersions(latest, app.getVersion()) <= 0) {
+      log(`[update] 已是最新（${app.getVersion()}）`);
+      return;
+    }
+    log(`[update] 发现新版本 ${latest}（当前 ${app.getVersion()}）`);
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: '有新版本',
+      message: `Look ${latest} 已发布`,
+      detail: `当前版本 ${app.getVersion()}。是否打开下载页面？`,
+      buttons: ['去下载', '以后再说'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0 && release.html_url) shell.openExternal(release.html_url);
+  } catch (err) {
+    log(`[update] 检查失败（忽略）: ${String(err.message).split('\n')[0]}`);
+  }
 }
 
 // ------------------------------------------------------------------ 退出清理
@@ -199,12 +297,17 @@ app.on('before-quit', (e) => {
 
 // ------------------------------------------------------------------ 入口
 app.whenReady().then(async () => {
-  log('=== Look 桌面端启动 ===');
+  log(`=== Look 桌面端启动（${IS_PACKAGED ? '打包版' : '开发版'}）===`);
+  log(`[paths] ROOT=${ROOT}`);
+  log(`[paths] RUNTIME=${RUNTIME}`);
+  log(`[paths] DATA=${DATA_DIR}`);
   try {
     await bootLocalStack();
     await bootApi();
     await bootWeb();
     createWindow(`http://127.0.0.1:${PORTS.web}/`);
+    // 不 await：检查更新慢或失败都不该让界面晚出现一毫秒
+    checkForUpdates();
   } catch (err) {
     log(`[fatal] ${err && err.message ? err.message : err}`);
     dialog.showErrorBox('Look 启动失败', String((err && err.message) || err));
