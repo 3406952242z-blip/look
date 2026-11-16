@@ -227,6 +227,9 @@ export function CanvasEditor({
     };
   }, [excalidrawApi, pendingUrls]);
 
+  // 打开画布后只自动适配一次，避免用户手动缩放后又被拉回
+  const fitOnOpenRef = useRef(false);
+
   const handleExcalidrawApi = useCallback(
     (api: any) => {
       setExcalidrawApi(api);
@@ -234,8 +237,24 @@ export function CanvasEditor({
       if (typeof window !== "undefined")
         (window as any).__loomicExcalidraw = api;
       onApiReady?.(api);
+      // 打开已有画布时默认是 100% 原尺寸、锚在场景原点：海报这种 1080 方的画
+      // 在窗口里只露出左边一条，用户第一眼看到的是「内容偏了 / 缩放有问题」。
+      // 打开后自动适配一次；只在首次、且场景里确实有东西时做，之后不再干扰用户视角。
+      if (!fitOnOpenRef.current) {
+        fitOnOpenRef.current = true;
+        const elements = (initialContent.elements || []) as any[];
+        if (elements.length > 0) {
+          setTimeout(() => {
+            try {
+              api.scrollToContent?.(elements, { fitToViewport: true, animate: false });
+            } catch {
+              /* 场景为空或 API 未就绪时忽略 */
+            }
+          }, 120);
+        }
+      }
     },
-    [onApiReady],
+    [onApiReady, initialContent],
   );
 
   // Normalize agent-created elements on initial load.

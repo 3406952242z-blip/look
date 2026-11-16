@@ -135,6 +135,16 @@ export function CanvasQuickAdd({
       kind: "busy",
       text: references.length ? t("正在按选中的图重画…") : t("正在生成图片…"),
     });
+    // 上游生图要 30-40 秒，中间不给任何反馈时用户只会看到「卡死了」。
+    // 每秒把已耗时写进状态条，让人知道它还在动。
+    const startedAt = Date.now();
+    const baseText = references.length
+      ? t("正在按选中的图重画…")
+      : t("正在生成图片…");
+    const ticker = window.setInterval(() => {
+      const secs = Math.floor((Date.now() - startedAt) / 1000);
+      report({ kind: "busy", text: `${baseText} ${secs}s` });
+    }, 1000);
     try {
       const result = await generateImageDirect(accessToken, trimmed, {
         aspectRatio: "1:1",
@@ -158,6 +168,7 @@ export function CanvasQuickAdd({
         },
         selectedIds,
       );
+      setPrompt("");
       report({ kind: "ok", text: t("图片已添加到画布") });
       onConsumeSelection?.();
       window.setTimeout(() => onStatus?.(null), 2000);
@@ -165,11 +176,21 @@ export function CanvasQuickAdd({
       console.warn("[quick-add] generate failed:", err);
       // 失败也要把占位框清掉，否则画布上会永远留一个空框
       removeGeneratingPlaceholder(excalidrawApi, placeholder);
-      report({ kind: "error", text: t("生成失败，请重试") });
-      window.setTimeout(() => onStatus?.(null), 4000);
+      // 把服务端的真实原因带出来（超时 / 额度 / 模型不可用），
+      // 只回一句「生成失败」等于把排查成本全丢给用户。
+      const reason =
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message || "")
+          : "";
+      report({
+        kind: "error",
+        text: reason ? `${t("生成失败")}：${reason}` : t("生成失败，请重试"),
+      });
+      // 失败不清空输入框：用户按一次回车就能重试，而不是重新打一遍提示词
+      window.setTimeout(() => onStatus?.(null), 6000);
     } finally {
+      window.clearInterval(ticker);
       setBusy(null);
-      setPrompt("");
     }
   };
 

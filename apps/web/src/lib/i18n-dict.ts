@@ -93,6 +93,7 @@ export const EN_DICT: Record<string, string> = {
   图片已添加到画布: "Image added to canvas",
   图片已上传到画布: "Image uploaded to canvas",
   "生成失败，请重试": "Generation failed, please retry",
+  生成失败: "Generation failed",
   上传失败: "Upload failed",
   请先选中要存为模板的元素: "Select the elements to save as a template first",
   "还没有模板。在画布上选中若干元素，点右上角工具条的「模板」按钮保存。":
