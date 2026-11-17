@@ -6,9 +6,9 @@
 // 为什么是 .cjs 而不是 .mjs：Electron 的 ESM 主进程支持在 Windows 上不稳，
 // 实测 .mjs 形式下主进程代码根本不执行（进程活着但没有任何输出）。
 // CJS 是 Electron 官方最稳的形式，这里用 CJS。
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, dialog, screen, shell } = require('electron');
 const { spawn } = require('node:child_process');
-const { appendFileSync, existsSync, mkdirSync, readFileSync } = require('node:fs');
+const { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 // 两套目录布局：
@@ -191,12 +191,48 @@ async function bootWeb() {
 }
 
 // ------------------------------------------------------------------ 窗口
+// 窗口尺寸：默认按屏幕可用区域的 92% 开，并记住上次调过的尺寸。
+// 以前写死 1440×900 —— 在 1080p 笔电上（系统缩放 125%）等于半屏，
+// 内容被挤在中间看起来又小又空，这就是「窗口尺寸不舒服」的来源。
+function windowStatePath() {
+  return path.join(DATA_DIR, 'window-state.json');
+}
+
+function readWindowState() {
+  try {
+    const raw = JSON.parse(readFileSync(windowStatePath(), 'utf8'));
+    if (typeof raw.width === 'number' && typeof raw.height === 'number') return raw;
+  } catch {
+    /* 第一次启动没有这个文件 */
+  }
+  return null;
+}
+
+function saveWindowState(win) {
+  if (!win || win.isDestroyed() || win.isMinimized() || win.isMaximized()) return;
+  try {
+    const { width, height } = win.getBounds();
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(windowStatePath(), JSON.stringify({ width, height }), 'utf8');
+  } catch {
+    /* 存不上不影响使用 */
+  }
+}
+
 function createWindow(url) {
+  const work = screen.getPrimaryDisplay().workAreaSize;
+  const targetW = Math.max(Math.min(Math.round(work.width * 0.92), work.width), 1100);
+  const targetH = Math.max(Math.min(Math.round(work.height * 0.92), work.height), 720);
+  const saved = readWindowState();
+  const width = saved && saved.width <= work.width ? saved.width : targetW;
+  const height = saved && saved.height <= work.height ? saved.height : targetH;
+  log(`[窗口] 可用区 ${work.width}×${work.height} → 开 ${width}×${height}`);
+
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 960,
-    minHeight: 640,
+    width,
+    height,
+    minWidth: 1024,
+    minHeight: 720,
     title: 'Look',
     backgroundColor: '#ffffff',
     show: false,
@@ -208,6 +244,8 @@ function createWindow(url) {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.on('resize', () => saveWindowState(mainWindow));
+  mainWindow.on('close', () => saveWindowState(mainWindow));
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
