@@ -391,7 +391,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             aria-label={t("输入消息")}
             rows={1}
             style={{ scrollbarWidth: "none" }}
-            className="min-h-[48px] max-h-60 resize-none bg-transparent px-1 text-sm leading-[1.8] text-foreground placeholder:text-foreground/45 focus:outline-none [&::-webkit-scrollbar]:hidden"
+            className="min-h-[56px] max-h-60 resize-none bg-transparent px-1 text-sm leading-[1.8] text-foreground placeholder:text-foreground/45 focus:outline-none [&::-webkit-scrollbar]:hidden"
           />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">

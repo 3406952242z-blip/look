@@ -81,6 +81,8 @@ import {
 } from "./features/uploads/upload-service.js";
 import { registerAllProviders } from "./generation/providers/register-all.js";
 import { registerAssetRoutes } from "./http/assets.js";
+import { registerInspirationRoutes } from "./http/inspiration.js";
+import { registerProviderHealthRoutes } from "./http/provider-health.js";
 import { registerAuthRoutes } from "./http/auth.js";
 import { registerBrandKitRoutes } from "./http/brand-kits.js";
 import { registerEventRoutes } from "./http/events.js";
@@ -387,6 +389,12 @@ export async function buildApp(
     createUserClient,
     viewerService,
   });
+  void registerInspirationRoutes(app, {
+    auth,
+    assets: assetLibraryService,
+    viewerService,
+  });
+  void registerProviderHealthRoutes(app);
   void registerSubjectsRoutes(app, {
     auth,
     uploadService,

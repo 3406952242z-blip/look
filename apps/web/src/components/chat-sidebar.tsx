@@ -207,7 +207,7 @@ export function ChatSidebar({
   const SIDEBAR_MIN = 300;
   const SIDEBAR_MAX = 600;
   const SIDEBAR_KEYBOARD_STEP = 20;
-  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const [sidebarWidth, setSidebarWidth] = useState(372);
   const isResizing = useRef(false);
 
   const clampWidth = useCallback(
@@ -1467,7 +1467,7 @@ export function ChatSidebar({
           className={
             breakpoint === "mobile"
               ? "fixed inset-0 z-50 flex flex-col bg-card animate-in slide-in-from-right duration-250"
-              : "fixed inset-y-0 right-0 z-50 flex w-[min(400px,100vw)] flex-col border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-250"
+              : "fixed inset-y-0 right-0 z-50 flex w-[min(372px,100vw)] flex-col border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-250"
           }
           {...eventIsolationProps}
         >

@@ -9,6 +9,7 @@ import { CreditUsageHistory } from "@/components/credits/credit-usage-history";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MyApiSection } from "@/components/my-api-section";
 import { ProfileSection } from "@/components/profile-section";
+import { ProviderHealth } from "@/components/provider-health";
 import { ProvidersSection } from "@/components/providers-section";
 import { SettingsSkeleton } from "@/components/skeletons/settings-skeleton";
 import { useAuth } from "@/lib/auth-context";
@@ -171,6 +172,7 @@ export default function SettingsPage() {
           />
         ) : activeTab === "providers" ? (
           <>
+            <ProviderHealth />
             {session?.access_token && (
               <MyApiSection accessToken={session.access_token} />
             )}

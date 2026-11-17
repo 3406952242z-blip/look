@@ -141,7 +141,7 @@ function HeroMockup() {
             rotateY,
             transformPerspective: 1400,
           }}
-          className="w-full rounded-2xl border border-border bg-card overflow-hidden shadow-2xl aspect-video ring-1 ring-white/10"
+          className="flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl ring-1 ring-white/10 aspect-video"
         >
           {/* Window chrome */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
@@ -157,16 +157,16 @@ function HeroMockup() {
           </div>
 
           {/* Canvas area -- hero image is LCP candidate, loaded eagerly */}
-          <div className="relative w-full h-full">
+          <div className="relative min-h-0 w-full flex-1">
             <MockupCursor />
             <Image
               src="/images/showcase/showcase-12.jpg"
-              alt="Look Canvas AI creative workspace"
+              alt="Look 生成的设计作品"
               width={1200}
-              height={675}
+              height={1200}
               priority
               unoptimized
-              className="w-full h-full object-cover"
+              className="h-full w-full object-cover"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1024px"
             />
           </div>
