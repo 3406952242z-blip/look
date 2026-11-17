@@ -54,7 +54,7 @@ const LandingFooter = dynamic(
 
 export default function LandingPage() {
   return (
-    <div className="relative">
+    <div className="relative overflow-x-clip">
       <FloatingNav />
       <main>
         {/* Above-fold: eagerly loaded for fast LCP */}
