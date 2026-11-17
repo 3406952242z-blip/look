@@ -114,10 +114,21 @@ export class QwenImageProvider implements ImageProvider {
     const size = SIZE_MAP[params.aspectRatio ?? "1:1"] ?? DEFAULT_SIZE;
 
     const content: Array<Record<string, string>> = [];
-    // Image-to-image (verified): qwen-image-2.0* accepts [{image},{text}].
-    // qwen-image-3.0 rejects image input (400) — text-to-image only.
-    if (params.inputImages?.length && !model.startsWith("qwen-image-3.0")) {
-      for (const url of params.inputImages) {
+    // Image-to-image (verified): qwen-image-2.0* / 2.1-pro accept [{image},{text}].
+    // qwen-image-3.0 rejects image input (400) — text-to-image only。
+    // 以前这里对 3.0 是「悄悄丢掉参考图继续出图」，用户拿到的是一张与所选图
+    // 毫无关系的图，还以为「血缘」坏了。现在把冲突说出来，别假装成功。
+    const wantsReference = Boolean(params.inputImages?.length);
+    const supportsReference = !model.startsWith("qwen-image-3.0");
+    if (wantsReference && !supportsReference) {
+      throw new GenerationError(
+        this.name,
+        "model_no_reference",
+        `${model} 不支持参考图（同一请求带 ${params.inputImages?.length} 张）。改用 qwen-image-2.1-pro 或 qwen-image-2.0-pro 才能按选中的图重画。`,
+      );
+    }
+    if (wantsReference) {
+      for (const url of params.inputImages ?? []) {
         content.push({ image: url });
       }
     }

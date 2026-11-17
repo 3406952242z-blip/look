@@ -38,25 +38,86 @@ export function CanvasAIToolbar({
     const selected = selectedIds.length
       ? all.filter((el: any) => selectedIds.includes(el.id))
       : all;
-    const { exportToBlob } = await import("@excalidraw/excalidraw");
-    const blob = await exportToBlob({
-      elements: selected,
-      appState: { exportBackground: true, viewBackgroundColor: "#ffffff" },
-      files: excalidrawApi.getFiles(),
-      mimeType: "image/png",
-      exportPadding: 16,
-    });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `look-canvas-${Date.now()}.png`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    setTemplateToast(
-      selectedIds.length
-        ? `已下载选中的 ${selected.length} 个元素`
-        : "已下载整张画布",
-    );
-    window.setTimeout(() => setTemplateToast(null), 2400);
+    // 导出曾经失败得完全无声：点了没反应，用户以为按钮坏了。现在先给「导出中」，
+    // 失败把真实原因写在画面上，成功才报成功。
+    setTemplateToast("正在导出…");
+    try {
+      // 白板模块只能在浏览器里动态引入：静态引入会进 SSR 预渲染包，构建期就报
+      // "window is not defined"。但动态引入也要有超时兜底，不能点完永远转圈。
+      const { exportToBlob } = await Promise.race([
+        import("@excalidraw/excalidraw"),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("导出组件加载超时")), 8000),
+        ),
+      ]);
+      // 刷新后图片元素的 dataURL 是本地网关的签名 URL（不是 data:），
+      // 直接丢给 exportToBlob 会卡在读图那一步 —— 用户看到的就是「点下载没反应」。
+      // 导出前统一抓一次字节转成真正的 data URL，再让白板自己合成。
+      const rawFiles = excalidrawApi.getFiles() ?? {};
+      const files: Record<string, any> = {};
+      let skipped = 0;
+      // 单张图读不出来就跳过它，不能让整次导出陪葬：网络/代理卡一下，
+      // 用户要的是「先给我一张图」，不是永远转圈。
+      const withTimeout = <T,>(promise: Promise<T>, ms: number) =>
+        Promise.race([
+          promise,
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error("图片读取超时")), ms),
+          ),
+        ]);
+      await Promise.all(
+        Object.entries(rawFiles).map(async ([id, file]: [string, any]) => {
+          const src = String(file?.dataURL ?? "");
+          if (!src || src.startsWith("data:")) {
+            files[id] = file;
+            return;
+          }
+          try {
+            const response = await withTimeout(fetch(src), 8000);
+            if (!response.ok) throw new Error(`素材读取失败 ${response.status}`);
+            const buf = await withTimeout(response.blob(), 8000);
+            const dataURL = await withTimeout(
+              new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(new Error("素材转换失败"));
+                reader.readAsDataURL(buf);
+              }),
+              8000,
+            );
+            files[id] = { ...file, dataURL };
+          } catch (err) {
+            console.warn("[export] 跳过读取失败的素材:", err);
+            skipped += 1;
+          }
+        }),
+      );
+      const blob = await Promise.race([
+        exportToBlob({
+          elements: selected,
+          appState: { exportBackground: true, viewBackgroundColor: "#ffffff" },
+          files,
+          mimeType: "image/png",
+          exportPadding: 16,
+        }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("导出超时，请重试")), 20000),
+        ),
+      ]);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `look-canvas-${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setTemplateToast(
+        `${selectedIds.length ? `已下载选中的 ${selected.length} 个元素` : "已下载整张画布"}${skipped ? `（${skipped} 张图读取失败，已略过）` : ""}`,
+      );
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error("[export] failed:", err);
+      setTemplateToast(`导出失败：${reason || "未知原因"}`);
+    }
+    window.setTimeout(() => setTemplateToast(null), 4000);
   }, [excalidrawApi]);
 
   const handleCreateVideoGenerator = useCallback(() => {

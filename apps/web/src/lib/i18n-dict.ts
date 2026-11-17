@@ -88,6 +88,7 @@ export const EN_DICT: Record<string, string> = {
   添加文字: "Add text",
   上传图片: "Upload image",
   应用模板: "Apply template",
+  画布比例: "Canvas ratio",
   "描述画面，回车快速生成图片…": "Describe the scene, press Enter to generate…",
   "正在生成图片…": "Generating image…",
   图片已添加到画布: "Image added to canvas",

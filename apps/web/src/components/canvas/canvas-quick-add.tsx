@@ -20,6 +20,12 @@ interface QuickAddStatus {
   text: string;
 }
 
+/** 上游真正会映射到尺寸的比例；其余值会静默落到 1024*1024。 */
+const ASPECT_OPTIONS = ["1:1", "16:9", "9:16"] as const;
+
+/** 带参考图时用的模型：qwen-image-3.0 系列不吃图，2.1-pro 吃。 */
+const REFERENCE_MODEL = "qwen-image-2.1-pro";
+
 interface CanvasQuickAddProps {
   accessToken: string;
   /** Excalidraw viewport coords (screen space) of the double-click */
@@ -68,6 +74,9 @@ export function CanvasQuickAdd({
 
   // 面板一打开就该能打字：原来的 autoFocus 属性会抢焦点，改成显式聚焦，意图一样但可读
   const [prompt, setPrompt] = useState("");
+  // 画布上没法选比例 = 用户每次只能拿到 1:1。给三个上游真正支持的比例，
+  // 多了会掉进 provider 的 SIZE_MAP 兜底（1024*1024），选了个寂寞。
+  const [aspect, setAspect] = useState<string>("1:1");
   const [view, setView] = useState<"main" | "templates">("main");
   const [busy, setBusy] = useState<"generate" | "upload" | null>(null);
   const [status, setStatus] = useState<{
@@ -136,8 +145,12 @@ export function CanvasQuickAdd({
     try {
       jobId = await submitImageJob(accessToken, {
         prompt: trimmed,
-        aspectRatio: "1:1",
-        ...(references.length ? { inputImages: references } : {}),
+        aspectRatio: aspect,
+        // 有参考图就必须挑一个真的能读图的模型：默认的 qwen-image-3.0 系列
+        // 是纯文本出图，带参考图会被拒（以前是悄悄丢掉参考图，出的图跟选中的图无关）。
+        ...(references.length
+          ? { inputImages: references, model: REFERENCE_MODEL }
+          : {}),
       });
     } catch (err) {
       console.warn("[quick-add] submit failed:", err);
@@ -336,7 +349,7 @@ export function CanvasQuickAdd({
 
   // Flip near viewport edges so the menu never overflows
   const menuW = 288;
-  const menuH = 200;
+  const menuH = 240;
   const left = Math.min(viewport.x, window.innerWidth - menuW - 12);
   const top = Math.min(viewport.y, window.innerHeight - menuH - 12);
 
@@ -392,7 +405,29 @@ export function CanvasQuickAdd({
           </form>
 
           <div
-            className={`mt-1.5 flex flex-col gap-0.5 ${view === "templates" ? "hidden" : ""}`}
+            className={`mt-1.5 flex items-center gap-1 ${view === "templates" ? "hidden" : ""}`}
+            role="group"
+            aria-label={t("画布比例")}
+          >
+            {ASPECT_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setAspect(option)}
+                aria-pressed={aspect === option}
+                className={`flex-1 rounded-lg px-2 py-1 text-xs tabular-nums transition-colors ${
+                  aspect === option
+                    ? "bg-foreground text-background"
+                    : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className={`mt-1 flex flex-col gap-0.5 ${view === "templates" ? "hidden" : ""}`}
           >
             <button
               type="button"
@@ -405,7 +440,7 @@ export function CanvasQuickAdd({
               ) : (
                 <ImagePlus className="size-4" />
               )}
-              生成图片
+              {t("生成图片")}
             </button>
             <button
               type="button"
@@ -426,7 +461,7 @@ export function CanvasQuickAdd({
               ) : (
                 <Upload className="size-4" />
               )}
-              上传图片
+              {t("上传图片")}
             </button>
             <button
               type="button"

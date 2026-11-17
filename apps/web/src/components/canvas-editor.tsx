@@ -439,12 +439,12 @@ export function CanvasEditor({
       thumbnailTimerRef.current = setTimeout(async () => {
         if (!excalidrawApi) return;
         try {
-          const { exportToBlob } = await import("@excalidraw/excalidraw");
           const sceneElements = excalidrawApi.getSceneElements();
           const sceneFiles = excalidrawApi.getFiles();
           if (!sceneElements.length) return;
 
-          const blob = await exportToBlob({
+          const { exportToBlob } = await import("@excalidraw/excalidraw");
+        const blob = await exportToBlob({
             elements: sceneElements,
             appState: { exportBackground: true },
             files: sceneFiles,
@@ -779,6 +779,10 @@ export function CanvasEditor({
       }
       (window as any).__qaDebug = { scene, hitElement };
       if (hitElement) return;
+      // 空处双击：面板接管这次双击。不拦住的话白板会同时开一个文本编辑框，
+      // 用户拿到的是「快速生成面板 + 一个待输入的文本光标」，两边都抢焦点。
+      e.stopPropagation();
+      e.preventDefault();
       setQuickAddViewport({ x: e.clientX, y: e.clientY });
     };
     // Capture phase: Excalidraw stops propagation of its own dblclick
