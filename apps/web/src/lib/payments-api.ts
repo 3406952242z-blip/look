@@ -14,6 +14,8 @@ export type SubscriptionStatus = {
   currentPeriodEnd: string | null;
   canceledAt: string | null;
   customerPortalUrl: string | null;
+  /** 本地版（无支付后端）为 true；服务端 /api/payments/subscription 会带这个字段 */
+  selfHosted?: boolean | undefined;
 };
 
 // ── Helpers ──────────────────────────────────────────────────

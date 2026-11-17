@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useLocale } from "@/lib/i18n";
+
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -17,6 +19,7 @@ export function ProfileSection({
   email,
   onSave,
 }: ProfileSectionProps) {
+  const { t } = useLocale();
   const [displayName, setDisplayName] = useState(initialName);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -36,11 +39,11 @@ export function ProfileSection({
 
     try {
       await onSave(trimmed);
-      setFeedback({ type: "success", message: "Profile updated." });
+      setFeedback({ type: "success", message: t("资料已更新") });
     } catch {
       setFeedback({
         type: "error",
-        message: "Failed to update profile. Please try again.",
+        message: t("更新失败，请重试"),
       });
     } finally {
       setSaving(false);
@@ -49,27 +52,27 @@ export function ProfileSection({
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-1">Profile</h2>
+      <h2 className="text-lg font-semibold mb-1">{t("个人资料")}</h2>
       <p className="text-sm text-muted-foreground mb-6">
-        Manage your personal information.
+        {t("管理你的个人信息。")}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
         <div className="space-y-2">
-          <Label htmlFor="displayName">Display Name</Label>
+          <Label htmlFor="displayName">{t("显示名称")}</Label>
           <Input
             id="displayName"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Your name"
+            placeholder={t("你的名字")}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("邮箱")}</Label>
           <Input id="email" value={email} disabled className="opacity-60" />
           <p className="text-xs text-muted-foreground">
-            Email cannot be changed.
+            {t("邮箱不可修改。")}
           </p>
         </div>
 
@@ -82,7 +85,7 @@ export function ProfileSection({
         )}
 
         <Button type="submit" disabled={saving || !hasChanges} size="sm">
-          {saving ? "Saving..." : "Save"}
+          {saving ? t("保存中…") : t("保存")}
         </Button>
       </form>
     </div>

@@ -530,7 +530,7 @@ export const homeExampleSeedCategories: HomeExampleCategory[] = [
       ],
     ),
   ]),
-  cat("e-commerce", "E-Commerce", "Character", [
+  cat("e-commerce", "电商", "Character", [
     ex(
       "Show your clothing on a model.",
       "Change her top to this sweater.",

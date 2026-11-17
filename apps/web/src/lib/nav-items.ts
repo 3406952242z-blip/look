@@ -47,9 +47,9 @@ export const TOP_NAV_ITEMS: NavItem[] = [
   },
 {
     href: "/discover",
-    label: "探索",
-    description: "浏览公开案例、技能与创作者作品",
-    descriptionEn: "Browse public cases, skills & creators",
+    label: "灵感",
+    description: "逛设计站、把作品气质拆成提示词、收藏素材",
+    descriptionEn: "Browse design sites, extract prompts, save references",
     viewBox: 20,
     icon: "M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m0 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13m0 2.2a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6m0 1.5a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6",
   },

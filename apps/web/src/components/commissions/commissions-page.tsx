@@ -215,7 +215,7 @@ export function CommissionsPage() {
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 md:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-foreground sm:text-[32px]">
             {t("设计委托")}
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">

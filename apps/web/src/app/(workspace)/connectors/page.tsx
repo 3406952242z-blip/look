@@ -35,7 +35,9 @@ export default function ConnectorsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6 sm:p-10">
       <div>
-        <h1 className="text-xl font-semibold">{t("研究连接器")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+            {t("研究连接器")}
+          </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("保存公开网页、Notion 公开页或飞书公开文档链接，供设计调研使用。")}
         </p>

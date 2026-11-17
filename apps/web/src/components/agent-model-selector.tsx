@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n";
 import { useAgentModel } from "@/hooks/use-agent-model";
 import { fetchModels } from "@/lib/server-api";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -43,6 +44,7 @@ function ProviderLogo({ provider }: { provider: string }) {
 }
 
 export function AgentModelSelector({ compact }: { compact?: boolean } = {}) {
+  const { t } = useLocale();
   const { model, setModel } = useAgentModel();
   const [open, setOpen] = useState(false);
   const [models, setModels] = useState<ModelOption[]>([]);
@@ -85,7 +87,7 @@ export function AgentModelSelector({ compact }: { compact?: boolean } = {}) {
 
   const isActive = model !== null;
   const selectedModel = models.find((m) => m.id === model);
-  const displayLabel = selectedModel ? selectedModel.name : "Agent";
+  const displayLabel = selectedModel ? selectedModel.name : t("助手");
 
   // Auto-positioning popover (above or below based on available space)
   const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>({});
@@ -154,7 +156,7 @@ export function AgentModelSelector({ compact }: { compact?: boolean } = {}) {
             className="w-56 rounded-xl border border-border bg-popover p-2 shadow-lg"
           >
             <div className="mb-2 px-2 text-xs font-medium text-muted-foreground">
-              Agent Model
+              {t("助手模型")}
             </div>
             {/* Auto option */}
             <button

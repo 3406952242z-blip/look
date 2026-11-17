@@ -26,11 +26,11 @@ import {
 type SettingsTab = "profile" | "agent" | "providers" | "billing" | "usage";
 
 const tabs: Array<{ id: SettingsTab; label: string }> = [
-  { id: "profile", label: "Profile" },
-  { id: "agent", label: "Agent" },
+  { id: "profile", label: "资料" },
+  { id: "agent", label: "助手" },
   { id: "providers", label: "模型服务 · 我的 API" },
-  { id: "billing", label: "Billing" },
-  { id: "usage", label: "Usage" },
+  { id: "billing", label: "账单" },
+  { id: "usage", label: "用量" },
 ];
 
 export default function SettingsPage() {
@@ -124,8 +124,8 @@ export default function SettingsPage() {
 
   return (
     <div className="px-4 py-6 sm:px-6 md:p-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:mb-8 sm:text-3xl">
-        Settings
+      <h1 className="mb-6 text-[28px] font-semibold leading-tight tracking-tight sm:mb-8 sm:text-[32px]">
+        {t("设置")}
       </h1>
 
       {/* Tab bar -- scrollable on small screens, 44px min touch target */}

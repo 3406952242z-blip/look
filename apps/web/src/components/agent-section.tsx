@@ -3,6 +3,8 @@
 import type { ModelInfo } from "@loomic/shared";
 import { useEffect, useState } from "react";
 
+import { useLocale } from "@/lib/i18n";
+
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 
@@ -17,6 +19,7 @@ export function AgentSection({
   onSave,
   fetchModels,
 }: AgentSectionProps) {
+  const { t } = useLocale();
   const [selectedModel, setSelectedModel] = useState(initialModel);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
@@ -50,11 +53,11 @@ export function AgentSection({
 
     try {
       await onSave(selectedModel);
-      setFeedback({ type: "success", message: "Agent settings updated." });
+      setFeedback({ type: "success", message: t("助手设置已更新") });
     } catch {
       setFeedback({
         type: "error",
-        message: "Failed to update settings. Please try again.",
+        message: t("更新失败，请重试"),
       });
     } finally {
       setSaving(false);
@@ -63,16 +66,16 @@ export function AgentSection({
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-1">Agent</h2>
+      <h2 className="text-lg font-semibold mb-1">{t("助手")}</h2>
       <p className="text-sm text-muted-foreground mb-6">
-        Configure the default AI model for your workspace.
+        {t("设置这个工作区默认使用的 AI 模型。")}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
         <div className="space-y-2">
-          <Label htmlFor="defaultModel">Default Model</Label>
+          <Label htmlFor="defaultModel">{t("默认模型")}</Label>
           {modelsLoading ? (
-            <p className="text-sm text-muted-foreground">Loading models...</p>
+            <p className="text-sm text-muted-foreground">{t("正在加载模型…")}</p>
           ) : (
             <select
               id="defaultModel"

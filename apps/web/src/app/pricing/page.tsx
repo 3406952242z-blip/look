@@ -71,6 +71,9 @@ export default function PricingPage() {
   const hasActiveSubscription =
     subscription?.plan && subscription.plan !== "free";
 
+  /** 本地版（无支付后端）不展示任何订阅入口 */
+  const isLocalVersion = subscription?.selfHosted === true;
+
   return (
     <div className="min-h-screen bg-background">
       <PricingNav />
@@ -99,14 +102,15 @@ export default function PricingPage() {
       <main>
         <PricingHero />
 
-        {/* Manage subscription banner */}
-        {hasActiveSubscription && (
+        {/* Manage subscription banner —— 本地版不摆订阅入口 */}
+        {hasActiveSubscription && !isLocalVersion && (
           <div className="mx-auto mb-6 flex max-w-md items-center justify-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
             <span className="text-muted-foreground">
               {t("你当前使用的是")}{" "}
               <span className="font-medium text-foreground capitalize">
-                {subscription.plan}
+                {subscription.selfHosted === true ? t("本地版") : subscription.plan}
               </span>{" "}
+
               {t("方案")}
             </span>
             <Link
@@ -119,25 +123,57 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* Billing toggle + cards */}
-        <section className="px-6">
-          <div className="mb-10 flex justify-center">
-            <PricingToggle value={billingPeriod} onChange={setBillingPeriod} />
-          </div>
-          <PricingCards
-            billingPeriod={billingPeriod}
-            currentPlan={subscription?.plan ?? null}
-            onCheckout={handleCheckout}
-          />
-        </section>
+        {/* 本地版没有订阅可买：整块价格区收起来，只留一句说明 */}
+        {isLocalVersion ? (
+          <section className="px-6">
+            <div className="mx-auto max-w-md rounded-2xl border bg-card px-6 py-8 text-center">
+              <p className="text-lg font-semibold text-foreground">
+                {t("本地版无需订阅")}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {t("所有功能都跑在你自己的电脑上，不受套餐限制。要接云模型时，在设置里填自己的 API Key。")}
+              </p>
+              <Link
+                href="/settings?tab=providers"
+                className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-foreground underline underline-offset-4"
+              >
+                {t("去填 API Key")}
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* Billing toggle + cards */}
+            <section className="px-6">
+              <div className="mb-10 flex justify-center">
+                <PricingToggle value={billingPeriod} onChange={setBillingPeriod} />
+              </div>
+              <PricingCards
+                billingPeriod={billingPeriod}
+                currentPlan={subscription?.plan ?? null}
+                onCheckout={handleCheckout}
+              />
+            </section>
 
-        {/* Feature comparison */}
-        <div id="features">
-          <PricingComparison />
-        </div>
+            {/* Feature comparison */}
+            <div id="features">
+              <PricingComparison />
+            </div>
+          </>
+        )}
 
-        <PricingFAQ />
-        <PricingCTA />
+        {isLocalVersion ? (
+          <section className="px-6 pb-24 pt-16 text-center">
+            <p className="text-sm text-muted-foreground">
+              {t("本地版不按套餐收费，也没有积分限制。")}
+            </p>
+          </section>
+        ) : (
+          <>
+            <PricingFAQ />
+            <PricingCTA />
+          </>
+        )}
       </main>
     </div>
   );
