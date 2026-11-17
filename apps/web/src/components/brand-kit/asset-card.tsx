@@ -3,6 +3,7 @@
 import type { BrandKitAsset } from "@loomic/shared";
 import { Image as ImageIcon, Plus, X } from "lucide-react";
 
+import { useLocale } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 import { InlineInput } from "./inline-input";
 
@@ -65,6 +66,7 @@ export function AddAssetCard({
   disabled = false,
   onClick,
 }: AddAssetCardProps) {
+  const { t } = useLocale();
   return (
     <div className="flex flex-col items-center gap-1.5">
       <button
@@ -78,11 +80,11 @@ export function AddAssetCard({
             ? "opacity-40 cursor-not-allowed"
             : "hover:border-muted-foreground/50 cursor-pointer",
         )}
-        aria-label={label}
+        aria-label={t(label)}
       >
         <Plus className="h-5 w-5 text-muted-foreground/60" />
       </button>
-      <span className="text-xs text-muted-foreground/60">{label}</span>
+      <span className="text-xs text-muted-foreground/60">{t(label)}</span>
     </div>
   );
 }

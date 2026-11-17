@@ -179,16 +179,6 @@ export function BrandKitEditor({
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 md:px-[80px] xl:px-[160px]">
         <div className="flex flex-col gap-8 max-w-[960px] mx-auto">
-          {/* Extract from URL — disabled Phase 1 */}
-          <button
-            type="button"
-            disabled
-            className="inline-flex items-center gap-2 self-start rounded-xl border border-dashed px-4 py-2.5 text-sm text-muted-foreground opacity-50 cursor-not-allowed"
-          >
-            <Sparkles className="h-4 w-4" />
-            Extract from URL
-          </button>
-
           <GuidanceSection
             value={kit.guidance_text}
             onSave={handleGuidanceSave}

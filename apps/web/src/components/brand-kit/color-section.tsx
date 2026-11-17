@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import { cn } from "../../lib/utils";
 import { ColorPickerPopover } from "./color-picker-popover";
 import { InlineInput } from "./inline-input";
+import { useLocale } from "../../lib/i18n";
 import { SectionHeader } from "./section-header";
 
 interface ColorSectionProps {
@@ -24,6 +25,7 @@ export function ColorSection({
   onDeleteColor,
   onUpdateLabel,
 }: ColorSectionProps) {
+  const { t } = useLocale();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BrandKitAsset | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +59,7 @@ export function ColorSection({
 
   return (
     <section>
-      <SectionHeader title="Colors" count={colors.length} />
+      <SectionHeader title="配色" count={colors.length} />
       <div className="flex flex-wrap gap-3">
         {colors.map((color) => (
           <div key={color.id} className="flex flex-col items-center gap-1.5">
@@ -129,7 +131,7 @@ export function ColorSection({
               />
             )}
           </div>
-          <span className="text-xs text-muted-foreground/60">Add</span>
+          <span className="text-xs text-muted-foreground/60">{t("添加")}</span>
         </div>
       </div>
     </section>

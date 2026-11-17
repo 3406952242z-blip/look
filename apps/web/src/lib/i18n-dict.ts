@@ -1121,6 +1121,21 @@ export const EN_DICT: Record<string, string> = {
   "key 失效": "key rejected",
   "未配置": "not configured",
   "检查中…": "Checking…",
+  "还没有品牌套件": "No brand kits yet",
+  "新建品牌套件": "Create brand kit",
+  "新建套件": "New kit",
+  "建一套品牌套件，把配色、字体、Logo 收在一处，生成时随手引用。": "Keep colors, fonts and logos in one place, then reference them while generating.",
+  "品牌指引": "Brand guidance",
+  "图片": "Images",
+  "上传": "Upload",
+  "快速抓取一个页面": "Grab a page",
+  "粘一条公开链接，先把它的标题、描述和主图读出来，再决定要不要存成连接器。": "Paste a public link — read its title, description and cover first, then decide whether to save it as a connector.",
+  "抓取中…": "Fetching…",
+  "抓取": "Fetch",
+  "抓取失败": "Fetch failed",
+  "存成连接器": "Save as connector",
+  "未命名页面": "Untitled page",
+  "这个页面没声明描述。": "This page declares no description.",
 };
 
 export const ZH_DICT: Record<string, string> = {

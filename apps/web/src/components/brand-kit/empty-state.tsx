@@ -14,10 +14,10 @@ export function EmptyState({ onCreateKit }: EmptyStateProps) {
       </div>
       <div>
         <h2 className="text-base font-semibold text-foreground sm:text-lg">
-          {t("No brand kits yet")}
+          {t("还没有品牌套件")}
         </h2>
         <p className="mt-1 max-w-[280px] text-sm text-muted-foreground">
-          Create a brand kit to keep your colors, fonts, and logos organized.
+          {t("建一套品牌套件，把配色、字体、Logo 收在一处，生成时随手引用。")}
         </p>
       </div>
       <button
@@ -26,7 +26,7 @@ export function EmptyState({ onCreateKit }: EmptyStateProps) {
         className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:min-h-0"
       >
         <Plus className="h-4 w-4" />
-        {t("Create Brand Kit")}
+        {t("新建品牌套件")}
       </button>
     </div>
   );

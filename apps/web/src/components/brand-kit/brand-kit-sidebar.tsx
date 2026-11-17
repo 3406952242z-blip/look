@@ -27,7 +27,7 @@ export function BrandKitSidebar({
       {/* Header */}
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
         <h1 className="text-sm font-semibold text-foreground">
-          {t("Brand Kit")}
+          {t("品牌套件")}
         </h1>
         <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           Beta
@@ -42,7 +42,7 @@ export function BrandKitSidebar({
           className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-muted-foreground/50 cursor-pointer min-h-[44px] sm:min-h-0"
         >
           <Plus className="h-4 w-4" />
-          {t("New Kit")}
+          {t("新建套件")}
         </button>
       </div>
 

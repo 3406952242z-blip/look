@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useLocale } from "../../lib/i18n";
 import { SectionHeader } from "./section-header";
 
 interface GuidanceSectionProps {
@@ -12,6 +13,7 @@ interface GuidanceSectionProps {
 const DEBOUNCE_MS = 1000;
 
 export function GuidanceSection({ value, onSave }: GuidanceSectionProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState(value ?? "");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -63,7 +65,7 @@ export function GuidanceSection({ value, onSave }: GuidanceSectionProps) {
 
   return (
     <section>
-      <SectionHeader title="Brand Guidance" />
+      <SectionHeader title="品牌指引" />
       <textarea
         ref={textareaRef}
         value={draft}
