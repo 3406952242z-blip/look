@@ -56,12 +56,12 @@ export default function DiscoverPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-6 py-10 sm:px-10 sm:py-12 2xl:max-w-[1720px]">
+    <div className="mx-auto w-full max-w-[1440px] px-6 py-10 sm:px-10 sm:py-12">
       <header className="mb-8">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Inspiration library
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
           {t("灵感库")}
         </h1>
         <p className="mt-3 max-w-[70ch] text-[15px] leading-7 text-muted-foreground">
@@ -112,7 +112,7 @@ export default function DiscoverPage() {
           {cards.map((card) => (
             <article
               key={card.id}
-              className="flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-md"
+              className="group flex flex-col rounded-[14px] border border-border bg-card p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md"
             >
               <div className="mb-3 flex items-center justify-between">
                 <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">

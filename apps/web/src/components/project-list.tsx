@@ -30,7 +30,7 @@ export function ProjectList({
     <div>
       {/* Header */}
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px] text-foreground">
           {t("项目")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

@@ -178,13 +178,13 @@ export function AssetsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-6 py-10 sm:px-10 sm:py-12">
+    <div className="mx-auto w-full max-w-[1440px] px-6 py-10 sm:px-10 sm:py-12">
       <header className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Asset workspace
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
             {t("全局素材库")}
           </h1>
           <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
@@ -435,7 +435,7 @@ export function AssetsPage() {
           {assets.map((asset) => (
             <article
               key={asset.id}
-              className={`group overflow-hidden rounded-2xl border bg-card transition-shadow hover:shadow-lg ${selected?.id === asset.id ? "border-foreground ring-1 ring-foreground" : "border-border"}`}
+              className={`group overflow-hidden rounded-[14px] border bg-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-md ${selected?.id === asset.id ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/20"}`}
             >
               <button
                 type="button"

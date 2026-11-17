@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Fragment } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { CreditBalance } from "@/components/credits/credit-balance";
@@ -53,13 +54,13 @@ function NavButton({
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
       aria-label={t(item.label)}
-      className="group relative flex w-[68px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+      className="group relative flex w-[76px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-muted/60"
     >
       {/* Animated active background */}
       {active && (
         <motion.span
           layoutId="sidebar-active"
-          className="absolute inset-0 rounded-xl bg-accent/15 ring-1 ring-accent/40"
+          className="absolute inset-0 rounded-xl bg-foreground/[0.07] ring-1 ring-foreground/10"
           transition={{ type: "spring", stiffness: 350, damping: 30 }}
         />
       )}
@@ -82,7 +83,7 @@ function NavButton({
       </motion.svg>
       <span
         className={cn(
-          "relative text-[12px] leading-none tracking-wide",
+          "relative whitespace-nowrap text-[12px] leading-none tracking-wide",
           active ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
@@ -194,7 +195,7 @@ export function AppSidebar() {
   return (
     <>
       {/* Desktop sidebar rail -- hidden below md */}
-      <aside className="hidden md:flex h-screen w-[80px] flex-col items-center gap-1.5 border-r border-border bg-card py-4">
+      <aside className="hidden md:flex h-screen w-[88px] flex-col items-center gap-1.5 border-r border-border bg-card py-4">
         {/* Logo */}
         <Link
           href="/home"
@@ -210,9 +211,14 @@ export function AppSidebar() {
           </motion.div>
         </Link>
 
-        {/* Top nav items */}
-        {TOP_NAV_ITEMS.map((item) => (
-          <NavButton key={item.href} item={item} active={isActive(item.href)} />
+        {/* Top nav items —— 分三组：去哪里 / 做什么 / 辅助，组间一条细线 */}
+        {TOP_NAV_ITEMS.map((item, i) => (
+          <Fragment key={item.href}>
+            {(i === 4 || i === 8) && (
+              <div className="my-1 h-px w-8 shrink-0 bg-border" />
+            )}
+            <NavButton item={item} active={isActive(item.href)} />
+          </Fragment>
         ))}
 
         {/* Spacer pushes bottom section down */}
