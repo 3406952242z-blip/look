@@ -29,10 +29,13 @@ export function ProjectList({
   return (
     <div>
       {/* Header */}
-      <div className="mb-4 sm:mb-6">
-        <h1 className="text-base font-medium text-foreground sm:text-lg">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {t("项目")}
         </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("每个项目是一块画布，生成的东西都会留在里面。")}
+        </p>
       </div>
 
       {/* Card grid -- consistent responsive breakpoints */}

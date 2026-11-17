@@ -11,6 +11,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,7 +178,7 @@ export function AssetsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1520px] px-5 py-8 sm:px-8 sm:py-10">
+    <div className="mx-auto w-full max-w-[1600px] px-6 py-10 sm:px-10 sm:py-12">
       <header className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -409,8 +410,25 @@ export function AssetsPage() {
         </p>
       </div>
       {assets.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border py-20 text-center text-sm text-muted-foreground">
-          {t("还没有素材，上传一张图片开始。")}
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border py-20 text-center">
+          <p className="text-sm text-muted-foreground">
+            {t("还没有素材。生成一张，或者上传一张，都会落到这里。")}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link
+              href="/home"
+              className="h-10 rounded-xl bg-foreground px-4 text-sm font-medium leading-10 text-background"
+            >
+              {t("去首页生成")}
+            </Link>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="h-10 rounded-xl border border-border px-4 text-sm text-foreground/70"
+            >
+              {t("上传文件")}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
@@ -456,7 +474,7 @@ export function AssetsPage() {
                         : ""}
                     </p>
                   </div>
-                  <span className="rounded-full bg-muted px-2 py-1 text-[10px] text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">
                     {asset.mimeType?.split("/")[1] ?? "file"}
                   </span>
                 </div>
@@ -464,7 +482,7 @@ export function AssetsPage() {
                   {asset.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] text-accent-foreground"
+                      className="rounded bg-accent/20 px-1.5 py-0.5 text-[11px] text-accent-foreground"
                     >
                       #{tag}
                     </span>

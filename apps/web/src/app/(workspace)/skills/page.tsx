@@ -364,10 +364,10 @@ export default function SkillsPage() {
     officialOnly;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10 2xl:max-w-[1520px]">
+    <div className="mx-auto w-full max-w-[1600px] px-6 py-10 sm:px-10 sm:py-12 2xl:max-w-[1720px]">
       {/* Header */}
-      <h1 className="text-base font-semibold sm:text-lg">Skills</h1>
-      <p className="mt-1 mb-4 text-xs text-muted-foreground sm:mb-6 sm:text-sm">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Skills</h1>
+      <p className="mt-2 mb-6 text-sm text-muted-foreground sm:mb-8 sm:text-base">
         {t("为您的智能体提供预封装且可重复的最佳实践与工具")}
       </p>
 

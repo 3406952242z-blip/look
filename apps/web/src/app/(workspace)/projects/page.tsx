@@ -91,7 +91,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10 2xl:max-w-[1520px]">
+    <div className="mx-auto w-full max-w-[1600px] px-6 py-10 sm:px-10 sm:py-12 2xl:max-w-[1720px]">
       <ProjectList
         projects={projects}
         highlightId={highlightId}

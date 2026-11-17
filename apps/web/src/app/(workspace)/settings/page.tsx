@@ -123,7 +123,7 @@ export default function SettingsPage() {
 
   return (
     <div className="px-4 py-6 sm:px-6 md:p-8">
-      <h1 className="mb-4 text-base font-semibold sm:mb-6 sm:text-lg">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:mb-8 sm:text-3xl">
         Settings
       </h1>
 
@@ -147,7 +147,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="max-w-xl">
+      <div className="max-w-[1100px]">
         {activeTab === "profile" ? (
           <>
             <div className="mb-4">

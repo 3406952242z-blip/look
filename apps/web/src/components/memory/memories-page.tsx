@@ -159,10 +159,10 @@ export function MemoriesPage() {
   const activeKind = KINDS.find((k) => k.kind === draft.kind) ?? KINDS[0]!;
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-6 md:px-8">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-6 py-10 md:px-10">
       <header>
-        <h1 className="text-xl font-semibold text-foreground">{t("记忆")}</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t("记忆")}</h1>
+        <p className="mt-2 max-w-[70ch] text-[15px] leading-7 text-muted-foreground">
           {t(
             "写在这里的事，每次对话都会带上，不用重复解释。随时可以改、可以关、可以删。",
           )}
