@@ -218,7 +218,7 @@ const GeneratingOverlay = memo(function GeneratingOverlay({
   return (
     <div
       key={id}
-      className="pointer-events-none fixed overflow-hidden rounded-lg"
+      className="pointer-events-none fixed overflow-hidden rounded-[10px]"
       style={{
         left: screenX,
         top: screenY,
@@ -724,7 +724,7 @@ export function CanvasToolMenu({
                 e.preventDefault();
                 handleToolChange(tool);
               }}
-              className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
+              className={`flex items-center justify-center h-9 w-8 rounded-[10px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
                 isActive
                   ? "bg-foreground/[0.08] text-foreground"
                   : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
@@ -744,7 +744,7 @@ export function CanvasToolMenu({
           title={t("AI 生成图片")}
           aria-label={t("AI 生成图片")}
           onClick={handleCreateImageGenerator}
-          className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
+          className={`flex items-center justify-center h-9 w-8 rounded-[10px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
             activeGeneratorId
               ? "bg-foreground/[0.08] text-foreground"
               : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
@@ -759,7 +759,7 @@ export function CanvasToolMenu({
           title={t("AI 生成视频")}
           aria-label={t("AI 生成视频")}
           onClick={handleCreateVideoGenerator}
-          className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
+          className={`flex items-center justify-center h-9 w-8 rounded-[10px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
             activeVideoGenId
               ? "bg-foreground/[0.08] text-foreground"
               : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
@@ -780,7 +780,7 @@ export function CanvasToolMenu({
             aria-label={t("更多生成")}
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((v) => !v)}
-            className={`flex items-center justify-center h-8 w-8 rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
+            className={`flex items-center justify-center h-9 w-8 rounded-[10px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 outline-none ${
               moreOpen
                 ? "bg-foreground/[0.08] text-foreground"
                 : "text-foreground/60 hover:bg-foreground/[0.04] hover:text-foreground"
@@ -803,7 +803,7 @@ export function CanvasToolMenu({
                     item.onSelect();
                     setMoreOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px] text-foreground/75 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
                 >
                   <item.icon className="size-[15px]" />
                   {item.label}

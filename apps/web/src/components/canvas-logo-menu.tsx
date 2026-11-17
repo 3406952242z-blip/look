@@ -182,7 +182,7 @@ export function CanvasLogoMenu({
         }}
       >
         <DropdownMenuTrigger
-          className="flex size-10 items-center justify-center rounded-xl border border-border bg-card/80 shadow-sm backdrop-blur-sm transition-colors hover:bg-card cursor-pointer outline-none sm:size-8"
+          className="flex size-9 items-center justify-center rounded-[10px] border border-border bg-card/80 shadow-sm backdrop-blur-sm transition-colors hover:bg-card cursor-pointer outline-none"
           aria-label={t("菜单")}
         >
           <LoomicLogo className="size-5 text-foreground" />

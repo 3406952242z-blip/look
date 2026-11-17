@@ -97,7 +97,7 @@ export function CanvasAIToolbar({
           onClick={() =>
             setActivePanel(activePanel === "image" ? null : "image")
           }
-          className={`flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer ${
+          className={`flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer ${
             activePanel === "image"
               ? "bg-accent text-accent-foreground"
               : "text-foreground/60 hover:bg-muted hover:text-foreground"
@@ -120,7 +120,7 @@ export function CanvasAIToolbar({
         <button
           type="button"
           onClick={handleCreateVideoGenerator}
-          className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title="AI Video"
         >
           <svg
@@ -139,7 +139,7 @@ export function CanvasAIToolbar({
         <button
           type="button"
           onClick={handleSaveTemplate}
-          className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title={t("把选中元素存为模板")}
         >
           <svg
@@ -161,7 +161,7 @@ export function CanvasAIToolbar({
         <button
           type="button"
           onClick={handleDownload}
-          className="flex items-center justify-center h-8 w-8 rounded-lg text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
           title={t("下载：选中则导出选中元素，未选中导出整张画布 (PNG)")}
         >
           <svg

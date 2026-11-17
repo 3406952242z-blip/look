@@ -1356,7 +1356,7 @@ function CanvasPageContent() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
             {t("重新加载")}
           </button>
@@ -1368,7 +1368,7 @@ function CanvasPageContent() {
 
               setPageLoading(false);
             }}
-            className="rounded-lg border px-4 py-2 text-sm font-medium"
+            className="rounded-[10px] border px-4 py-2 text-sm font-medium"
           >
             {t("先以空白画布进入")}
           </button>
@@ -1389,7 +1389,7 @@ function CanvasPageContent() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-lg border px-4 py-2 text-sm font-medium"
+          className="rounded-[10px] border px-4 py-2 text-sm font-medium"
         >
           {t("重新加载")}
         </button>
@@ -1423,13 +1423,13 @@ function CanvasPageContent() {
           用户连着两轮反馈"工具栏挡住作品"——浮层这个形态本身就是错的，改成占位后
           画布自己让出高度，任何位置都不会再被挡。 */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="z-20 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 bg-card/80 px-3 py-2 backdrop-blur">
+        <div className="z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/80 px-3 py-2 backdrop-blur">
           {/* 画布是全屏路由，之前没有任何常规返回入口：只有「读取失败」的错误态
               才给了一个按钮。第一次进来的人只能靠浏览器后退，所以补在顶栏最前。 */}
           <button
             type="button"
             onClick={() => router.push("/projects")}
-            className="flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
+            className="flex h-9 items-center gap-1 rounded-[10px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
             aria-label={t("返回项目列表")}
             title={t("返回项目列表")}
           >
@@ -1441,7 +1441,7 @@ function CanvasPageContent() {
           <button
             type="button"
             onClick={() => router.push("/home")}
-            className="flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
+            className="flex h-9 items-center rounded-[10px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent/15 hover:text-foreground"
             aria-label={t("首页")}
             title={t("首页")}
           >
@@ -1475,7 +1475,7 @@ function CanvasPageContent() {
             aria-pressed={toolsOpen}
             aria-expanded={toolsOpen}
             title={t("展开或收起画布工具")}
-            className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+            className={`flex h-9 items-center gap-1 rounded-[10px] border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
               toolsOpen
                 ? "border-foreground/30 bg-muted text-foreground"
                 : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
@@ -1486,7 +1486,7 @@ function CanvasPageContent() {
 
           {toolsOpen && (
             <div
-              className="flex w-full flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 p-1.5"
+              className="flex w-full flex-wrap items-center gap-2 rounded-[10px] border border-border/60 bg-background/60 p-1.5"
               role="toolbar"
               aria-label={t("画布工具")}
             >
@@ -1507,7 +1507,7 @@ function CanvasPageContent() {
                 onClick={() => setReviewOpen((v) => !v)}
                 aria-pressed={reviewOpen}
                 title={t("检查字号、对比度、出血与遮挡")}
-                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                className={`flex h-9 items-center rounded-[10px] border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
                   reviewOpen
                     ? "border-foreground/30 bg-muted text-foreground"
                     : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
@@ -1522,7 +1522,7 @@ function CanvasPageContent() {
                 onClick={() => setShareOpen((v) => !v)}
                 aria-pressed={shareOpen}
                 title={t("生成甲方可见链接、收评论、写项目要求")}
-                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                className={`flex h-9 items-center rounded-[10px] border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
                   shareOpen
                     ? "border-foreground/30 bg-muted text-foreground"
                     : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
@@ -1536,7 +1536,7 @@ function CanvasPageContent() {
                 onClick={() => setLineageOpen((v) => !v)}
                 aria-pressed={lineageOpen}
                 title={t("查看生成来源、版本与父子关系")}
-                className={`flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
+                className={`flex h-9 items-center rounded-[10px] border px-2.5 text-xs font-medium shadow-sm backdrop-blur transition-colors ${
                   lineageOpen
                     ? "border-foreground/30 bg-muted text-foreground"
                     : "border-border bg-card/80 text-foreground/70 hover:text-foreground"
@@ -1550,7 +1550,7 @@ function CanvasPageContent() {
                 title={t(
                   "把选中的图片一键派生为 1:1 / 4:5 / 3:4 / 16:9 / 9:16（不消耗积分）",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
               >
                 {t("派生尺寸")}
               </button>
@@ -1559,7 +1559,7 @@ function CanvasPageContent() {
                 onClick={() => void handleBatchExport()}
                 disabled={exporting}
                 title={t("把画布上的图片打包成 zip 下载（跳过空白与生成中）")}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {exporting ? t("打包中…") : t("批量导出")}
               </button>
@@ -1569,12 +1569,12 @@ function CanvasPageContent() {
                 title={t(
                   "导出 SVG：矢量元素无损，图片以 base64 内嵌；文字默认转曲，不依赖对方字体",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
               >
                 {t("导出 SVG")}
               </button>
               <label
-                className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
                 title={t(
                   "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字",
                 )}
@@ -1594,7 +1594,7 @@ function CanvasPageContent() {
                 title={t(
                   "把选中的图片描摹成 SVG 路径：适合 logo/字标/图标，照片会变成色块马赛克",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {tracing ? t("描摹中…") : t("描摹")}
               </button>
@@ -1602,7 +1602,7 @@ function CanvasPageContent() {
                 type="button"
                 onClick={() => setCanvaOpen(true)}
                 title={t("从可画导入：挑一个可画设计，直接出分层 PSD")}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground"
               >
                 {t("可画")}
               </button>
@@ -1613,7 +1613,7 @@ function CanvasPageContent() {
                 title={t(
                   "导出分层 PSD：文字是可编辑文字层，图片各自独立，生成组单独成组",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {psdExporting ? t("导出中…") : t("导出 PSD")}
               </button>
@@ -1624,12 +1624,12 @@ function CanvasPageContent() {
                 title={t(
                   "导出 PPTX：文字是真文本层，客户在 PowerPoint / WPS 里能自己改字",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {pptxExporting ? t("导出中…") : t("导出 PPTX")}
               </button>
               <label
-                className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
                 title={t("压缩后体积约小一半，但部分旧软件可能打不开 PSD")}
               >
                 <input
@@ -1647,7 +1647,7 @@ function CanvasPageContent() {
                 title={t(
                   "导出 PDF：一个元素一页，A4 竖版，宽图自动转横版；提案和作品集直接发这个",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {pdfExporting ? t("导出中…") : t("导出 PDF")}
               </button>
@@ -1657,7 +1657,7 @@ function CanvasPageContent() {
                   setOcrLang(event.target.value as "chi_sim+eng" | "eng")
                 }
                 title={t("识别语言：中英混合最常用；纯英文更快，不用下中文包")}
-                className="h-8 rounded-lg border border-border bg-card/80 px-1 text-[11px] text-foreground/70"
+                className="h-9 rounded-[10px] border border-border bg-card/80 px-1 text-[11px] text-foreground/70"
               >
                 <option value="chi_sim+eng">{t("中英")}</option>
                 <option value="eng">{t("英文")}</option>
@@ -1669,7 +1669,7 @@ function CanvasPageContent() {
                 title={t(
                   "文字提取：把选中图片上的字识成可编辑文字层，原图不动（英文最准）",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {ocrRunning ? t("识别中…") : t("文字提取")}
               </button>
@@ -1680,7 +1680,7 @@ function CanvasPageContent() {
                 title={t(
                   "去背：在浏览器里本地跑模型，透明底新图放在原图右边（首次要下模型）",
                 )}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {cutoutRunning ? t("去背中…") : t("去背")}
               </button>
@@ -1689,7 +1689,7 @@ function CanvasPageContent() {
                 onClick={() => void handlePsdBatch()}
                 disabled={psdBatchExporting}
                 title={t("每张图导成一个独立 PSD，打包成 zip")}
-                className="flex h-8 items-center rounded-lg border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
+                className="flex h-9 items-center rounded-[10px] border border-border bg-card/80 px-2.5 text-xs font-medium text-foreground/70 shadow-sm backdrop-blur transition-colors hover:text-foreground disabled:opacity-50"
               >
                 {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
               </button>
@@ -1701,7 +1701,7 @@ function CanvasPageContent() {
             </div>
           )}
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
 
             <CreditHeaderButton />
