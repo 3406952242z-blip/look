@@ -105,11 +105,9 @@ export function useCreateProject() {
         sessionStorage.removeItem(INITIAL_AGENT_MODEL_KEY);
       }
 
-      // Open the new tab synchronously within the user gesture so the
-      // browser popup-blocker doesn't intervene. We'll set the real URL
-      // once the API call returns.
-      const newTab = window.open("/loading-preview", "_blank");
-
+      // 创建后原地跳转。以前这里先 window.open("/loading-preview", "_blank") 占位，
+      // 结果是每次新建项目都会多开一个标签页/窗口（桌面端会开成独立窗口），
+      // 用户看到的「点一下就跳浏览器新开一个」就是这里来的。
       setCreating(true);
       try {
         const result = await createProject(token, { name: t("未命名") });
@@ -124,16 +122,9 @@ export function useCreateProject() {
           ? `/canvas?id=${canvasId}&prompt=${encodeURIComponent(opts.prompt)}`
           : `/canvas?id=${canvasId}`;
 
-        if (newTab) {
-          newTab.location.href = url;
-        } else {
-          // Popup was blocked despite sync open — fallback to in-page navigation
-          routerRef.current.push(url);
-        }
+        routerRef.current.push(url);
         setCreating(false);
       } catch (err) {
-        // Close the blank tab on failure
-        newTab?.close();
         if (err instanceof ApiAuthError) {
           await signOutRef.current();
           routerRef.current.replace("/login");
