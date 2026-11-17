@@ -96,6 +96,9 @@ export function CreditHeaderButton() {
   };
 
   const isFree = plan === "free";
+  // 本地版：额度是 MAX_SAFE_INTEGER 量级，没有订阅、也没有可卖的东西。
+  // 这种情况下不摆档位名、不摆"每月额度"，免得人以为自己在某个付费挡位上。
+  const isLocalUnlimited = Number.isFinite(balance) && balance >= 1e15;
   const canClaim = isFree && !dailyClaimed;
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
   const displayName =
@@ -156,9 +159,9 @@ export function CreditHeaderButton() {
                   <span
                     className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PLAN_COLORS[plan] ?? PLAN_COLORS.free}`}
                   >
-                    {plan}
+                    {isLocalUnlimited ? t("本地版") : plan}
                   </span>
-                  {limits && (
+                  {limits && !isLocalUnlimited && (
                     <span className="text-xs text-muted-foreground">
                       {isFree
                         ? t("{n}/天").replace(
