@@ -285,11 +285,11 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
           onInput={handleInput}
           placeholder={t("让 Look 帮你设计...")}
           disabled={disabled}
-          rows={2}
-          className="w-full resize-none bg-transparent px-3 pt-3 pb-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 sm:px-4 sm:pt-4"
+          rows={3}
+          className="min-h-[132px] w-full resize-none bg-transparent px-4 pt-4 pb-2 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 sm:px-4 sm:pt-4"
         />
 
-        <div className="flex items-center justify-between px-2 pb-2 sm:px-3 sm:pb-3">
+        <div className="flex items-center justify-between px-2.5 pb-2.5 sm:px-3.5 sm:pb-3.5">
           <div className="flex items-center gap-0.5">
             {onAddFiles ? (
               <>
@@ -311,7 +311,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   title="Attach"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border-[0.5px] border-border text-foreground transition-colors hover:bg-muted sm:h-8 sm:w-8"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-[0.5px] border-border text-foreground transition-colors hover:bg-muted8 sm:w-8"
                 >
                   <svg
                     className="h-[14px] w-[14px]"
@@ -329,7 +329,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                 type="button"
                 disabled
                 title="Attach"
-                className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full border-[0.5px] border-border text-foreground opacity-30 transition-colors sm:h-8 sm:w-8"
+                className="flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border-[0.5px] border-border text-foreground opacity-30 transition-colors"
               >
                 <svg
                   className="h-[14px] w-[14px]"
@@ -360,7 +360,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                             ? "生图模型：已手动指定（点击更改）"
                             : "生图模型：自动（点击指定，用自己的 API 时用这个）"
                         }
-                        className={`flex h-10 items-center gap-1 rounded-full border-[0.5px] px-3 text-[11px] font-medium transition-colors sm:h-8 sm:px-2.5 ${
+                        className={`flex h-11 items-center gap-1.5 rounded-full border-[0.5px] px-3.5 text-xs font-medium transition-colors ${
                           preference.mode === "manual"
                             ? "border-accent bg-accent/30 text-accent-foreground"
                             : "border-border text-foreground hover:bg-muted"
@@ -403,7 +403,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
                     type="button"
                     disabled
                     title={btn.name}
-                    className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full border-[0.5px] border-border text-foreground opacity-30 transition-colors sm:h-8 sm:w-8"
+                    className="flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border-[0.5px] border-border text-foreground opacity-30 transition-colors"
                   >
                     <svg
                       className="h-[14px] w-[14px]"
@@ -422,7 +422,7 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
               type="button"
               onClick={handleSubmit}
               disabled={disabled || isUploading || !hasContent}
-              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors sm:h-8 sm:w-8 ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
                 hasContent && !disabled && !isUploading
                   ? "bg-primary text-primary-foreground hover:bg-primary/80 hover:accent-glow active:bg-primary/90"
                   : "cursor-not-allowed bg-primary text-primary-foreground opacity-30"

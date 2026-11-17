@@ -265,12 +265,12 @@ export default function HomePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col items-center px-5 pt-10 pb-28 sm:px-8 sm:pb-14 md:pt-14 lg:pt-20 2xl:max-w-[1520px]">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-6 pt-10 pb-28 sm:px-10 sm:pb-14 md:pt-12 lg:pt-14">
       {/* Hero */}
       <motion.div
         initial="hidden"
         animate="visible"
-        className="flex w-full max-w-[860px] flex-col items-center text-center"
+        className="flex w-full max-w-[1080px] flex-col items-center text-center"
       >
         {/* Logo + brand name */}
         <motion.div
@@ -287,14 +287,14 @@ export default function HomePage() {
         <motion.h1
           variants={fadeUp}
           custom={1}
-          className="mb-2 text-2xl font-bold text-foreground sm:text-3xl md:mb-3"
+          className="mb-3 text-[32px] font-bold leading-[1.15] tracking-tight text-foreground sm:text-[44px] md:mb-4"
         >
           {t("创造力的边界不止是星辰大海")}
         </motion.h1>
         <motion.p
           variants={fadeUp}
           custom={2}
-          className="mb-7 text-[15px] text-muted-foreground sm:text-lg md:mb-9"
+          className="mb-8 max-w-[640px] text-base leading-7 text-muted-foreground sm:text-xl md:mb-10"
         >
           {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
@@ -311,7 +311,7 @@ export default function HomePage() {
               type="button"
               onClick={() => handleIntent(intent)}
               title={intent.needsImage ? t("先在输入框里加一张图") : intent.label}
-              className="flex min-h-[36px] items-center rounded-full border border-border bg-card px-3.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+              className="flex min-h-[44px] items-center rounded-full border border-border bg-card px-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
             >
               {t(intent.label)}
             </button>
@@ -391,7 +391,7 @@ export default function HomePage() {
             variants={cardStagger}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] sm:gap-5"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] sm:gap-6"
           >
             {/* New project card */}
             <motion.button
