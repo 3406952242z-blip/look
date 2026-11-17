@@ -220,19 +220,29 @@ function saveWindowState(win) {
 }
 
 function createWindow(url) {
+  // 目标体量对齐 ChatGPT 桌面版：一个"聊天/工作窗口"，不是铺满整块屏。
+  // 四边各留 20px，所以窗口永远贴着可用区不留缝也不溢出；
+  // 小屏（1366×768、1080p+125% 缩放）自动收到可用区以内，大屏封顶不拉满。
   const work = screen.getPrimaryDisplay().workAreaSize;
-  const targetW = Math.max(Math.min(Math.round(work.width * 0.92), work.width), 1100);
-  const targetH = Math.max(Math.min(Math.round(work.height * 0.92), work.height), 720);
+  const MARGIN = 20;
+  const maxW = Math.max(work.width - MARGIN * 2, 800);
+  const maxH = Math.max(work.height - MARGIN * 2, 600);
+  const PREFERRED_W = 1240;
+  const PREFERRED_H = 860;
   const saved = readWindowState();
-  const width = saved && saved.width <= work.width ? saved.width : targetW;
-  const height = saved && saved.height <= work.height ? saved.height : targetH;
-  log(`[窗口] 可用区 ${work.width}×${work.height} → 开 ${width}×${height}`);
+  // 上次调过的尺寸优先，但屏幕变小了要收回来，不能开着窗口跑出屏幕外。
+  const width = Math.min(saved?.width ?? PREFERRED_W, maxW);
+  const height = Math.min(saved?.height ?? PREFERRED_H, maxH);
+  // 最小值也不能大于可用区 —— ChatGPT 桌面版就栽在这上面（最小高度超过工作区，底部永远被裁）。
+  const minWidth = Math.min(960, maxW);
+  const minHeight = Math.min(640, maxH);
+  log(`[窗口] 可用区 ${work.width}×${work.height} → 开 ${width}×${height} | 最小 ${minWidth}×${minHeight}`);
 
   mainWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 1024,
-    minHeight: 720,
+    minWidth,
+    minHeight,
     title: 'Look',
     backgroundColor: '#ffffff',
     show: false,
