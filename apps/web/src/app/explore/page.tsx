@@ -35,7 +35,7 @@ export default function ExplorePage() {
   return (
     <main className="min-h-screen bg-[#f5f3ec] text-[#191a17]">
       <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f5f3ec]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-5 sm:px-10">
           <Link href="/" className="flex items-center gap-3">
             <LoomicLogo className="size-9" />
             <span className="font-semibold">Look Explore</span>
@@ -56,7 +56,7 @@ export default function ExplorePage() {
           </div>
         </div>
       </header>
-      <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8">
+      <div className="mx-auto max-w-[1600px] px-6 py-14 sm:px-10">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[.24em] text-[#6d725f]">
           Community field notes
         </p>
