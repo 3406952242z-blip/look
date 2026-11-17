@@ -140,6 +140,7 @@ export function cutoutBoxOnData(data: ImageData, threshold: number) {
   let minY = h;
   let maxX = -1;
   let maxY = -1;
+  let removed = 0;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const at = (y * w + x) * 4;
@@ -152,6 +153,7 @@ export function cutoutBoxOnData(data: ImageData, threshold: number) {
         Math.max(r, g, b) - Math.min(r, g, b) < 12
       ) {
         px[at + 3] = 0;
+        removed += 1;
       } else if (a > 12) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -160,8 +162,18 @@ export function cutoutBoxOnData(data: ImageData, threshold: number) {
       }
     }
   }
-  if (maxX < 0) return { x: 0, y: 0, width: w, height: h };
-  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+  // removedRatio 给界面用：一张背景不是白色的照片，阈值法抠不掉任何东西，
+  // 结果看起来像「没生效」。工具得自己说出来，而不是让用户以为坏了。
+  const removedRatio = removed / Math.max(1, w * h);
+  if (maxX < 0)
+    return { x: 0, y: 0, width: w, height: h, removedRatio: 1 };
+  return {
+    x: minX,
+    y: minY,
+    width: maxX - minX + 1,
+    height: maxY - minY + 1,
+    removedRatio,
+  };
 }
 
 /** 阈值去近白底：就地改 alpha，返回非透明外接框 */

@@ -1188,6 +1188,10 @@ export const EN_DICT: Record<string, string> = {
   "电商": "E-Commerce",
   "助手模型": "Assistant model",
   "本地版不按套餐收费，也没有积分限制。": "The local edition has no plans and no credit limits.",
+  "这张图背景不是白色，阈值只去掉了":
+    "This image does not have a white background — the threshold removed only",
+  "，现在只做了裁边和留白。要去背请到画布选中这张图，用工具栏的「去背」。":
+    ", so all it did was trim and pad. To remove the background, select the image on the canvas and use 去背 in the toolbar.",
 };
 
 export const ZH_DICT: Record<string, string> = {

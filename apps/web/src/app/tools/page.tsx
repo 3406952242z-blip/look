@@ -132,6 +132,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
   const [aspect, setAspect] = useState(1);
   const [size, setSize] = useState(1200);
   const [px, setPx] = useState("");
+  const [removed, setRemoved] = useState<number | null>(null);
 
   // 两个尺寸各缓存一份：预览碰 800 的（64 万像素），下载才用输出尺寸的
   const previewSrc = useImageSource(img, 700);
@@ -177,7 +178,11 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
         fit.drawW,
         fit.drawH,
       );
-      return { canvas: out, px: `${fit.width} × ${fit.height}` };
+      return {
+        canvas: out,
+        px: `${fit.width} × ${fit.height}`,
+        removed: box.removedRatio,
+      };
     },
     [previewSrc, outSrc, scratch, threshold, padding, aspect],
   );
@@ -194,6 +199,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(made.canvas, 0, 0);
     setPx(made.px);
+    setRemoved(made.removed);
   }, [compose]);
 
   function download() {
@@ -229,6 +235,14 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
             {t("越大越只去掉纯白。灰底、纱质、投影要用画布里的 AI 去背。")}
           </span>
         </label>
+
+        {removed !== null && removed < 0.05 ? (
+          <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-900">
+            {t("这张图背景不是白色，阈值只去掉了")}{" "}
+            {Math.round(removed * 100)}%
+            {t("，现在只做了裁边和留白。要去背请到画布选中这张图，用工具栏的「去背」。")}
+          </p>
+        ) : null}
 
         <label className="block space-y-2">
           <span className="text-xs font-medium text-foreground/75">
