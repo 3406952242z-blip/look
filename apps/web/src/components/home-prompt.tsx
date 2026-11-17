@@ -7,6 +7,7 @@ import type {
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -85,6 +86,26 @@ export const HomePrompt = forwardRef<HomePromptHandle, HomePromptProps>(
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
+    // 灵感库点「用它开始」会先把提示词放这儿，回到首页由输入框自己取走。
+    // 用 sessionStorage 而不是 URL 参数：提示词很长，塞进地址栏既难看也会被截断。
+    useEffect(() => {
+      try {
+        const seed = sessionStorage.getItem("look:seed-prompt");
+        if (!seed) return;
+        sessionStorage.removeItem("look:seed-prompt");
+        setValue(seed);
+        requestAnimationFrame(() => {
+          const ta = textareaRef.current;
+          if (ta) {
+            ta.style.height = "auto";
+            ta.style.height = `${ta.scrollHeight}px`;
+            ta.focus();
+          }
+        });
+      } catch {
+        /* 隐私模式下读不到就正常空着 */
+      }
+    }, []);
     const agentBtnRef = useRef<HTMLButtonElement>(null);
     const { preference } = useImageModelPreference();
     const { preference: videoPreference } = useVideoModelPreference();
