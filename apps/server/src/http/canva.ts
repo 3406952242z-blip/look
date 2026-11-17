@@ -16,6 +16,26 @@ import type { RequestAuthenticator } from "../supabase/user.js";
  * 令牌只能通过 OAuth 或手动粘贴进入服务端，**不进前端存储**：
  * 前端只负责"连没连 / 什么时候过期"，令牌本身留在服务端表里（列级权限已收紧）。
  */
+/**
+ * 可画的失败分两类，别混成一锅：
+ * - 用户能自己修的（没连、令牌过期）→ 409 + 一句中文指路，界面能直接把「重新粘贴令牌」摆出来
+ * - 对面的问题（可画 5xx / 网络）→ 502，跟用户的操作无关
+ */
+const CANVA_FIXABLE = new Set(["not_connected", "token_expired", "unauthorized"]);
+
+function canvaFailureStatus(error: unknown): number {
+  const code = (error as { code?: string }).code ?? "";
+  return CANVA_FIXABLE.has(code) ? 409 : 502;
+}
+
+function canvaFailureBody(error: unknown): { code: string; message: string } {
+  const code = (error as { code?: string }).code ?? "api_error";
+  if (code === "not_connected") return { code, message: "还没连可画，先粘贴一个访问令牌" };
+  if (code === "token_expired" || code === "unauthorized")
+    return { code, message: "可画令牌已失效，重新去开发者后台拿一个再粘贴进来" };
+  return { code, message: String((error as Error)?.message ?? "canva_error").slice(0, 200) };
+}
+
 export function registerCanvaRoutes(
   app: FastifyInstance,
   options: {
@@ -85,11 +105,8 @@ export function registerCanvaRoutes(
       const designs = await options.canva.designs(user.id, query);
       return { designs };
     } catch (error) {
-      const code = (error as { code?: string }).code ?? "api_error";
-      reply.code(code === "not_connected" ? 409 : 502);
-      return {
-        error: { code, message: (error as Error).message.slice(0, 200) },
-      };
+      reply.code(canvaFailureStatus(error));
+      return { error: canvaFailureBody(error) };
     }
   });
 
@@ -116,11 +133,8 @@ export function registerCanvaRoutes(
         .header("x-skipped", String(psd.skipped));
       return reply.send(psd.buffer);
     } catch (error) {
-      const code = (error as { code?: string }).code ?? "api_error";
-      reply.code(code === "not_connected" ? 409 : 502);
-      return {
-        error: { code, message: (error as Error).message.slice(0, 200) },
-      };
+      reply.code(canvaFailureStatus(error));
+      return { error: canvaFailureBody(error) };
     }
   });
   /**
@@ -176,11 +190,8 @@ export function registerCanvaRoutes(
         layers: psd.textLayers + psd.imageLayers + psd.shapeLayers,
       };
     } catch (error) {
-      const code = (error as { code?: string }).code ?? "api_error";
-      reply.code(code === "not_connected" ? 409 : 502);
-      return {
-        error: { code, message: (error as Error).message.slice(0, 200) },
-      };
+      reply.code(canvaFailureStatus(error));
+      return { error: canvaFailureBody(error) };
     }
   });
 }
