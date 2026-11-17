@@ -10,6 +10,7 @@ import {
   type PsdElement,
   buildPsd,
 } from "../features/export/psd-export.js";
+import { hydrateCanvasFiles } from "../features/export/hydrate-files.js";
 import { buildPptx } from "../features/export/pptx-export.js";
 import { traceImage } from "../features/export/vector-trace.js";
 import { createZip } from "../features/export/zip.js";
@@ -75,6 +76,8 @@ export async function registerCanvasRoutes(
         };
         const query = request.query as { compress?: string };
         const compress = query.compress === "1" || query.compress === "true";
+        // storage-first 画布的图片是签名 URL，buildPsd 只认 base64：先抓回内存，否则整批图都导不出
+        const files = await hydrateCanvasFiles(content.files);
 
         const images = (content.elements ?? []).filter(
           (element) =>
@@ -86,7 +89,7 @@ export async function registerCanvasRoutes(
         for (const [index, element] of images.entries()) {
           const single = await buildPsd({
             elements: [{ ...element, x: 0, y: 0 }],
-            files: content.files ?? {},
+            files,
             compress,
             ...(content.appState?.viewBackgroundColor
               ? { background: content.appState.viewBackgroundColor }
@@ -94,7 +97,7 @@ export async function registerCanvasRoutes(
           });
           if (single.buffer.length === 0 || single.imageLayers === 0) {
             skipped += 1;
-            return;
+            continue;
           }
           const seq = String(index + 1).padStart(2, "0");
           entries.push({ name: `${seq}-image.psd`, data: single.buffer });
@@ -150,7 +153,7 @@ export async function registerCanvasRoutes(
         };
         const result = await buildPptx({
           elements: content.elements ?? [],
-          files: content.files ?? {},
+          files: await hydrateCanvasFiles(content.files),
           ...(content.appState?.viewBackgroundColor
             ? { background: content.appState.viewBackgroundColor }
             : {}),
@@ -200,6 +203,7 @@ export async function registerCanvasRoutes(
         };
         const query = request.query as { compress?: string; element?: string };
         const compress = query.compress === "1" || query.compress === "true";
+        const files = await hydrateCanvasFiles(content.files);
         const onlyElement =
           typeof query.element === "string" ? query.element : undefined;
 
@@ -212,7 +216,7 @@ export async function registerCanvasRoutes(
 
         const result = await buildPsd({
           elements,
-          files: content.files ?? {},
+          files,
           compress,
           ...(content.appState?.viewBackgroundColor
             ? { background: content.appState.viewBackgroundColor }
@@ -369,7 +373,10 @@ export async function registerCanvasRoutes(
         reply.code(404);
         return { error: "no_image_selected" };
       }
-      const file = content.files?.[String(target.fileId ?? "")];
+      // storage-first 画布的图外置在 Storage 里，这里必须先抓回 base64，
+      // 否则每个「描摹 / 文字提取」都直接 404 missing_image_bytes，界面上只是没反应。
+      const files = await hydrateCanvasFiles(content.files);
+      const file = files[String(target.fileId ?? "")];
       if (!file?.dataURL?.startsWith("data:")) {
         reply.code(404);
         return { error: "missing_image_bytes" };
@@ -431,7 +438,10 @@ export async function registerCanvasRoutes(
         reply.code(404);
         return { error: "no_image_selected" };
       }
-      const file = content.files?.[String(target.fileId ?? "")];
+      // storage-first 画布的图外置在 Storage 里，这里必须先抓回 base64，
+      // 否则每个「描摹 / 文字提取」都直接 404 missing_image_bytes，界面上只是没反应。
+      const files = await hydrateCanvasFiles(content.files);
+      const file = files[String(target.fileId ?? "")];
       if (!file?.dataURL?.startsWith("data:")) {
         reply.code(404);
         return { error: "missing_image_bytes" };

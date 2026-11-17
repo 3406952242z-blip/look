@@ -7,6 +7,7 @@ import {
   type PsdElement,
   buildPsd,
 } from "../features/export/psd-export.js";
+import { hydrateCanvasFiles } from "../features/export/hydrate-files.js";
 import type { RequestAuthenticator } from "../supabase/user.js";
 
 /**
@@ -153,7 +154,7 @@ export function registerCanvaRoutes(
       };
       const psd = await buildPsd({
         elements: content.elements ?? [],
-        files: content.files ?? {},
+        files: await hydrateCanvasFiles(content.files),
         background: content.appState?.viewBackgroundColor ?? "#ffffff",
         compress: true,
       });
