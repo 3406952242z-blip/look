@@ -80,6 +80,10 @@ const QWEN_IMAGE_MODELS: readonly ModelInfo[] = [
 // Official qwen-image sizes; unknown ratios fall back to square.
 const SIZE_MAP: Record<string, string> = {
   "1:1": "1328*1328",
+  // 3:4 / 4:3 是海报与封面最常用的比例，之前没进表 → 静默退回 1:1 方图，
+  // 委托里写 3:4 的海报出来全是方的。DashScope 这档用 1140*1472 / 1472*1140。
+  "3:4": "1140*1472",
+  "4:3": "1472*1140",
   "16:9": "1664*928",
   "9:16": "928*1664",
 };
