@@ -47,7 +47,11 @@ const c = new pg.Client({
 await c.connect();
 let updated = 0;
 for (const { slug } of written) {
-  const url = `/storage/v1/object/public/project-assets/skills/${slug}.webp`;
+  // 版本号取源 png 的 mtime，重新生成同名封面后浏览器/Electron 不会拿旧缓存
+  const stamp = Math.round(
+    fs.statSync(path.join(SRC, `${slug}.png`)).mtimeMs / 1000,
+  );
+  const url = `/storage/v1/object/public/project-assets/skills/${slug}.webp?v=${stamp}`;
   const r = await c.query("update skills set cover_url = $1 where slug = $2", [
     url,
     slug,

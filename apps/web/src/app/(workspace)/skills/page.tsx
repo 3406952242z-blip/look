@@ -369,7 +369,7 @@ export default function SkillsPage() {
       <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
               {t("技能")}
             </h1>
-      <p className="mt-2 mb-6 text-sm text-muted-foreground sm:mb-8 sm:text-base">
+      <p className="mt-2 mb-6 text-balance text-sm text-muted-foreground sm:mb-8 sm:text-base">
         {t("为您的智能体提供预封装且可重复的最佳实践与工具")}
       </p>
 
