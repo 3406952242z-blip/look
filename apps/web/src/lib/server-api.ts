@@ -1096,6 +1096,23 @@ export async function updateSkill(
   return (await response.json()) as SkillDetailResponse;
 }
 
+/** Star / unstar a skill. Returns the new state so callers don't have to guess. */
+export async function setSkillFavorite(
+  accessToken: string,
+  skillId: string,
+  favorited: boolean,
+): Promise<{ favorited: boolean }> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/skills/${skillId}/favorite`,
+    {
+      method: favorited ? "POST" : "DELETE",
+      headers: authHeaders(accessToken),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { favorited: boolean };
+}
+
 export async function deleteSkill(
   accessToken: string,
   id: string,

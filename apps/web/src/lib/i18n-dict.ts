@@ -578,6 +578,9 @@ export const EN_DICT: Record<string, string> = {
   "还没有人发布技能。下面「我的技能」里可以发布你写的那份。":
     "Nothing published yet — publish one of your skills below.",
   你发布的: "Yours",
+  收藏: "Save",
+  取消收藏: "Unsave",
+  个人: "Mine",
   已安装: "Installed",
   "安装中…": "Installing…",
   我的技能: "My skills",

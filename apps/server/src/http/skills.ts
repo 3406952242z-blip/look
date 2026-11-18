@@ -33,6 +33,13 @@ import type {
 const untypedFrom = (client: UserSupabaseClient, table: string) =>
   (client as any).from(table);
 
+/**
+ * /api/skills/marketplace 这类字面量路径会被 /api/skills/:id 吃掉，先判形状，
+ * 否则 uuid 转换失败会把「没这个技能」变成 500。
+ */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 type SkillErrorCode =
   | "skill_not_found"
   | "skill_create_failed"
@@ -43,7 +50,8 @@ type SkillErrorCode =
   | "skill_import_failed"
   | "skill_install_failed"
   | "skill_uninstall_failed"
-  | "skill_toggle_failed";
+  | "skill_toggle_failed"
+  | "skill_favorite_failed";
 
 export async function registerSkillRoutes(
   app: FastifyInstance,
@@ -64,10 +72,19 @@ export async function registerSkillRoutes(
       if (!user) return sendUnauthenticated(reply);
 
       const client = options.createUserClient(user.accessToken);
-      const { data, error } = await untypedFrom(client, "skills")
-        .select("*")
-        .order("is_featured", { ascending: false })
-        .order("name", { ascending: true });
+      const [{ data, error }, { data: favorites }] = await Promise.all([
+        untypedFrom(client, "skills")
+          .select("*")
+          .order("is_featured", { ascending: false })
+          .order("name", { ascending: true }),
+        // RLS 已把 scope 限到本人，这里不必再带 user_id 条件
+        untypedFrom(client, "skill_favorites").select("skill_id"),
+      ]);
+      const favoritedIds = new Set(
+        ((favorites as Array<{ skill_id: string }> | null) ?? []).map(
+          (row) => row.skill_id,
+        ),
+      );
 
       if (error) {
         request.log.error({ err: error }, "skills list query failed");
@@ -83,7 +100,10 @@ export async function registerSkillRoutes(
       const skills = [];
       for (const row of data ?? []) {
         try {
-          skills.push(mapSkillRow(row));
+          skills.push({
+            ...mapSkillRow(row),
+            favorited: favoritedIds.has(row.id),
+          });
         } catch (error) {
           request.log.warn(
             { err: error, rowId: row?.id },
@@ -111,11 +131,7 @@ export async function registerSkillRoutes(
       const { id } = request.params as { id: string };
       // /api/skills/marketplace 这类路径会被 :id 吃掉。id 是 uuid，先判形状：
       // 否则 Postgres 会因为 uuid 转换失败报错，把一个"没这个技能"变成 500。
-      if (
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          id,
-        )
-      ) {
+      if (!UUID_RE.test(id)) {
         return sendSkillError(
           reply,
           "skill_not_found",
@@ -513,6 +529,77 @@ export async function registerSkillRoutes(
   });
 
   // DELETE /api/skills/:id — delete custom skill
+  // POST /api/skills/:id/favorite — star a skill for the current user
+  app.post("/api/skills/:id/favorite", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+
+      const { id } = request.params as { id: string };
+      if (!UUID_RE.test(id)) {
+        return sendSkillError(reply, "skill_not_found", "Skill not found.", 404);
+      }
+
+      const client = options.createUserClient(user.accessToken);
+      // 主键 (user_id, skill_id)，重复收藏是幂等的：upsert 不报错
+      const { error } = await untypedFrom(client, "skill_favorites").upsert(
+        { user_id: user.id, skill_id: id },
+        { onConflict: "user_id,skill_id", ignoreDuplicates: true },
+      );
+      if (error) {
+        request.log.error({ err: error }, "skill favorite insert failed");
+        return sendSkillError(
+          reply,
+          "skill_favorite_failed",
+          "Unable to save that favorite.",
+        );
+      }
+      return reply.code(200).send({ favorited: true });
+    } catch (error) {
+      request.log.error({ err: error }, "skill favorite error");
+      return sendSkillError(
+        reply,
+        "skill_favorite_failed",
+        "Unable to save that favorite.",
+      );
+    }
+  });
+
+  // DELETE /api/skills/:id/favorite — unstar
+  app.delete("/api/skills/:id/favorite", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+
+      const { id } = request.params as { id: string };
+      if (!UUID_RE.test(id)) {
+        return sendSkillError(reply, "skill_not_found", "Skill not found.", 404);
+      }
+
+      const client = options.createUserClient(user.accessToken);
+      const { error } = await untypedFrom(client, "skill_favorites")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("skill_id", id);
+      if (error) {
+        request.log.error({ err: error }, "skill favorite delete failed");
+        return sendSkillError(
+          reply,
+          "skill_favorite_failed",
+          "Unable to remove that favorite.",
+        );
+      }
+      return reply.code(200).send({ favorited: false });
+    } catch (error) {
+      request.log.error({ err: error }, "skill favorite error");
+      return sendSkillError(
+        reply,
+        "skill_favorite_failed",
+        "Unable to remove that favorite.",
+      );
+    }
+  });
+
   app.delete("/api/skills/:id", async (request, reply) => {
     try {
       const user = await options.auth.authenticate(request);

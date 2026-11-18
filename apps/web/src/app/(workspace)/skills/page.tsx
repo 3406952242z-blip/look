@@ -29,6 +29,7 @@ import {
   deleteSkill,
   fetchSkillDetail,
   fetchSkills,
+  setSkillFavorite,
   fetchWorkspaceSkills,
   installSkill,
   toggleSkill,
@@ -40,15 +41,22 @@ import { cn } from "@/lib/utils";
 // Tab types
 // ---------------------------------------------------------------------------
 
-type SkillsTab = "installed" | "marketplace" | "import";
+/**
+ * 三个 tab 按「谁的视角」分，而不是按安装状态分：
+ *   探索 = 目录里能用的全部（官方 + 社区 + 自己的）
+ *   收藏 = 我星标过的
+ *   个人 = 我创建的 + 导入入口
+ * 安装/启停仍然是卡片上的开关，和 tab 正交。
+ */
+type SkillsTab = "explore" | "favorites" | "mine";
 
 const TAB_LABELS: Record<SkillsTab, string> = {
-  installed: "已安装",
-  marketplace: "市场",
-  import: "导入",
+  explore: "探索",
+  favorites: "收藏",
+  mine: "个人",
 };
 
-const TABS: SkillsTab[] = ["installed", "marketplace", "import"];
+const TABS: SkillsTab[] = ["explore", "favorites", "mine"];
 
 // ---------------------------------------------------------------------------
 // Category filter options
@@ -93,7 +101,7 @@ export default function SkillsPage() {
   const getToken = useCallback(() => accessTokenRef.current, []);
 
   // Tab state
-  const [activeTab, setActiveTab] = useState<SkillsTab>("installed");
+  const [activeTab, setActiveTab] = useState<SkillsTab>("explore");
 
   // Data state
   const [skills, setSkills] = useState<SkillListItem[]>([]);
@@ -197,6 +205,34 @@ export default function SkillsPage() {
     return result;
   }, [skills, searchQuery, selectedCategories, officialOnly]);
 
+  // tab 再切一刀：探索看全部，收藏只看星标，个人只看自己建的。
+  // 搜索/分类筛选先作用在上面，所以三个 tab 的筛选行为一致。
+  const tabSkills = useMemo(() => {
+    if (activeTab === "favorites") {
+      return filteredSkills.filter((s) => s.favorited);
+    }
+    if (activeTab === "mine") {
+      return filteredSkills.filter((s) => s.source === "user");
+    }
+    return filteredSkills;
+  }, [activeTab, filteredSkills]);
+
+  const emptyCopy =
+    activeTab === "favorites"
+      ? {
+          title: "还没有收藏",
+          hint: "点卡片右下角的星标，把常用的技能收进来",
+        }
+      : activeTab === "mine"
+        ? {
+            title: "还没有自己的技能",
+            hint: "新建一个，或从 JSON / 目录导入",
+          }
+        : {
+            title: "暂无技能",
+            hint: "创建自定义技能来扩展您智能体的能力",
+          };
+
   // ---------------------------------------------------------------------------
   // Category toggle
   // ---------------------------------------------------------------------------
@@ -216,6 +252,35 @@ export default function SkillsPage() {
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
+
+  /**
+   * 收藏：先乐观翻状态，请求失败再翻回来。
+   * 收藏是轻操作，不快照不 loading，翻错了立刻纠正即可。
+   */
+  const handleToggleFavorite = useCallback(
+    async (skillId: string) => {
+      const token = getToken();
+      if (!token) return;
+
+      const current = skills.find((s) => s.id === skillId);
+      const next = !current?.favorited;
+
+      setSkills((prev) =>
+        prev.map((s) => (s.id === skillId ? { ...s, favorited: next } : s)),
+      );
+
+      try {
+        await setSkillFavorite(token, skillId, next);
+      } catch (err) {
+        if (err instanceof ApiAuthError) return;
+        setSkills((prev) =>
+          prev.map((s) => (s.id === skillId ? { ...s, favorited: !next } : s)),
+        );
+        console.error("Failed to toggle favorite:", err);
+      }
+    },
+    [getToken, skills],
+  );
 
   const handleToggle = useCallback(
     async (skillId: string, enabled: boolean) => {
@@ -326,13 +391,29 @@ export default function SkillsPage() {
     [getToken, loadSkills],
   );
 
+  /**
+   * 试用技能。
+   *
+   * 后端只会回两样东西：一个画布地址，或者一段组装好的提示词。有画布就直接
+   * 进去；没有就把提示词交给首页输入框 —— 走和灵感库「用它开始」同一条路
+   * （sessionStorage + 整页跳转，因为外壳里 router.push("/home") 会被拦回去）。
+   * 原来是 window.alert，长提示词糊成一片且复制不出来，等于试用链断了。
+   */
   const handleStart = useCallback(
     async (skillId: string, action: "canvas" | "brief") => {
       const token = getToken();
       if (!token) return;
       const result = await startSkill(token, skillId, action, {});
-      if (result.canvasUrl) window.location.href = result.canvasUrl;
-      else window.alert(result.brief.prompt);
+      if (result.canvasUrl) {
+        window.location.href = result.canvasUrl;
+        return;
+      }
+      try {
+        sessionStorage.setItem("look:seed-prompt", result.brief.prompt);
+      } catch {
+        /* 隐私模式下写不进去，就只是不带预填 */
+      }
+      window.location.assign("/home");
     },
     [getToken],
   );
@@ -342,8 +423,9 @@ export default function SkillsPage() {
     await loadSkills();
   }, [loadSkills]);
 
+  // 导入完跳到「个人」，那里才是自己技能的家
   const switchToInstalled = useCallback(() => {
-    setActiveTab("installed");
+    setActiveTab("mine");
   }, []);
 
   // ---------------------------------------------------------------------------
@@ -387,14 +469,12 @@ export default function SkillsPage() {
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            {TAB_LABELS[tab]}
+            {t(TAB_LABELS[tab])}
           </button>
         ))}
       </div>
 
-      {/* === Installed Tab === */}
-      {activeTab === "installed" && (
-        <>
+      {/* 搜索 + 筛选：三个 tab 共用，收藏和个人页同样需要 */}
           {/* Search + Filter Bar -- wraps on small screens */}
           <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6 sm:gap-3">
             {/* Category filter */}
@@ -454,6 +534,10 @@ export default function SkillsPage() {
             </Button>
           </div>
 
+
+      {/* 新建技能入口只属于「个人」 */}
+      {activeTab === "mine" && (
+        <>
           {/* Add Custom Skill Banner */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -497,8 +581,11 @@ export default function SkillsPage() {
             </Button>
           </motion.div>
 
+        </>
+      )}
+
           {/* Skills Grid */}
-          {filteredSkills.length === 0 ? (
+          {tabSkills.length === 0 ? (
             <motion.div
               variants={emptyVariants}
               initial="hidden"
@@ -509,12 +596,10 @@ export default function SkillsPage() {
                 <Search className="size-5 text-muted-foreground" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                {hasActiveFilters ? "未找到匹配的技能" : "暂无技能"}
+                {hasActiveFilters ? "未找到匹配的技能" : emptyCopy.title}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {hasActiveFilters
-                  ? "尝试调整搜索或筛选条件"
-                  : "创建自定义技能来扩展您智能体的能力"}
+                {hasActiveFilters ? "尝试调整搜索或筛选条件" : emptyCopy.hint}
               </p>
             </motion.div>
           ) : (
@@ -525,24 +610,34 @@ export default function SkillsPage() {
               className="grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
               <AnimatePresence mode="popLayout">
-                {filteredSkills.map((skill) => (
+                {tabSkills.map((skill) => (
                   <SkillCard
                     key={skill.id}
                     skill={skill}
                     onToggle={handleToggle}
                     onClick={handleCardClick}
                     onUninstall={handleUninstall}
+                    onToggleFavorite={handleToggleFavorite}
                   />
                 ))}
               </AnimatePresence>
             </motion.div>
           )}
-        </>
+
+      {/* 个人页底部：从文件导入 */}
+      {activeTab === "mine" && (
+        <div className="mt-10">
+          <ImportPanel
+            accessToken={getToken}
+            onImported={handleExternalInstall}
+            onSwitchToInstalled={switchToInstalled}
+          />
+        </div>
       )}
 
-      {/* === Marketplace Tab === */}
-      {activeTab === "marketplace" && (
-        <div className="space-y-6">
+      {/* 探索页底部：社区技能包（别人发布的可装包，和目录是两回事） */}
+      {activeTab === "explore" && (
+        <div className="mt-10 space-y-6">
           <PublishedPanel
             accessToken={getToken}
             onInstalled={handleExternalInstall}
@@ -552,15 +647,6 @@ export default function SkillsPage() {
             onInstalled={handleExternalInstall}
           />
         </div>
-      )}
-
-      {/* === Import Tab === */}
-      {activeTab === "import" && (
-        <ImportPanel
-          accessToken={getToken}
-          onImported={handleExternalInstall}
-          onSwitchToInstalled={switchToInstalled}
-        />
       )}
 
       {/* Dialogs (installed tab only, but keep mounted for animation) */}

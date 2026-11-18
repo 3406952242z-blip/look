@@ -35,6 +35,8 @@ export const skillListItemSchema = z.object({
   metadata: z.record(z.unknown()).default({}),
   createdAt: z.string().datetime({ offset: true }),
   updatedAt: z.string().datetime({ offset: true }),
+  /** Whether the current user starred this skill. Absent when not resolved. */
+  favorited: z.boolean().optional(),
   // Populated when listing for a workspace:
   installed: z.boolean().optional(),
   enabled: z.boolean().optional(),
