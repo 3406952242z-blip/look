@@ -461,6 +461,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_api_endpoints: {
+        Row: {
+          api_key: string;
+          base_url: string;
+          created_at: string;
+          id: string;
+          label: string;
+          models: string[];
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          api_key: string;
+          base_url: string;
+          created_at?: string;
+          id?: string;
+          label: string;
+          models?: string[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          api_key?: string;
+          base_url?: string;
+          created_at?: string;
+          id?: string;
+          label?: string;
+          models?: string[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       brand_kits: {
         Row: {
           cover_url: string | null;

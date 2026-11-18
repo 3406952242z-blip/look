@@ -44,7 +44,7 @@ export async function generateImage(
   override?: ImageProviderOverride,
 ): Promise<GeneratedImage> {
   const provider = override?.apiKey
-    ? new OpenAIImageProvider(override.apiKey, override.baseURL)
+    ? new OpenAIImageProvider(override.apiKey, override.baseURL, true)
     : getImageProvider(providerName);
   const attempts = 3;
   let lastError: unknown;

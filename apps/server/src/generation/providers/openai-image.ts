@@ -91,7 +91,14 @@ export class OpenAIImageProvider implements ImageProvider {
   private readonly primaryApiKey: string;
   private geminiClient: OpenAI | null = null;
 
-  constructor(apiKey: string, baseURL?: string) {
+  /**
+   * allowCustomModels：BYO 渠道（用户自己的 base + key）下，模型名由对面服务商决定，
+   * 不认识的名字也应该原样透传，不能用我们内置的四个模型把人家挡在门外。
+   */
+  private readonly allowCustomModels: boolean;
+
+  constructor(apiKey: string, baseURL?: string, allowCustomModels = false) {
+    this.allowCustomModels = allowCustomModels;
     // Hard timeout: relays (quya etc.) occasionally hang instead of erroring;
     // without this the request waits forever and the UI shows no feedback.
     this.primaryApiKey = apiKey;
@@ -186,8 +193,13 @@ export class OpenAIImageProvider implements ImageProvider {
   async generate(params: ImageGenerateParams): Promise<GeneratedImage> {
     const model = params.model.startsWith(MODEL_PREFIX)
       ? params.model.slice(MODEL_PREFIX.length)
-      : "";
-    if (!this.models.some((candidate) => candidate.id === params.model)) {
+      : this.allowCustomModels
+        ? params.model
+        : "";
+    if (
+      !this.allowCustomModels &&
+      !this.models.some((candidate) => candidate.id === params.model)
+    ) {
       throw new GenerationError(
         this.name,
         "model_not_found",

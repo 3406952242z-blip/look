@@ -61,9 +61,34 @@ export async function registerGenerateRoutes(
 ) {
   // BYO API: per-user image provider override (own endpoint + key)
   const createUserClient = createUserSupabaseClientFactory(loadServerEnv());
-  async function fetchImageOverride(user: { id: string; accessToken: string }) {
+  async function fetchImageOverride(
+    user: { id: string; accessToken: string },
+    model?: string,
+  ) {
     try {
       const client = createUserClient(user.accessToken);
+
+      // 多渠道：模型名命中哪个渠道，就用哪个渠道的 base + key。
+      // 这样「flux 走 A 站、gpt-image 走 B 站」能同时成立，而不是只能二选一。
+      if (model) {
+        const { data: endpoints } = await client
+          .from("user_api_endpoints")
+          .select("label, base_url, api_key, models")
+          .eq("user_id", user.id);
+        const hit = (endpoints ?? []).find(
+          (row) =>
+            Array.isArray(row.models) &&
+            (row.models as string[]).includes(model) &&
+            Boolean(row.api_key),
+        );
+        if (hit) {
+          return {
+            apiKey: hit.api_key as string,
+            ...(hit.base_url ? { baseURL: hit.base_url as string } : {}),
+          };
+        }
+      }
+
       const { data } = await client
         .from("user_api_configs")
         .select("image_base_url, image_api_key")
@@ -187,6 +212,68 @@ export async function registerGenerateRoutes(
     apiKey: z.string().optional(),
   });
 
+  /**
+   * 打一次 OpenAI 兼容的 /models，判断「这个 base + key 到底通不通」。
+   * 只发 GET，不产生生成费用；/models 不支持的中转站会给 4xx，按「地址不支持探测」区分开，
+   * 免得把能用的 key 说成坏的。
+   */
+  async function probeCompatibleEndpoint(
+    baseUrl: string,
+    apiKey: string,
+  ): Promise<{
+    ok: boolean;
+    reason: string;
+    message: string;
+    status?: number;
+    modelCount?: number | null;
+  }> {
+    const url = `${baseUrl.replace(/\/+$/, "")}/models`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const response = await fetch(url, {
+        headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (response.ok) {
+        let modelCount: number | null = null;
+        try {
+          const body = (await response.json()) as { data?: unknown[] };
+          if (Array.isArray(body?.data)) modelCount = body.data.length;
+        } catch {
+          // 有的中转站 /models 不返回 JSON，HTTP 200 就够了
+        }
+        return {
+          ok: true,
+          reason: "ok",
+          message:
+            modelCount === null
+              ? "通了（HTTP 200）"
+              : `通了，这个地址上有 ${modelCount} 个模型`,
+          modelCount,
+        };
+      }
+      const keyRejected = response.status === 401 || response.status === 403;
+      return {
+        ok: false,
+        reason: keyRejected ? "invalid_key" : "http_error",
+        status: response.status,
+        message: keyRejected
+          ? `key 被拒（HTTP ${response.status}）—— 大概率是 key 和这个地址不匹配`
+          : `对面返回 HTTP ${response.status}（这个地址可能不支持 /models 探测）`,
+      };
+    } catch (error) {
+      const aborted = (error as Error)?.name === "AbortError";
+      return {
+        ok: false,
+        reason: "unreachable",
+        message: aborted ? "12 秒没响应，地址或网络不通" : "连不上这个地址",
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   app.post("/api/user-api-config/test", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) {
@@ -235,52 +322,152 @@ export async function registerGenerateRoutes(
         message: "还没填接口地址（例如 https://api.openai.com/v1）",
       });
     }
+    return reply.code(200).send(await probeCompatibleEndpoint(baseUrl, apiKey));
+  });
 
-    const url = `${baseUrl.replace(/\/+$/, "")}/models`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12_000);
-    try {
-      const response = await fetch(url, {
-        headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
-        signal: controller.signal,
+  // ---- 多渠道自带 API：一个用户可存多家服务商，按模型名路由 ----
+  const endpointSchema = z.object({
+    label: z.string().trim().min(1).max(60),
+    baseUrl: z.string().trim().url(),
+    apiKey: z.string().trim().min(1),
+    models: z.array(z.string().trim().min(1)).max(200).default([]),
+  });
+
+  const maskKey = (key: string) =>
+    key.length <= 10 ? "••••" : `${key.slice(0, 6)}…${key.slice(-4)}`;
+
+  app.get("/api/user-api-endpoints", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({
+        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
       });
-      if (response.ok) {
-        let modelCount: number | null = null;
-        try {
-          const body = (await response.json()) as { data?: unknown[] };
-          if (Array.isArray(body?.data)) modelCount = body.data.length;
-        } catch {
-          // 有的中转站 /models 不返回 JSON，HTTP 200 就够了
-        }
-        return reply.code(200).send({
-          ok: true,
-          reason: "ok",
-          message:
-            modelCount === null
-              ? "通了（HTTP 200）"
-              : `通了，这个地址上有 ${modelCount} 个模型`,
-          modelCount,
-        });
-      }
-      const keyRejected = response.status === 401 || response.status === 403;
-      return reply.code(200).send({
-        ok: false,
-        reason: keyRejected ? "invalid_key" : "http_error",
-        status: response.status,
-        message: keyRejected
-          ? `key 被拒（HTTP ${response.status}）—— 大概率是 key 和这个地址不匹配`
-          : `对面返回 HTTP ${response.status}`,
-      });
-    } catch (error) {
-      const aborted = (error as Error)?.name === "AbortError";
-      return reply.code(200).send({
-        ok: false,
-        reason: "unreachable",
-        message: aborted ? "12 秒没响应，地址或网络不通" : "连不上这个地址",
-      });
-    } finally {
-      clearTimeout(timer);
     }
+    const client = createUserClient(user.accessToken);
+    const { data, error } = await client
+      .from("user_api_endpoints")
+      .select("id, label, base_url, api_key, models, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      return reply.code(500).send({
+        error: { code: "endpoints_unavailable", message: error.message },
+      });
+    }
+    // key 只回掩码：前端只需要知道「配了哪一个」，不需要原文
+    return reply.send({
+      endpoints: (data ?? []).map((row) => ({
+        id: row.id as string,
+        label: row.label as string,
+        baseUrl: row.base_url as string,
+        keyMasked: maskKey(row.api_key as string),
+        models: (row.models as string[]) ?? [],
+        createdAt: row.created_at as string,
+      })),
+    });
+  });
+
+  app.post("/api/user-api-endpoints", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({
+        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+      });
+    }
+    const parsed = endpointSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: {
+          code: "invalid_request",
+          message: "渠道信息不完整：需要名称、接口地址、key（模型名可选）",
+        },
+      });
+    }
+    const body = parsed.data;
+    const client = createUserClient(user.accessToken);
+    const { data, error } = await client
+      .from("user_api_endpoints")
+      .insert({
+        user_id: user.id,
+        label: body.label,
+        base_url: body.baseUrl,
+        api_key: body.apiKey,
+        models: body.models,
+      })
+      .select("id, label, base_url, api_key, models, created_at")
+      .maybeSingle();
+    if (error) {
+      return reply.code(500).send({
+        error: { code: "endpoint_create_failed", message: error.message },
+      });
+    }
+    return reply.code(201).send({
+      endpoint: data
+        ? {
+            id: data.id as string,
+            label: data.label as string,
+            baseUrl: data.base_url as string,
+            keyMasked: maskKey(data.api_key as string),
+            models: (data.models as string[]) ?? [],
+            createdAt: data.created_at as string,
+          }
+        : null,
+    });
+  });
+
+  app.delete("/api/user-api-endpoints/:id", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({
+        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+      });
+    }
+    const id = (request.params as { id?: string })?.id ?? "";
+    const client = createUserClient(user.accessToken);
+    const { error } = await client
+      .from("user_api_endpoints")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+    if (error) {
+      return reply.code(500).send({
+        error: { code: "endpoint_delete_failed", message: error.message },
+      });
+    }
+    return reply.code(204).send();
+  });
+
+  app.post("/api/user-api-endpoints/test", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({
+        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+      });
+    }
+    const body = (request.body ?? {}) as { baseUrl?: string; apiKey?: string; id?: string };
+    let baseUrl = body.baseUrl?.trim() ?? "";
+    let apiKey = body.apiKey?.trim() ?? "";
+    if ((!baseUrl || !apiKey) && body.id) {
+      const client = createUserClient(user.accessToken);
+      const { data } = await client
+        .from("user_api_endpoints")
+        .select("base_url, api_key")
+        .eq("id", body.id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (data) {
+        baseUrl = baseUrl || (data.base_url as string);
+        apiKey = apiKey || (data.api_key as string);
+      }
+    }
+    if (!baseUrl || !apiKey) {
+      return reply.code(200).send({
+        ok: false,
+        reason: "no_key",
+        message: "填好接口地址和 key 才能测（保存过的渠道可以直接测）",
+      });
+    }
+    return reply.code(200).send(await probeCompatibleEndpoint(baseUrl, apiKey));
   });
 
   app.post("/api/agent/generate-image", async (request, reply) => {
@@ -333,7 +520,7 @@ export async function registerGenerateRoutes(
       let creditsCost = 0;
 
       // BYO API users skip the credit gate entirely: they burn their own key.
-      const userOverride = await fetchImageOverride(user);
+      const userOverride = await fetchImageOverride(user, model);
       if (options.creditService && options.tierGuard && !userOverride) {
         const sub = await options.creditService.getSubscription(
           viewer.workspace.id,

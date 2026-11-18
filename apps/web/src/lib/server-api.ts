@@ -543,6 +543,67 @@ export type ImageModelInfo = {
   minTier?: string;
 };
 
+export type UserApiEndpoint = {
+  id: string;
+  label: string;
+  baseUrl: string;
+  keyMasked: string;
+  models: string[];
+  createdAt: string;
+};
+
+export async function listUserApiEndpoints(
+  accessToken: string,
+): Promise<UserApiEndpoint[]> {
+  const response = await fetch(`${getServerBaseUrl()}/api/user-api-endpoints`, {
+    headers: authHeaders(accessToken),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  const body = (await response.json()) as { endpoints: UserApiEndpoint[] };
+  return body.endpoints;
+}
+
+export async function createUserApiEndpoint(
+  accessToken: string,
+  payload: { label: string; baseUrl: string; apiKey: string; models: string[] },
+): Promise<UserApiEndpoint | null> {
+  const response = await fetch(`${getServerBaseUrl()}/api/user-api-endpoints`, {
+    method: "POST",
+    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  const body = (await response.json()) as { endpoint: UserApiEndpoint | null };
+  return body.endpoint;
+}
+
+export async function deleteUserApiEndpoint(
+  accessToken: string,
+  id: string,
+): Promise<void> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/user-api-endpoints/${encodeURIComponent(id)}`,
+    { method: "DELETE", headers: authHeaders(accessToken) },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+}
+
+export async function testUserApiEndpoint(
+  accessToken: string,
+  payload: { baseUrl?: string; apiKey?: string; id?: string },
+): Promise<ApiConnectionTestResult> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/user-api-endpoints/test`,
+    {
+      method: "POST",
+      headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as ApiConnectionTestResult;
+}
+
 export type ApiConnectionTestResult = {
   ok: boolean;
   reason: string;

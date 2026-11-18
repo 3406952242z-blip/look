@@ -40,6 +40,7 @@ export async function registerImageModelRoutes(
     // Try to authenticate — unauthenticated users still see models
     let userPlan: SubscriptionPlan | null = null;
     let customModel: string | null = null;
+    const channelModels: { model: string; label: string }[] = [];
     try {
       const user = await options.auth.authenticate(request);
       if (user) {
@@ -47,7 +48,7 @@ export async function registerImageModelRoutes(
         const env = loadServerEnv();
         // balance and the BYO model config are independent — one round trip each,
         // so run them together instead of stacking ~450ms twice.
-        const [balance, cfgResult] = await Promise.all([
+        const [balance, cfgResult, epResult] = await Promise.all([
           options.creditService.getBalance(viewer.workspace.id),
           (async () => {
             try {
@@ -63,10 +64,36 @@ export async function registerImageModelRoutes(
               return { data: null } as const;
             }
           })(),
+          // 多渠道里声明过的模型也要能出现在下拉框里，否则分流根本选不到
+          (async () => {
+            try {
+              const client = createUserSupabaseClientFactory(env)(
+                user.accessToken,
+              );
+              return await client
+                .from("user_api_endpoints")
+                .select("label, models")
+                .eq("user_id", user.id);
+            } catch {
+              return { data: null } as const;
+            }
+          })(),
         ]);
         userPlan = balance.plan;
         const cfg = "data" in cfgResult ? cfgResult.data : null;
         if (cfg?.image_model) customModel = cfg.image_model;
+
+        const epRows = "data" in epResult ? epResult.data : null;
+        for (const row of (epRows ?? []) as {
+          label: string;
+          models: string[] | null;
+        }[]) {
+          for (const m of row.models ?? []) {
+            if (!channelModels.some((x) => x.model === m)) {
+              channelModels.push({ model: m, label: row.label });
+            }
+          }
+        }
       }
     } catch {
       // Auth failure is non-fatal — just show models as inaccessible
@@ -118,6 +145,22 @@ export async function registerImageModelRoutes(
         accessible: true,
         reason: null,
         keyHint: "在设置 → 自带 API 里填你自己的服务商地址和 key",
+        creditCost: 0,
+        minTier: "free",
+      });
+    }
+
+    for (const channel of channelModels.slice().reverse()) {
+      if (annotated.some((m) => m.id === channel.model)) continue;
+      annotated.unshift({
+        id: channel.model,
+        displayName: `${channel.model} · ${channel.label}`,
+        description: "走你自己的渠道生成（不消耗平台积分）",
+        iconUrl: undefined,
+        provider: "custom",
+        accessible: true,
+        reason: null,
+        keyHint: `由「${channel.label}」这个渠道提供`,
         creditCost: 0,
         minTier: "free",
       });

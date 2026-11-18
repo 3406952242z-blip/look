@@ -21,9 +21,14 @@ import { useEffect, useState } from "react";
 
 import { useLocale } from "@/lib/i18n";
 import {
+  createUserApiEndpoint,
+  deleteUserApiEndpoint,
   fetchUserApiConfig,
+  listUserApiEndpoints,
   saveUserApiConfig,
   testUserApiConnection,
+  testUserApiEndpoint,
+  type UserApiEndpoint,
 } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
@@ -229,6 +234,7 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
             },
           ]}
         />
+        <ChannelsCard accessToken={accessToken} zh={zh} />
         <ComingSoonCard
           icon={<Film className="size-4" />}
           title={zh ? "视频生成" : "Video"}
@@ -305,6 +311,271 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
         )}
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 多渠道：一个用户可存多家服务商，按模型名路由
+// ---------------------------------------------------------------------------
+
+function ChannelsCard({
+  accessToken,
+  zh,
+}: {
+  accessToken: string;
+  zh: boolean;
+}) {
+  const [items, setItems] = useState<UserApiEndpoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+
+  const [label, setLabel] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [models, setModels] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const parseModels = (raw: string) =>
+    raw
+      .split(/[,，\s]+/)
+      .map((m) => m.trim())
+      .filter(Boolean);
+
+  const reload = async () => {
+    try {
+      setItems(await listUserApiEndpoints(accessToken));
+    } catch {
+      setMessage({ ok: false, text: zh ? "读取渠道失败" : "Load failed" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accessToken]);
+
+  const handleAdd = async () => {
+    if (!label.trim() || !baseUrl.trim() || !apiKey.trim()) {
+      setMessage({
+        ok: false,
+        text: zh ? "名称、接口地址、key 都要填" : "Name, base URL and key are required",
+      });
+      return;
+    }
+    setBusy("add");
+    setMessage(null);
+    try {
+      const created = await createUserApiEndpoint(accessToken, {
+        label: label.trim(),
+        baseUrl: baseUrl.trim(),
+        apiKey: apiKey.trim(),
+        models: parseModels(models),
+      });
+      if (created) {
+        setItems((prev) => [...prev, created]);
+        setLabel("");
+        setBaseUrl("");
+        setApiKey("");
+        setModels("");
+        setAdding(false);
+        setMessage({ ok: true, text: zh ? "渠道已保存" : "Channel saved" });
+      }
+    } catch {
+      setMessage({ ok: false, text: zh ? "保存失败（地址要是完整 URL）" : "Save failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleTest = async (item?: UserApiEndpoint) => {
+    setBusy(item ? `test-${item.id}` : "test-new");
+    setMessage(null);
+    try {
+      const result = await testUserApiEndpoint(
+        accessToken,
+        item ? { id: item.id } : { baseUrl: baseUrl.trim(), apiKey: apiKey.trim() },
+      );
+      setMessage({ ok: result.ok, text: result.message });
+    } catch {
+      setMessage({ ok: false, text: zh ? "测试请求失败" : "Test failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleDelete = async (item: UserApiEndpoint) => {
+    setBusy(`del-${item.id}`);
+    try {
+      await deleteUserApiEndpoint(accessToken, item.id);
+      setItems((prev) => prev.filter((x) => x.id !== item.id));
+    } catch {
+      setMessage({ ok: false, text: zh ? "删除失败" : "Delete failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="rounded-lg border bg-background/40 p-3">
+      <div className="mb-1 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <PlugZap className="size-4 text-muted-foreground" />
+          <span className="text-sm font-medium">
+            {zh ? "多渠道（按模型分流）" : "Multiple channels (routed by model)"}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAdding((v) => !v)}
+          className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        >
+          {adding ? (zh ? "收起" : "Close") : zh ? "添加渠道" : "Add channel"}
+        </button>
+      </div>
+      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+        {zh
+          ? "同一个模型名写在哪个渠道里，生成时就打哪个渠道 —— 可以 A 站出 flux、B 站出 gpt-image。没命中的走上面那套默认配置。"
+          : "A model listed under a channel is generated through that channel. Unmatched models fall back to the config above."}
+      </p>
+
+      {loading ? (
+        <div className="text-xs text-muted-foreground">
+          {zh ? "读取中…" : "Loading…"}
+        </div>
+      ) : (
+        <div className="grid gap-2">
+          {items.length === 0 && (
+            <div className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+              {zh ? "还没有额外渠道，全部走平台默认。" : "No extra channels yet."}
+            </div>
+          )}
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2"
+            >
+              <span className="text-sm font-medium">{item.label}</span>
+              <span className="max-w-[240px] truncate text-xs text-muted-foreground">
+                {item.baseUrl}
+              </span>
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                {item.keyMasked}
+              </span>
+              {item.models.length > 0 ? (
+                item.models.slice(0, 3).map((m) => (
+                  <span
+                    key={m}
+                    className="rounded border border-border px-1.5 py-0.5 text-[11px] text-foreground/70"
+                  >
+                    {m}
+                  </span>
+                ))
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  {zh ? "不参与分流" : "not routed"}
+                </span>
+              )}
+              <span className="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleTest(item)}
+                  disabled={busy !== null}
+                  className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                >
+                  {busy === `test-${item.id}` ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    zh ? "测试" : "Test"
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDelete(item)}
+                  disabled={busy !== null}
+                  className="text-xs text-destructive/80 hover:text-destructive disabled:opacity-50"
+                >
+                  {zh ? "删除" : "Delete"}
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {adding && (
+        <div className="mt-3 grid gap-2 rounded-md border bg-card p-3 sm:grid-cols-2">
+          <Field
+            label={zh ? "名称" : "Name"}
+            value={label}
+            onChange={setLabel}
+            placeholder={zh ? "例如 阿里云百炼" : "e.g. DashScope"}
+          />
+          <Field
+            label={zh ? "API 地址" : "Base URL"}
+            value={baseUrl}
+            onChange={setBaseUrl}
+            placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
+          />
+          <Field
+            label="API Key"
+            value={apiKey}
+            onChange={setApiKey}
+            placeholder="sk-..."
+            type="password"
+          />
+          <Field
+            label={zh ? "模型名（逗号分隔，可留空）" : "Models (comma separated)"}
+            value={models}
+            onChange={setModels}
+            placeholder="qwen-image-3.0-pro, flux-1.1-pro"
+          />
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <button
+              type="button"
+              onClick={() => void handleAdd()}
+              disabled={busy !== null}
+              className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+            >
+              {busy === "add" ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Save className="size-3.5" />
+              )}
+              {zh ? "保存渠道" : "Save channel"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleTest()}
+              disabled={busy !== null || !baseUrl.trim() || !apiKey.trim()}
+              className="flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs disabled:opacity-50"
+            >
+              {busy === "test-new" ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <PlugZap className="size-3.5" />
+              )}
+              {zh ? "测试连接" : "Test"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {message && (
+        <p
+          className={
+            message.ok ? "mt-2 text-xs text-green-600" : "mt-2 text-xs text-amber-600"
+          }
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
   );
 }
 
