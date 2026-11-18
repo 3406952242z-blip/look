@@ -24,15 +24,87 @@ type ProjectSearchResult = {
   summary: string;
 };
 
+type GrepMatch = { line: number; path: string; text: string };
+
+/**
+ * deepagents 1.17 把 `grepRaw` 换成了 `grep(pattern, path, glob, maxCount)`，
+ * 返回 `{matches, truncated}`；旧版（1.8.x）只有 `grepRaw`。这里按能力探测二选一，
+ * 否则升级后 `backend.grepRaw is not a function` 会抛进 superstep，整轮对话失败。
+ */
+type GrepLike = {
+  grepRaw?: (
+    pattern: string,
+    path?: string | null,
+    glob?: string | null,
+  ) => unknown;
+  grep?: (
+    pattern: string,
+    path?: string | null,
+    glob?: string | null,
+    maxCount?: number | null,
+  ) => unknown;
+};
+
+function normalizeGrepResult(raw: unknown): GrepMatch[] | string {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) return raw as GrepMatch[];
+
+  if (raw && typeof raw === "object") {
+    const obj = raw as {
+      matches?: unknown;
+      error?: unknown;
+      truncated?: unknown;
+    };
+    if (typeof obj.error === "string" && obj.error.length > 0) return obj.error;
+    if (Array.isArray(obj.matches)) {
+      return obj.matches
+        .map((m) => m as { path?: unknown; line?: unknown; text?: unknown })
+        .filter((m) => typeof m.path === "string")
+        .map((m) => ({
+          path: m.path as string,
+          line: typeof m.line === "number" ? m.line : 0,
+          text: typeof m.text === "string" ? m.text : "",
+        }));
+    }
+  }
+
+  return "Workspace search is unavailable in this runtime.";
+}
+
 export async function runProjectSearch(
   backend: BackendProtocol,
   input: ProjectSearchInput,
 ): Promise<ProjectSearchResult> {
-  const rawMatches = await backend.grepRaw(
-    input.query,
-    DEFAULT_SEARCH_ROOT,
-    input.glob ?? null,
-  );
+  const searchable = backend as unknown as GrepLike;
+
+  let rawMatches: GrepMatch[] | string;
+  try {
+    if (typeof searchable.grepRaw === "function") {
+      rawMatches = normalizeGrepResult(
+        await searchable.grepRaw(
+          input.query,
+          DEFAULT_SEARCH_ROOT,
+          input.glob ?? null,
+        ),
+      );
+    } else if (typeof searchable.grep === "function") {
+      rawMatches = normalizeGrepResult(
+        await searchable.grep(
+          input.query,
+          DEFAULT_SEARCH_ROOT,
+          input.glob ?? null,
+          input.maxMatches ?? DEFAULT_MAX_MATCHES,
+        ),
+      );
+    } else {
+      rawMatches = "Workspace search is unavailable in this runtime.";
+    }
+  } catch (error) {
+    // 工具失败只该让这一次搜索失败，不能让整轮对话 500。
+    rawMatches = `Workspace search failed: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
 
   if (typeof rawMatches === "string") {
     return {
