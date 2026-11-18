@@ -8,7 +8,7 @@ import {
   UserPen,
   Users,
 } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import type { SkillCategory, SkillListItem, SkillSource } from "@loomic/shared";
 
@@ -18,34 +18,31 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { resolveAssetUrl } from "@/lib/env";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
-// Category badge colour mapping
+// Category tokens — one tint per category so cover-less skills still read apart
 // ---------------------------------------------------------------------------
 
-const CATEGORY_STYLES: Record<SkillCategory, string> = {
-  design: "bg-muted text-muted-foreground",
-  generation: "bg-muted text-muted-foreground",
-  code: "bg-muted text-muted-foreground",
-  data: "bg-muted text-muted-foreground",
-  writing: "bg-muted text-muted-foreground",
+const CATEGORY_TINT: Record<SkillCategory, string> = {
+  design: "bg-[#F2EDE3] text-[#8A6A47]",
+  generation: "bg-[#EAF0EE] text-[#4A6B60]",
+  code: "bg-[#EAEDF2] text-[#4B5B75]",
+  data: "bg-[#EFEBF2] text-[#66527A]",
+  writing: "bg-[#F5EDE9] text-[#8B5E4C]",
   custom: "bg-muted text-muted-foreground",
 };
 
-const CATEGORY_LABELS: Record<SkillCategory, string> = {
-  design: "Design",
-  generation: "Generation",
-  code: "Code",
-  data: "Data",
-  writing: "Writing",
-  custom: "Custom",
+const CATEGORY_LABEL_KEY: Record<SkillCategory, string> = {
+  design: "设计",
+  generation: "生成",
+  code: "代码",
+  data: "数据",
+  writing: "写作",
+  custom: "自定义",
 };
-
-// ---------------------------------------------------------------------------
-// Source badge
-// ---------------------------------------------------------------------------
 
 const SOURCE_CONFIG: Record<
   SkillSource,
@@ -72,21 +69,55 @@ function ToggleSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={checked ? "停用技能" : "启用技能"}
       onClick={(e) => {
         e.stopPropagation();
         onChange(!checked);
       }}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 sm:h-5 sm:w-9",
-        checked ? "bg-primary" : "bg-muted",
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200",
+        checked ? "bg-primary" : "bg-white/85 ring-1 ring-black/10",
       )}
     >
       <motion.span
-        className="pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm sm:h-3.5 sm:w-3.5"
-        animate={{ x: checked ? 22 : 4 }}
+        className="pointer-events-none block size-5 rounded-full bg-white shadow-sm"
+        animate={{ x: checked ? 22 : 2 }}
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
       />
     </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cover — image when present, tinted icon plate otherwise
+// ---------------------------------------------------------------------------
+
+function SkillCover({ skill }: { skill: SkillListItem }) {
+  const [broken, setBroken] = useState(false);
+  const showImage = Boolean(skill.coverUrl) && !broken;
+
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={resolveAssetUrl(skill.coverUrl) ?? undefined}
+          alt=""
+          loading="lazy"
+          onError={() => setBroken(true)}
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div
+          className={cn(
+            "flex size-full items-center justify-center",
+            CATEGORY_TINT[skill.category],
+          )}
+        >
+          <Sparkles className="size-8 opacity-60" strokeWidth={1.5} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -119,7 +150,7 @@ export function SkillCard({
   const sourceEntry = (SOURCE_CONFIG[
     skill.source as keyof typeof SOURCE_CONFIG
   ] ?? SOURCE_CONFIG.system)!;
-  const { label: sourceLabel, icon: SourceIcon } = sourceEntry;
+  const { label: sourceLabel } = sourceEntry;
 
   const handleToggle = useCallback(
     (next: boolean) => {
@@ -128,77 +159,50 @@ export function SkillCard({
     [onToggle, skill.id],
   );
 
-  const formattedDate = new Date(skill.updatedAt).toLocaleDateString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const usage = skill.usageCount ?? 0;
 
   return (
     <motion.div
       variants={cardVariants}
       layout
-      whileHover={{ y: -2, boxShadow: "0 4px 12px rgba(0,0,0,0.06)" }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
       onClick={() => onClick(skill)}
-      className="group cursor-pointer rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+      className="group cursor-pointer"
     >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={cn(
-              "shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium",
-              CATEGORY_STYLES[skill.category],
-            )}
-          >
-            {CATEGORY_LABELS[skill.category]}
-          </span>
-          <span className="truncate text-sm font-medium text-foreground">
-            {skill.name}
-          </span>
-          {skill.isFeatured && (
-            <Sparkles className="size-3.5 shrink-0 text-muted-foreground" />
-          )}
-        </div>
+      {/* Cover */}
+      <div className="relative">
+        <SkillCover skill={skill} />
 
-        <ToggleSwitch
-          checked={skill.enabled ?? false}
-          onChange={handleToggle}
-        />
-      </div>
-
-      {/* Description */}
-      <p className="mb-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-        {skill.description}
-      </p>
-
-      {/* Divider */}
-      <div className="border-t border-border" />
-
-      {/* Footer */}
-      <div className="mt-3 flex items-center justify-between">
-        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-          <SourceIcon className="size-3" />
-          {sourceLabel}
+        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm backdrop-blur">
+          {t(CATEGORY_LABEL_KEY[skill.category])}
         </span>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            {formattedDate}
-          </span>
+        {/* Toggle: always visible on touch, hover-revealed on desktop */}
+        <div className="absolute right-2 top-2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <ToggleSwitch
+            checked={skill.enabled ?? false}
+            onChange={handleToggle}
+          />
+        </div>
+      </div>
 
+      {/* Text */}
+      <div className="pt-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="line-clamp-1 text-[15px] font-semibold leading-6 text-foreground">
+            {skill.name}
+          </h3>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <button
                   type="button"
-                  className="rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
+                  aria-label={t("更多操作")}
+                  className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
                   onClick={(e) => e.stopPropagation()}
                 />
               }
             >
-              <MoreHorizontal className="size-3.5" />
+              <MoreHorizontal className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={4}>
               <DropdownMenuItem
@@ -222,6 +226,26 @@ export function SkillCard({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+        </div>
+
+        <p className="mt-1 line-clamp-1 text-xs leading-5 text-muted-foreground">
+          {skill.description}
+        </p>
+
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="truncate">
+            {skill.author}
+            {" · "}
+            {sourceLabel}
+          </span>
+          {usage > 0 && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="shrink-0 tabular-nums">
+                {usage >= 1000 ? `${(usage / 1000).toFixed(1)}k` : usage}
+              </span>
+            </>
+          )}
         </div>
       </div>
     </motion.div>

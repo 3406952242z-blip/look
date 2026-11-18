@@ -808,6 +808,9 @@ type SkillRow = {
   license: string | null;
   category: string;
   icon_name: string | null;
+  cover_url: string | null;
+  usage_count: number;
+  favorite_count: number;
   source: string;
   skill_content: string;
   metadata: Record<string, unknown> | null;
@@ -841,6 +844,9 @@ function mapSkillRow(row: SkillRow) {
     version: row.version,
     category: row.category,
     iconName: row.icon_name,
+    coverUrl: row.cover_url ?? null,
+    usageCount: row.usage_count ?? 0,
+    favoriteCount: row.favorite_count ?? 0,
     source: row.source,
     isFeatured: row.is_featured,
     metadata: (row.metadata as Record<string, unknown>) ?? {},

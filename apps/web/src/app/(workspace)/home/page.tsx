@@ -17,6 +17,7 @@ import { DeleteProjectDialog } from "@/components/delete-project-dialog";
 import { HomeDiscoveryGallery } from "@/components/home-discovery-gallery";
 import { HomeExampleBrowser } from "@/components/home-example-browser";
 import { HomePrompt, type HomePromptHandle } from "@/components/home-prompt";
+import { HomeSkillFloor } from "@/components/home-skill-floor";
 import { LoomicLogo } from "@/components/icons/loomic-logo";
 import { LoadingScreen } from "@/components/loading-screen";
 import { LogoMockupGuide } from "@/components/logo-mockup-guide";
@@ -352,6 +353,9 @@ export default function HomePage() {
           />
         </motion.div>
       </motion.div>
+
+      {/* Design skills — the starting point, so it sits above the projects left behind */}
+      <HomeSkillFloor />
 
       {/* Recent projects */}
       <div className="mt-12 w-full sm:mt-14 md:mt-20">

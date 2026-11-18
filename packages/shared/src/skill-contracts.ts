@@ -26,6 +26,10 @@ export const skillListItemSchema = z.object({
   version: z.string(),
   category: skillCategorySchema,
   iconName: z.string().nullable(),
+  /** Public-bucket relative URL for the skill cover art; null → UI falls back to iconName. */
+  coverUrl: z.string().nullable().optional(),
+  usageCount: z.number().int().nonnegative().default(0),
+  favoriteCount: z.number().int().nonnegative().default(0),
   source: skillSourceSchema,
   isFeatured: z.boolean(),
   metadata: z.record(z.unknown()).default({}),

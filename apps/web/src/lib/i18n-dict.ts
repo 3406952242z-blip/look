@@ -18,6 +18,17 @@ export const EN_DICT: Record<string, string> = {
   "你的 AI 设计助手，从想法到作品":
     "Your AI design assistant, from idea to artwork",
   "让 Look 帮你设计...": "Let Look design for you...",
+  设计技能: "Skills",
+  "点开一个，先说清要什么，再出图":
+    "Open one, say what you need, then it draws",
+  推荐: "Featured",
+  更多操作: "More actions",
+  设计: "Design",
+  生成: "Generate",
+  代码: "Code",
+  数据: "Data",
+  写作: "Writing",
+  自定义: "Custom",
   最近项目: "Recent projects",
   查看全部: "View all",
   新建项目: "New project",
