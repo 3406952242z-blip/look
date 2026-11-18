@@ -5,6 +5,7 @@ import {
   MoreHorizontal,
   ShieldCheck,
   Sparkles,
+  Star,
   UserPen,
   Users,
 } from "lucide-react";
@@ -141,6 +142,8 @@ interface SkillCardProps {
   onToggle: (skillId: string, enabled: boolean) => void;
   onClick: (skill: SkillListItem) => void;
   onUninstall?: (skillId: string) => void;
+  /** 未传则不渲染星标（比如首页楼层只要展示） */
+  onToggleFavorite?: (skillId: string) => void;
 }
 
 export function SkillCard({
@@ -148,6 +151,7 @@ export function SkillCard({
   onToggle,
   onClick,
   onUninstall,
+  onToggleFavorite,
 }: SkillCardProps) {
   const { t } = useLocale();
   // SOURCE_CONFIG exhaustively covers all SkillSource values ("system" | "community" | "user")
@@ -182,7 +186,10 @@ export function SkillCard({
           {t(CATEGORY_LABEL_KEY[skill.category])}
         </span>
 
-        {/* Toggle: always visible on touch, hover-revealed on desktop */}
+        {/* 封面上只留开关。星标曾经也堆在这角，两个尺寸/材质都不同的
+            控件竖排在一起，怎么调间距都像没排好 —— 收藏是个人行为，
+            归到下面信息行右端，那里天然是放轻量操作的位置。
+            开关桌面端 hover 才露，手机上常驻（触屏没有 hover）。 */}
         <div className="absolute right-2 top-2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <ToggleSwitch
             checked={skill.enabled ?? false}
@@ -251,6 +258,29 @@ export function SkillCard({
                 {usage >= 1000 ? `${(usage / 1000).toFixed(1)}k` : usage}
               </span>
             </>
+          )}
+          {onToggleFavorite && (
+            <button
+              type="button"
+              aria-label={skill.favorited ? t("取消收藏") : t("收藏")}
+              aria-pressed={Boolean(skill.favorited)}
+              title={skill.favorited ? t("取消收藏") : t("收藏")}
+              className="-my-1.5 -mr-2 ml-auto flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleFavorite(skill.id);
+              }}
+            >
+              <Star
+                strokeWidth={2}
+                className={cn(
+                  "size-4",
+                  skill.favorited
+                    ? "fill-amber-400 text-amber-500"
+                    : "text-muted-foreground",
+                )}
+              />
+            </button>
           )}
         </div>
       </div>
