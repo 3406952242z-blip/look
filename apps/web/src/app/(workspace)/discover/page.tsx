@@ -12,6 +12,10 @@ import { useAuth } from "@/lib/auth-context";
 
 import { getServerBaseUrl } from "@/lib/env";
 
+import { ArrowUpRight } from "lucide-react";
+
+import { SkillsBrowser } from "@/components/skills/skills-browser";
+
 import { useLocale } from "@/lib/i18n";
 
 import {
@@ -82,7 +86,10 @@ export default function DiscoverPage() {
 
   const { session } = useAuth();
 
-  const [tab, setTab] = useState<"ideas" | "sites">("ideas");
+  // 一级：这里能用什么（技能 / 灵感 / 品牌）。二级只属于「灵感」——
+  // 灵感卡与设计站是同一件事（找参考），不该各占一个一级入口。
+  const [tab, setTab] = useState<"skills" | "inspiration" | "brand">("skills");
+  const [subTab, setSubTab] = useState<"ideas" | "sites">("ideas");
 
 
 
@@ -334,19 +341,19 @@ export default function DiscoverPage() {
 
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
 
-          Inspiration library
+          Skills · Inspiration · Brand
 
         </p>
 
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
 
-          {t("灵感库")}
+          {t("灵感")}
 
         </h1>
 
         <p className="mt-3 max-w-[70ch] text-[15px] leading-7 text-muted-foreground">
 
-          {t("挑一张卡直接开工，或者去设计站转一圈：粘一条作品链接，把它的气质拆成提示词，顺手收进素材库。")}
+          {t("技能、灵感、品牌素材都在这一页：挑一个技能直接开工，翻一张灵感卡照着来，或者把作品链接的质感拆成提示词。")}
 
         </p>
 
@@ -354,13 +361,18 @@ export default function DiscoverPage() {
 
 
 
-      <div className="mb-8 inline-flex rounded-xl border border-border bg-card p-1">
+      {/* 一级：页面级分类，用下划线。此前这里和下面的「探索/收藏/个人」都是
+          同样的胶囊+填充态，两排长得一样，读起来就是两排并列的 tab —— 层级只能
+          靠位置猜。下划线把「这是哪一页」和「这一页看哪一批」彻底分开。 */}
+      <div className="mb-5 flex items-center gap-6 border-b border-border">
 
         {[
 
-          { id: "ideas" as const, label: t("灵感卡") },
+          { id: "skills" as const, label: t("技能") },
 
-          { id: "sites" as const, label: t("找素材") },
+          { id: "inspiration" as const, label: t("灵感") },
+
+          { id: "brand" as const, label: t("品牌") },
 
         ].map((item) => (
 
@@ -372,13 +384,15 @@ export default function DiscoverPage() {
 
             onClick={() => setTab(item.id)}
 
-            className={`h-9 rounded-[10px] px-4 text-sm transition-colors ${
+            aria-pressed={tab === item.id}
+
+            className={`-mb-px min-h-[40px] border-b-2 pb-2.5 text-sm font-medium transition-colors ${
 
               tab === item.id
 
-                ? "bg-foreground text-background"
+                ? "border-foreground text-foreground"
 
-                : "text-foreground/60 hover:text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
 
             }`}
 
@@ -392,9 +406,268 @@ export default function DiscoverPage() {
 
       </div>
 
+      {/* 灵感内部的二级切换：灵感卡 / 找素材 */}
+
+      {tab === "inspiration" && (
+
+        <div className="mb-5 flex items-center gap-1">
+
+          {[
+
+            { id: "ideas" as const, label: t("灵感卡") },
+
+            { id: "sites" as const, label: t("找素材") },
+
+          ].map((item) => (
+
+            <button
+
+              key={item.id}
+
+              type="button"
+
+              onClick={() => setSubTab(item.id)}
+
+              aria-pressed={subTab === item.id}
+
+              className={`h-7 rounded-full px-2.5 text-xs transition-colors ${
+
+                subTab === item.id
+
+                  ? "bg-muted text-foreground"
+
+                  : "text-muted-foreground hover:text-foreground"
+
+              }`}
+
+            >
+
+              {item.label}
+
+            </button>
+
+          ))}
+
+        </div>
+
+      )}
 
 
-      {tab === "ideas" ? (
+
+      {tab === "skills" ? (
+
+        <SkillsBrowser embedded />
+
+      ) : tab === "brand" ? (
+
+        <section className="flex flex-col gap-6">
+
+          {/* 品牌套件不是「另一个页面」，是这套技能的输入源：色、字、标、图、语气
+              定了之后，每一项技能的产出都从它出发。所以这里给的是五个入口，
+              不是五张说明卡 —— 每一张点进去都是那一类资产本身。 */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+            {[
+
+              {
+
+                title: t("配色"),
+
+                body: t("主色、辅助色与纸白。定了之后，主图、海报、封面的提示词会带上这套颜色。"),
+
+                preview: (
+
+                  <div className="flex gap-1.5">
+
+                    {["#8B5E4C", "#C9A96E", "#7FA18B", "#8B8680", "#F6F3EC"].map((hex) => (
+
+                      <span
+
+                        key={hex}
+
+                        className="size-7 rounded-full ring-1 ring-inset ring-black/10"
+
+                        style={{ backgroundColor: hex }}
+
+                      />
+
+                    ))}
+
+                  </div>
+
+                ),
+
+              },
+
+              {
+
+                title: t("字体"),
+
+                body: t("标题与正文的字体。中文字体版权要可商用，选定一次，全站复用。"),
+
+                preview: (
+
+                  <span className="text-[28px] font-semibold leading-none tracking-tight text-foreground">
+
+                    Aa<span className="ml-1.5 text-[15px] font-normal text-muted-foreground">Bb</span>
+
+                  </span>
+
+                ),
+
+              },
+
+              {
+
+                title: t("标志"),
+
+                body: t("横版、竖版、单色三套，用在每张出图的角落，不重画。"),
+
+                preview: (
+
+                  <svg viewBox="0 0 48 24" className="h-7 w-14" aria-hidden>
+
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+
+                    <path d="M24 21 33 3" stroke="currentColor" strokeWidth="1.5" fill="none" />
+
+                    <circle cx="39" cy="12" r="3" fill="currentColor" />
+
+                  </svg>
+
+                ),
+
+              },
+
+              {
+
+                title: t("图片"),
+
+                body: t("产品图、场景图与拍摄风格。同一件商品换角度，会让人以为不是同一件。"),
+
+                preview: (
+
+                  <div className="flex gap-1">
+
+                    {[0, 1, 2].map((i) => (
+
+                      <span
+
+                        key={i}
+
+                        className="size-7 rounded-[5px] border border-border bg-gradient-to-br from-neutral-200 to-neutral-400"
+
+                      />
+
+                    ))}
+
+                  </div>
+
+                ),
+
+              },
+
+              {
+
+                title: t("规范"),
+
+                body: t("标志什么时候用横版、什么时候用单色。这一页是给外包和印刷厂看的。"),
+
+                preview: (
+
+                  <div className="flex flex-col gap-1">
+
+                    {[44, 36, 28].map((w) => (
+
+                      <span key={w} className="h-1 rounded-full bg-foreground/25" style={{ width: w }} />
+
+                    ))}
+
+                  </div>
+
+                ),
+
+              },
+
+              {
+
+                title: t("语气"),
+
+                body: t("文案怎么写、不要哪些词。这一项最省时间：它决定了每次生成的腔调。"),
+
+                preview: (
+
+                  <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+
+                    {t("不要「赋能」「生态」")}
+
+                  </span>
+
+                ),
+
+              },
+
+            ].map((item) => (
+
+              <a
+
+                key={item.title}
+
+                href="/brand-kit"
+
+                className="group flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/30"
+
+              >
+
+                <div className="flex h-12 items-center text-foreground/80">{item.preview}</div>
+
+                <div>
+
+                  <h2 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+
+                    {item.title}
+
+                    <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+
+                  </h2>
+
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{item.body}</p>
+
+                </div>
+
+              </a>
+
+            ))}
+
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+
+            <p className="text-sm text-muted-foreground">
+
+              {t("这几项填完之后，本页每一个技能的产出都会自动贴合你的品牌。")}
+
+            </p>
+
+            <a
+
+              href="/brand-kit"
+
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
+
+            >
+
+              {t("打开品牌套件")}
+
+              <ArrowUpRight className="size-3.5" />
+
+            </a>
+
+          </div>
+
+        </section>
+
+      ) : subTab === "ideas" ? (
 
         <>
 
@@ -480,35 +753,48 @@ export default function DiscoverPage() {
 
                   key={card.id}
 
-                  className="group flex flex-col rounded-[14px] border border-border bg-card p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md"
+                  className="group flex cursor-pointer flex-col"
 
                 >
 
-                  <div className="mb-3 flex items-center justify-between">
+                  {/* 与技能卡同一套骨架：4:3 封面 + 浮在角上的分类 + 标题 + 两行说明。
+                      封面就是这条提示词的产物，所以「点进去看到什么」和「封面长什么样」
+                      本来就是同一件事 —— 这正是两张卡能收进一个网格的前提。 */}
+                  <div className="relative overflow-hidden rounded-xl border border-border bg-muted">
 
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                    <img
+
+                      src={card.image}
+
+                      alt=""
+
+                      loading="lazy"
+
+                      className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+
+                    />
+
+                    <span className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-[11px] text-foreground backdrop-blur-sm">
 
                       {card.category}
 
                     </span>
 
-                    <span className="text-xs text-muted-foreground">{card.hint}</span>
-
                   </div>
 
-                  <h2 className="mb-2 text-base font-medium leading-6 text-foreground">
+                  <h2 className="mt-3 text-[15px] font-medium leading-6 text-foreground">
 
                     {card.title}
 
                   </h2>
 
-                  <p className="mb-5 line-clamp-4 flex-1 text-[13px] leading-6 text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
 
-                    {card.prompt}
+                    {card.hint}
 
                   </p>
 
-                  <div className="flex gap-2">
+                  <div className="mt-2 flex items-center gap-3 text-xs">
 
                     <button
 
@@ -516,7 +802,7 @@ export default function DiscoverPage() {
 
                       onClick={() => startWith(card.prompt)}
 
-                      className="h-10 flex-1 rounded-xl bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90"
+                      className="text-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
 
                     >
 
@@ -524,13 +810,15 @@ export default function DiscoverPage() {
 
                     </button>
 
+                    <span aria-hidden className="text-border">·</span>
+
                     <button
 
                       type="button"
 
                       onClick={() => copyPrompt(card)}
 
-                      className="h-10 rounded-xl border border-border px-3 text-sm text-foreground/70 transition-colors hover:border-foreground/30"
+                      className="text-muted-foreground transition-colors hover:text-foreground"
 
                     >
 

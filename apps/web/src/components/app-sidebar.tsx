@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 
 // 手机上保留的入口：其余（品牌套件/委托/记忆/调研/探索）收进桌面侧栏
-const MOBILE_NAV_HREFS = ["/home", "/projects", "/assets", "/skills"];
+const MOBILE_NAV_HREFS = ["/home", "/projects", "/assets", "/discover"];
 const MOBILE_NAV_ITEMS = TOP_NAV_ITEMS.filter((item) =>
   MOBILE_NAV_HREFS.includes(item.href),
 );
