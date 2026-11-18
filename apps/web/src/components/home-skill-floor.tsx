@@ -1,6 +1,7 @@
 "use client";
 
 import type { SkillListItem } from "@loomic/shared";
+import { CATEGORY_LABEL_KEY } from "./skills/skill-card";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -123,11 +124,4 @@ export function HomeSkillFloor() {
   );
 }
 
-const CATEGORY_LABEL_KEY: Record<SkillListItem["category"], string> = {
-  design: "设计",
-  generation: "生成",
-  code: "代码",
-  data: "数据",
-  writing: "写作",
-  custom: "自定义",
-};
+

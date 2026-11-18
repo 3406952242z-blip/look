@@ -3,11 +3,11 @@ import { z } from "zod";
 // === Enums ===
 
 export const skillCategorySchema = z.enum([
-  "design",
-  "generation",
-  "code",
-  "data",
-  "writing",
+  "brand",
+  "delivery",
+  "image",
+  "ui",
+  "tool",
   "custom",
 ]);
 export type SkillCategory = z.infer<typeof skillCategorySchema>;

@@ -964,11 +964,11 @@ export function ChatSidebar({
       name: string;
       description: string;
       category:
-        | "design"
-        | "generation"
-        | "code"
-        | "data"
-        | "writing"
+        | "brand"
+        | "delivery"
+        | "image"
+        | "ui"
+        | "tool"
         | "custom";
       skillContent: string;
     }) => {

@@ -54,7 +54,7 @@ function NavButton({
       href={item.href}
       title={`${t(item.label)} — ${desc}`}
       aria-label={t(item.label)}
-      className="group relative flex w-[76px] flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-muted/60"
+      className="group relative flex w-[76px] flex-col items-center gap-1 rounded-xl px-1.5 py-2.5 transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-muted/60"
     >
       {/* Animated active background */}
       {active && (
@@ -195,7 +195,7 @@ export function AppSidebar() {
   return (
     <>
       {/* Desktop sidebar rail -- hidden below md */}
-      <aside className="hidden h-screen w-[88px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r border-border bg-card py-4 md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <aside className="hidden h-screen w-[88px] shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-card py-3 md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Logo */}
         <Link
           href="/home"
@@ -215,7 +215,7 @@ export function AppSidebar() {
         {TOP_NAV_ITEMS.map((item, i) => (
           <Fragment key={item.href}>
             {(i === 4 || i === 8) && (
-              <div className="my-1 h-px w-8 shrink-0 bg-border" />
+              <div className="my-0.5 h-px w-8 shrink-0 bg-border" />
             )}
             <NavButton item={item} active={isActive(item.href)} />
           </Fragment>
@@ -236,7 +236,7 @@ export function AppSidebar() {
           onClick={handleSignOut}
           title="Sign out"
           aria-label="Sign out"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full md:size-9"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full md:size-9"
         >
           <motion.svg
             aria-hidden="true"

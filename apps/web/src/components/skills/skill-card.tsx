@@ -27,20 +27,20 @@ import { cn } from "@/lib/utils";
 // ---------------------------------------------------------------------------
 
 const CATEGORY_TINT: Record<SkillCategory, string> = {
-  design: "bg-[#F2EDE3] text-[#8A6A47]",
-  generation: "bg-[#EAF0EE] text-[#4A6B60]",
-  code: "bg-[#EAEDF2] text-[#4B5B75]",
-  data: "bg-[#EFEBF2] text-[#66527A]",
-  writing: "bg-[#F5EDE9] text-[#8B5E4C]",
+  brand: "bg-[#F5EDE9] text-[#8B5E4C]",
+  delivery: "bg-[#F2EDE3] text-[#8A6A47]",
+  image: "bg-[#EAF0EE] text-[#4A6B60]",
+  ui: "bg-[#EFEBF2] text-[#66527A]",
+  tool: "bg-[#EAEDF2] text-[#4B5B75]",
   custom: "bg-muted text-muted-foreground",
 };
 
-const CATEGORY_LABEL_KEY: Record<SkillCategory, string> = {
-  design: "设计",
-  generation: "生成",
-  code: "代码",
-  data: "数据",
-  writing: "写作",
+export const CATEGORY_LABEL_KEY: Record<SkillCategory, string> = {
+  brand: "品牌",
+  delivery: "设计交付",
+  image: "图像",
+  ui: "界面",
+  tool: "实用工具",
   custom: "自定义",
 };
 

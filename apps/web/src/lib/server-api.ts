@@ -17,6 +17,7 @@ import type {
   RunCreateResponse,
   SessionCreateResponse,
   SessionListResponse,
+  SkillCategory,
   SkillCreateRequest,
   SkillDetailResponse,
   SkillListResponse,
@@ -1052,7 +1053,7 @@ export async function createSkill(
 export type SkillDraft = {
   name: string;
   description: string;
-  category: "design" | "generation" | "code" | "data" | "writing" | "custom";
+  category: SkillCategory;
   skillContent: string;
 };
 
