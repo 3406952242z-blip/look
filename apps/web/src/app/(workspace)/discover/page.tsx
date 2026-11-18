@@ -341,7 +341,7 @@ export default function DiscoverPage() {
 
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
 
-          Skills · Inspiration · Brand
+          <span className="hidden sm:inline">Skills · Inspiration · Brand</span>
 
         </p>
 
@@ -386,7 +386,7 @@ export default function DiscoverPage() {
 
             aria-pressed={tab === item.id}
 
-            className={`-mb-px min-h-[40px] border-b-2 pb-2.5 text-sm font-medium transition-colors ${
+            className={`-mb-px min-h-[40px] min-w-[52px] border-b-2 px-2 pb-2.5 text-sm font-medium transition-colors ${
 
               tab === item.id
 

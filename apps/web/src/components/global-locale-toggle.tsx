@@ -41,7 +41,7 @@ export function GlobalLocaleToggle() {
       onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
       title={locale === "zh" ? "Switch to English" : "切换到中文"}
       aria-label={locale === "zh" ? "Switch to English" : "切换到中文"}
-      className="fixed bottom-5 right-5 z-40 inline-flex h-10 min-w-[44px] items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-foreground/80 shadow-sm backdrop-blur transition-colors hover:text-foreground"
+      className="fixed right-5 z-40 hidden h-10 min-w-[44px] lg:bottom-5 lg:inline-flex items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-foreground/80 shadow-sm backdrop-blur transition-colors hover:text-foreground"
     >
       {locale === "zh" ? "EN" : "中文"}
     </button>
