@@ -362,13 +362,15 @@ export function CommissionsPage() {
               key={item.id}
               className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
             >
-              <div className="relative aspect-square w-full bg-muted">
+              {/* overflow-hidden + 绝对定位的图：aspect-square 只是「首选项」，
+                  图片固有高度会把容器撑高（实测 419 → 538），两张卡的文字行就错开了。 */}
+              <div className="relative aspect-square w-full overflow-hidden bg-muted">
                 {item.lastImageUrl || item.lastRun?.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={(item.lastImageUrl ?? item.lastRun?.imageUrl) as string}
                     alt={item.name}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-[12px] text-muted-foreground">

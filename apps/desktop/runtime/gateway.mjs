@@ -166,6 +166,14 @@ async function handleStorage(req, res, subPath, url) {
   }
 
   // 对象读写：/object/<bucket>/<name...>
+  //
+  // 但 Supabase 的标准公共直链是 /object/public/<bucket>/<path>，
+  // getPublicUrl 和分享页直链都长这个形状。不剥掉这层修饰段，
+  // bucket 就会被当成 "public"，本地版所有公共直链一律 404 ——
+  // 分享页打开是整片空白（图全裂），就是这么来的。
+  if (parts[0] === 'object' && (parts[1] === 'public' || parts[1] === 'authenticated')) {
+    parts.splice(1, 1);
+  }
   if (parts[0] === 'object' && parts[1]) {
     const bucket = parts[1];
     const name = parts.slice(2).join('/');

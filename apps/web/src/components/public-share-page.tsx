@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import "@excalidraw/excalidraw/index.css";
 import { useLocale } from "@/lib/i18n";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 /**
  * 甲方视图：链接即身份。
@@ -67,6 +68,8 @@ export function PublicSharePage({ token }: { token: string }) {
   const fileInputRef = useRef<HTMLDivElement | null>(null);
   const [versions, setVersions] = useState<VersionItem[]>([]);
   /** "" = 看最新（当前画布），否则是某个快照 id */
+  // 分享页首次渲染只自动 fit 一次
+  const fittedRef = useRef(false);
   const [viewing, setViewing] = useState("");
 
   useEffect(() => {
@@ -274,6 +277,23 @@ export function PublicSharePage({ token }: { token: string }) {
               },
             }}
             viewModeEnabled
+            excalidrawAPI={(api: ExcalidrawImperativeAPI) => {
+              // 分享页必须自己 fit 一次：默认视口停在原点，客户打开只看到
+              // 半张牌加一大片空白，第一反应就是「图没出来」。
+              // 只做一次，之后用户缩放/平移不再干预。
+              if (fittedRef.current) return;
+              fittedRef.current = true;
+              requestAnimationFrame(() => {
+                try {
+                  api.scrollToContent(api.getSceneElements?.() ?? [], {
+                    fitToContent: true,
+                    animate: false,
+                  });
+                } catch {
+                  // 老版本 Excalidraw 没有这个签名，让用户自己缩放即可
+                }
+              });
+            }}
           />
         )}
         <div className="absolute left-3 top-3 flex items-center gap-2">
