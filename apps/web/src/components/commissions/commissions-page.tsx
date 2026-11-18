@@ -486,12 +486,12 @@ export function CommissionsPage() {
                     ))}
                   </ul>
                 )}
-                <div className="mt-auto flex items-center gap-1.5 pt-2">
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
                   <button
                     type="button"
                     onClick={() => handleTest(item.id)}
                     disabled={busyId === item.id}
-                    className="rounded-md border border-border px-2 py-1 text-xs text-foreground disabled:opacity-50"
+                    className="min-h-9 rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground disabled:opacity-50"
                   >
                     {busyId === item.id ? "运行中…" : "试运行"}
                   </button>
@@ -499,14 +499,14 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleRun(item.id)}
                     disabled={busyId === item.id}
-                    className="rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background disabled:opacity-50"
+                    className="min-h-9 rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background disabled:opacity-50"
                   >
                     {busyId === item.id ? "执行中…" : "立即执行"}
                   </button>
                   <button
                     type="button"
                     onClick={() => void loadRuns(item.id)}
-                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="min-h-9 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                   >
                     {t("记录")}
                   </button>
@@ -514,7 +514,7 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleToggle(item)}
                     disabled={busyId === item.id}
-                    className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="min-h-9 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     {item.enabled ? "暂停" : "启用"}
                   </button>
@@ -522,7 +522,7 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleDelete(item.id)}
                     disabled={busyId === item.id}
-                    className="ml-auto rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-red-500 disabled:opacity-50"
+                    className="ml-auto min-h-9 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:text-red-500 disabled:opacity-50"
                   >
                     {t("删除")}
                   </button>

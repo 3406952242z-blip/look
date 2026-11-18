@@ -293,7 +293,7 @@ export function MemoriesPage() {
                                   content: item.content,
                                 })
                               }
-                              className="rounded px-1.5 py-0.5 hover:text-foreground"
+                              className="min-h-8 rounded px-2 py-1 hover:text-foreground"
                             >
                               {t("改")}
                             </button>
@@ -301,7 +301,7 @@ export function MemoriesPage() {
                               type="button"
                               onClick={() => handleToggle(item)}
                               disabled={busy === item.id}
-                              className="rounded px-1.5 py-0.5 hover:text-foreground"
+                              className="min-h-8 rounded px-2 py-1 hover:text-foreground"
                             >
                               {item.enabled ? "关" : "开"}
                             </button>
@@ -309,7 +309,7 @@ export function MemoriesPage() {
                               type="button"
                               onClick={() => handleDelete(item.id)}
                               disabled={busy === item.id}
-                              className="rounded px-1.5 py-0.5 hover:text-red-500"
+                              className="min-h-8 rounded px-2 py-1 hover:text-red-500"
                             >
                               {t("删")}
                             </button>

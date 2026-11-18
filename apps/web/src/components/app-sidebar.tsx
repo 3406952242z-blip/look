@@ -236,7 +236,7 @@ export function AppSidebar() {
           onClick={handleSignOut}
           title="Sign out"
           aria-label="Sign out"
-          className="flex h-11 w-11 items-center justify-center rounded-full md:h-9 md:w-9"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full md:size-9"
         >
           <motion.svg
             aria-hidden="true"
