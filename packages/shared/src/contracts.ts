@@ -176,10 +176,11 @@ export const chatSessionIdSchema = identifierSchema;
 export const chatToolActivitySchema = z.object({
   toolCallId: z.string().min(1),
   toolName: z.string().min(1),
-  status: z.enum(["running", "completed"]),
+  status: z.enum(["running", "completed", "failed"]),
   input: z.record(z.unknown()).optional(),
   output: z.record(z.unknown()).optional(),
   outputSummary: z.string().optional(),
+  errorSummary: z.string().optional(),
   artifacts: z.array(toolArtifactSchema).optional(),
 });
 
@@ -203,10 +204,14 @@ export const toolBlockSchema = z.object({
   type: z.literal("tool"),
   toolCallId: z.string().min(1),
   toolName: z.string().min(1),
-  status: z.enum(["running", "completed"]),
+  // "failed" 是服务端真实会写库的状态（工具报错时保留错误摘要）。
+  // 之前这里只有 running/completed，导致含失败块的会话 GET /messages 整个 400，
+  // 前端 loading 又吞掉错误 → 历史对话永远空白。新增状态必须同步这里。
+  status: z.enum(["running", "completed", "failed"]),
   input: z.record(z.unknown()).optional(),
   output: z.record(z.unknown()).optional(),
   outputSummary: z.string().optional(),
+  errorSummary: z.string().optional(),
   artifacts: z.array(toolArtifactSchema).optional(),
 });
 

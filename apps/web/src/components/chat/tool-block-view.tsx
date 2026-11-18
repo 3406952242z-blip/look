@@ -175,10 +175,13 @@ export const ToolBlockView = React.memo(function ToolBlockView({
     (a: { type: string }) => a.type === "image",
   );
   const isStaleRunning = stale && block.status === "running";
+  // 失败也是终态：不认它，卡片会永远转圈（历史里 3 条 failed 块就是这么来的）。
+  const isFailed = block.status === "failed";
   const isCompleted =
     block.status === "completed" ||
     (block.toolName === "generate_image" && Boolean(imageArtifactEarly)) ||
     isStaleRunning;
+  const isTerminal = isCompleted || isFailed;
   const hasOutput = block.output && Object.keys(block.output).length > 0;
   const hasInput = block.input && Object.keys(block.input).length > 0;
   const hasDetails = hasOutput || hasInput;
@@ -190,7 +193,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
 
   const previewLines = hasOutput ? formatOutputPreview(block.output!) : [];
   const showCard =
-    config.showCard && isCompleted && (block.outputSummary || hasOutput);
+    config.showCard && isTerminal && (block.outputSummary || hasOutput);
 
   // Extract artifacts for generate_image / generate_video inline preview
   const imageArtifact = block.artifacts?.find(
@@ -216,10 +219,11 @@ export const ToolBlockView = React.memo(function ToolBlockView({
   const isVideoTool = block.toolName === "generate_video";
   const isMediaTool = isImageTool || isVideoTool;
   const mediaError =
-    isMediaTool && isCompleted && !imageArtifact
-      ? ((block.output as Record<string, unknown> | undefined)?.error as
+    isMediaTool && isTerminal && !imageArtifact
+      ? (((block.output as Record<string, unknown> | undefined)?.error as
           | string
-          | undefined)
+          | undefined) ??
+        (isFailed ? (block.errorSummary ?? "生成失败") : undefined))
       : undefined;
   const inputData = block.input as Record<string, unknown> | undefined;
   const modelName = inputData?.model as string | undefined;
@@ -247,6 +251,16 @@ export const ToolBlockView = React.memo(function ToolBlockView({
         >
           {block.status === "running" ? (
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
+          ) : isFailed ? (
+            // 失败给叉号：打勾会让用户以为工具成功了，然后找不到结果。
+            <svg
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-destructive"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+            >
+              <path d="M4.28 3.22a.75.75 0 0 0-1.06 1.06L6.94 8l-3.72 3.72a.75.75 0 1 0 1.06 1.06L8 9.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L9.06 8l3.72-3.72a.75.75 0 0 0-1.06-1.06L8 6.94 4.28 3.22Z" />
+            </svg>
           ) : (
             <svg
               aria-hidden="true"
@@ -266,7 +280,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
       )}
 
       {/* Layer 2a: Media generation shimmer placeholder */}
-      {isMediaTool && !isCompleted && (
+      {isMediaTool && !isTerminal && (
         <MediaShimmer
           isVideoTool={isVideoTool}
           aspectRatio={aspectRatio}
@@ -275,7 +289,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
       )}
 
       {/* Layer 2b-err: Media generation failed */}
-      {isMediaTool && isCompleted && !imageArtifact && mediaError && (
+      {isMediaTool && isTerminal && !imageArtifact && mediaError && (
         <MediaErrorCard isVideoTool={isVideoTool} error={mediaError} />
       )}
 
@@ -283,7 +297,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
           以前这个状态什么都不渲染，用户只看到模型正文里那句"图片生成中..."永远挂在那里；
           而图其实可能已经落到画布上了（worker 先落库、完成事件没到）。
           所以这里给一个带提示的等待态，并明确告诉他可以去画布确认。 */}
-      {isImageTool && !isCompleted && (
+      {isImageTool && !isTerminal && (
         <div className="rounded-xl border-[0.5px] border-border p-3">
           <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
