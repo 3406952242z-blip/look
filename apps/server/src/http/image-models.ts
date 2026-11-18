@@ -12,6 +12,12 @@ import { loadServerEnv } from "../config/env.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
 import type { CreditService } from "../features/credits/credit-service.js";
 import {
+  getProviderHealth,
+  peekProviderHealth,
+  providerConfigState,
+  specForProvider,
+} from "../generation/provider-catalog.js";
+import {
   getAvailableImageModels,
   getDefaultImageModelId,
 } from "../generation/providers/registry.js";
@@ -66,16 +72,41 @@ export async function registerImageModelRoutes(
       // Auth failure is non-fatal — just show models as inaccessible
     }
 
-    const annotated = models.map((m) => ({
-      id: m.id,
-      displayName: m.displayName,
-      description: m.description,
-      iconUrl: m.iconUrl,
-      provider: m.provider,
-      accessible: userPlan !== null && canAccessModel(userPlan, m.id),
-      creditCost: getImageCreditCost(m.id, "hd"),
-      minTier: MODEL_MIN_TIER[m.id] ?? "pro",
-    }));
+    // 可用性分两层：档位决定「你能不能选」，key 决定「这台机器能不能打出去」。
+    // 原来只算档位，中转站 key 401 了模型照样标可用，用户点下去才失败。
+    const health = peekProviderHealth();
+    // 缓存冷的时候顺手在后台打一轮，别让下拉框等 12 秒
+    if (health.size === 0) void getProviderHealth(false).catch(() => undefined);
+
+    const annotated = models.map((m) => {
+      const spec = specForProvider(m.provider);
+      const config = spec
+        ? providerConfigState(spec)
+        : { configured: true, missing: [] as string[], key: null, base: "" };
+      const liveState = health.get(m.provider)?.state;
+      const planOk = userPlan !== null && canAccessModel(userPlan, m.id);
+      const reason = !config.configured
+        ? "no_key"
+        : liveState === "invalid_key"
+          ? "key_invalid"
+          : liveState === "unreachable"
+            ? "unreachable"
+            : !planOk
+              ? "plan"
+              : null;
+      return {
+        id: m.id,
+        displayName: m.displayName,
+        description: m.description,
+        iconUrl: m.iconUrl,
+        provider: m.provider,
+        accessible: reason === null,
+        reason,
+        keyHint: spec?.hint ?? "",
+        creditCost: getImageCreditCost(m.id, "hd"),
+        minTier: MODEL_MIN_TIER[m.id] ?? "pro",
+      };
+    });
 
     if (customModel) {
       annotated.unshift({
@@ -85,6 +116,8 @@ export async function registerImageModelRoutes(
         iconUrl: undefined,
         provider: "custom",
         accessible: true,
+        reason: null,
+        keyHint: "在设置 → 自带 API 里填你自己的服务商地址和 key",
         creditCost: 0,
         minTier: "free",
       });

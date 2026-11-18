@@ -174,6 +174,115 @@ export async function registerGenerateRoutes(
     return reply.code(200).send({ ok: true });
   });
 
+  /**
+   * 测试连接：把「这个 key 到底还能不能用」变成一次点击。
+   *
+   * base_url + key 是一对 —— 中转站的 key 打官方端点必然 401，而用户很难自己
+   * 分辨是 key 错了、地址错了、还是对面挂了。这里直接拿配置好的 base 打一次
+   * /models，把状态码和一句话判断回给界面。
+   */
+  const testConnectionSchema = z.object({
+    kind: z.enum(["image", "agent"]).optional(),
+    baseUrl: z.string().optional(),
+    apiKey: z.string().optional(),
+  });
+
+  app.post("/api/user-api-config/test", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user) {
+      return reply.code(401).send({
+        error: { code: "unauthorized", message: "Missing or invalid bearer token." },
+      });
+    }
+    const parsed = testConnectionSchema.safeParse(request.body ?? {});
+    const kind = parsed.success ? (parsed.data.kind ?? "image") : "image";
+
+    // 优先用请求里现填的（还没保存也能先试），否则读库里已保存的那份
+    let baseUrl = (parsed.success ? parsed.data.baseUrl?.trim() : "") || "";
+    let apiKey = (parsed.success ? parsed.data.apiKey?.trim() : "") || "";
+    if (!baseUrl || !apiKey) {
+      try {
+        const client = createUserClient(user.accessToken);
+        const { data } = await client
+          .from("user_api_configs")
+          .select("image_base_url, image_api_key, agent_base_url, agent_api_key")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (data) {
+          baseUrl =
+            baseUrl ||
+            ((kind === "image" ? data.image_base_url : data.agent_base_url) ?? "");
+          apiKey =
+            apiKey ||
+            ((kind === "image" ? data.image_api_key : data.agent_api_key) ?? "");
+        }
+      } catch (error) {
+        console.warn("[user-api-config] test lookup failed:", error);
+      }
+    }
+
+    if (!apiKey) {
+      return reply.code(200).send({
+        ok: false,
+        reason: "no_key",
+        message: "还没填 key（现在用的是平台默认，上面「模型接口体检」测的就是它）",
+      });
+    }
+    if (!baseUrl) {
+      return reply.code(200).send({
+        ok: false,
+        reason: "no_base_url",
+        message: "还没填接口地址（例如 https://api.openai.com/v1）",
+      });
+    }
+
+    const url = `${baseUrl.replace(/\/+$/, "")}/models`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const response = await fetch(url, {
+        headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (response.ok) {
+        let modelCount: number | null = null;
+        try {
+          const body = (await response.json()) as { data?: unknown[] };
+          if (Array.isArray(body?.data)) modelCount = body.data.length;
+        } catch {
+          // 有的中转站 /models 不返回 JSON，HTTP 200 就够了
+        }
+        return reply.code(200).send({
+          ok: true,
+          reason: "ok",
+          message:
+            modelCount === null
+              ? "通了（HTTP 200）"
+              : `通了，这个地址上有 ${modelCount} 个模型`,
+          modelCount,
+        });
+      }
+      const keyRejected = response.status === 401 || response.status === 403;
+      return reply.code(200).send({
+        ok: false,
+        reason: keyRejected ? "invalid_key" : "http_error",
+        status: response.status,
+        message: keyRejected
+          ? `key 被拒（HTTP ${response.status}）—— 大概率是 key 和这个地址不匹配`
+          : `对面返回 HTTP ${response.status}`,
+      });
+    } catch (error) {
+      const aborted = (error as Error)?.name === "AbortError";
+      return reply.code(200).send({
+        ok: false,
+        reason: "unreachable",
+        message: aborted ? "12 秒没响应，地址或网络不通" : "连不上这个地址",
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
   app.post("/api/agent/generate-image", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) {

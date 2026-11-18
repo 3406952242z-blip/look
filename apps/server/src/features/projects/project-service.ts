@@ -269,6 +269,17 @@ export function createProjectService(options: {
         projects.filter((p) => p.thumbnail_path),
       );
 
+      // 剩下那些还没缩略图的（老项目 / 从没导出过的）拿画布首图顶一下，
+      // 否则列表里全是灰块，用户根本分不清哪个项目是哪个。
+      const missingCoverCanvasIds = projects
+        .filter((p) => !p.thumbnail_path)
+        .map((p) => primaryCanvasByProjectId.get(p.id)?.id)
+        .filter((id): id is string => Boolean(id));
+      const coverUrls = await resolveCoverFallbackUrls(
+        client,
+        missingCoverCanvasIds,
+      );
+
       return projects.map((project) => {
         const canvas = primaryCanvasByProjectId.get(project.id);
 
@@ -283,7 +294,10 @@ export function createProjectService(options: {
         return mapProjectSummary({
           canvas,
           project,
-          thumbnailUrl: thumbnailUrls.get(project.id) ?? null,
+          thumbnailUrl:
+            thumbnailUrls.get(project.id) ??
+            (canvas.id ? coverUrls.get(canvas.id) : undefined) ??
+            null,
           workspace,
         });
       });
@@ -526,6 +540,52 @@ function slugify(value: string) {
  * 缩略图每次列表都现签，所以 TTL 不必很长；桶一旦私有化，
  * getPublicUrl 给的链接会直接 403（这正是之前品牌套件裂图的同一个坑）。
  */
+/**
+ * 没有缩略图的项目在列表里就是一个灰块 —— 老项目、以及从没导出过的项目都长这样。
+ * 这里退一步：直接拿主画布内容里第一张图的存储地址签名当封面用。
+ * 不回填数据库，也不渲染新图，纯读；拿不到就还是 null，别假装有。
+ */
+const MAX_COVER_LOOKUPS = 12;
+
+async function resolveCoverFallbackUrls(
+  client: UserSupabaseClient,
+  canvasIds: string[],
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const ids = canvasIds.slice(0, MAX_COVER_LOOKUPS);
+  if (ids.length === 0) return result;
+
+  const { data, error } = await client
+    .from("canvases")
+    .select("id, content")
+    .in("id", ids);
+  if (error || !data) return result;
+
+  for (const row of data) {
+    const files = (row.content as { files?: Record<string, unknown> })?.files ?? {};
+    for (const fileData of Object.values(files)) {
+      const record = fileData as { dataURL?: string; storageUrl?: string };
+      if (record.storageUrl) {
+        result.set(row.id as string, record.storageUrl);
+        break;
+      }
+      const marker = record.dataURL;
+      if (!marker?.startsWith("oss://")) continue;
+      const ref = marker.slice("oss://".length);
+      const slash = ref.indexOf("/");
+      if (slash <= 0) continue;
+      const { data: signed } = await client.storage
+        .from(ref.slice(0, slash))
+        .createSignedUrl(ref.slice(slash + 1), THUMBNAIL_URL_TTL_SECONDS);
+      if (signed?.signedUrl) {
+        result.set(row.id as string, signed.signedUrl);
+        break;
+      }
+    }
+  }
+  return result;
+}
+
 async function generateThumbnailUrls(
   client: UserSupabaseClient,
   projects: Array<{ id: string; thumbnail_path: string | null }>,
