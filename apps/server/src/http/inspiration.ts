@@ -87,19 +87,28 @@ function buildPromptDraft(input: {
   site: string;
   keywords: string | null;
 }): string {
-  const subject = input.title?.slice(0, 40) ?? "参照图里的主体";
-  const mood = input.description?.slice(0, 80) ?? input.keywords ?? "干净、有呼吸感";
-  return [
-    `主体：${subject}`,
-    `风格：参考 ${input.site} 这件作品的调性（${mood}）`,
-    "构图：主体居中偏上，四周留白充足，视觉重心稳定",
+  // 页面标题通常是站点 slogan（「Awwwards - Website Awards…」），塞进「主体」会让
+  // 提示词变成一句废话。标题只当出处，主体留给用户替换成自己的东西。
+  const title = input.title?.replace(/\s*[-|–]\s*.*$/, "").slice(0, 40) ?? null;
+  // 站点描述常是一整段 SEO 文案，取第一个短句当调性，别把「汇聚AI设计、平面设计…」
+  // 整段塞进提示词里
+  const mood =
+    input.description?.split(/[，,。.;；|]/)[0]?.trim().slice(0, 40) ||
+    input.keywords?.slice(0, 30) ||
+    "干净、有呼吸感";
+  const lines = [
+    "主体：照着参考图里的主体画（换成你自己的产品 / 品牌名）",
+    `参考：${title ? `《${title}》` : "这件作品"} · ${input.site} —— 调性是「${mood}」`,
+    "构图：视觉重心居中偏上，四周留白充足，不要塞满",
     "光线：柔和均匀，不要硬阴影",
     "配色：沿用参考图的色相，最多三种主色，低饱和",
     "质感：哑光平面，无金属、无霓虹、无颗粒",
     "比例：3:4 竖版",
     "不要：文字水印、贴纸感元素、过度渐变",
-  ].join("\n");
+  ];
+  return lines.join("\n");
 }
+
 
 async function fetchWithTimeout(url: string, init: RequestInit = {}) {
   const controller = new AbortController();

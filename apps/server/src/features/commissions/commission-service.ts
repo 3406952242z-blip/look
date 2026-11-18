@@ -45,6 +45,13 @@ export type Commission = {
   runCount: number;
   createdAt: string;
   updatedAt: string;
+  /** 最近一次运行（含试跑），用于卡片显示产物；试跑不写 lastImageUrl。 */
+  lastRun?: {
+    status: string;
+    imageUrl: string | null;
+    createdAt: string;
+    durationMs: number | null;
+  } | null;
 };
 
 export type CommissionRow = {
@@ -370,7 +377,8 @@ export async function executeCommission(
 
   // 出图成功才扣。失败路径在前面已经抛错，不会走到这里，所以不需要补偿退款。
   let creditsSpent = 0;
-  if (options.credits && creditCost > 0) {
+  // 试运行不扣费：注释写着「changes nothing」，扣费就会变成悄悄扣钱。
+  if (!dryRun && options.credits && creditCost > 0) {
     try {
       await options.credits.deductCredits(
         commission.workspaceId,
@@ -488,7 +496,49 @@ export function createCommissionService(options: {
           "读取委托失败。",
           500,
         );
-      return (data as CommissionRow[]).map(mapRow);
+      const rows = data as CommissionRow[];
+      // 试跑不写 last_image_url（它「不改变任何状态」），所以卡片上会一直显示
+      // 「还没有产出」，可记录里明明有图。这里把最近一次运行单独带出来，
+      // 让卡片能显示产物并标清是试跑还是正式跑。
+      const latestRun = new Map<
+        string,
+        {
+          status: string;
+          imageUrl: string | null;
+          createdAt: string;
+          durationMs: number | null;
+        }
+      >();
+      if (rows.length > 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: runs } = await (client as any)
+          .from("commission_runs")
+          .select("commission_id, status, image_url, created_at, duration_ms")
+          .in(
+            "commission_id",
+            rows.map((row) => row.id),
+          )
+          .order("created_at", { ascending: false });
+        for (const run of (runs ?? []) as {
+          commission_id: string;
+          status: string;
+          image_url: string | null;
+          created_at: string;
+          duration_ms: number | null;
+        }[]) {
+          if (latestRun.has(run.commission_id)) continue;
+          latestRun.set(run.commission_id, {
+            status: run.status,
+            imageUrl: run.image_url,
+            createdAt: run.created_at,
+            durationMs: run.duration_ms,
+          });
+        }
+      }
+      return rows.map((row) => ({
+        ...mapRow(row),
+        lastRun: latestRun.get(row.id) ?? null,
+      }));
     },
 
     async create(

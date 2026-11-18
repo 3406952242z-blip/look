@@ -363,16 +363,21 @@ export function CommissionsPage() {
               className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
             >
               <div className="relative aspect-square w-full bg-muted">
-                {item.lastImageUrl ? (
+                {item.lastImageUrl || item.lastRun?.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={item.lastImageUrl}
+                    src={(item.lastImageUrl ?? item.lastRun?.imageUrl) as string}
                     alt={item.name}
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-[12px] text-muted-foreground">
                     {t("还没有产出")}
+                  </span>
+                )}
+                {!item.lastImageUrl && item.lastRun?.imageUrl && (
+                  <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">
+                    {t("试跑")}
                   </span>
                 )}
                 {!item.enabled && (
@@ -397,7 +402,11 @@ export function CommissionsPage() {
                   {item.enabled
                     ? `下次 ${formatDate(item.nextRunAt)}`
                     : "已暂停"}
-                  {item.runCount > 0 ? ` · 已出 ${item.runCount} 张` : ""}
+                  {item.runCount > 0
+                    ? ` · 已出 ${item.runCount} 张`
+                    : item.lastRun
+                      ? " · 只试跑过，没正式跑"
+                      : ""}
                 </p>
                 {item.lastError && (
                   <p className="line-clamp-2 text-[11px] text-red-600 dark:text-red-400">

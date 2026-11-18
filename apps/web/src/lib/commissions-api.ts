@@ -15,6 +15,13 @@ export type Commission = {
   nextRunAt: string;
   lastRunAt: string | null;
   lastImageUrl: string | null;
+  /** 最近一次运行（含试跑）；试跑不写 lastImageUrl，靠这个显示产物。 */
+  lastRun?: {
+    status: string;
+    imageUrl: string | null;
+    createdAt: string;
+    durationMs: number | null;
+  } | null;
   lastError: string | null;
   runCount: number;
   createdAt: string;

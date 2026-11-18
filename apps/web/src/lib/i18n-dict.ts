@@ -470,6 +470,7 @@ export const EN_DICT: Record<string, string> = {
   近白阈值: "Near-white threshold",
   "返回 Explore": "Back to Explore",
   还没有产出: "No outputs yet",
+  试跑: "Test run",
   "还没有人留言。": "No one has left a message yet.",
   "还没有公开作品。": "No public works yet.",
   "还没有公开作品。登录后可在个人主页发布第一件。":
