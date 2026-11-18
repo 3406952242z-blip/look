@@ -106,7 +106,7 @@ function MarketplaceSkillCard({
             {skill.name}
           </span>
         </div>
-        <span className="shrink-0 text-[11px] text-muted-foreground">
+        <span className="shrink-0 text-xs text-muted-foreground">
           v{skill.version}
         </span>
       </div>
@@ -121,11 +121,11 @@ function MarketplaceSkillCard({
 
       {/* Footer */}
       <div className="mt-3 flex items-center justify-between">
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <User className="size-3" />
           {skill.author}
         </span>
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <Download className="size-3" />
           {formattedDownloads}
         </span>
@@ -170,7 +170,7 @@ function MarketplaceDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {skill.name}
-            <span className="text-[11px] font-normal text-muted-foreground">
+            <span className="text-xs font-normal text-muted-foreground">
               v{skill.version}
             </span>
           </DialogTitle>
@@ -218,7 +218,7 @@ function MarketplaceDetailDialog({
             {skill.keywords.map((kw: string) => (
               <span
                 key={kw}
-                className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
               >
                 {kw}
               </span>

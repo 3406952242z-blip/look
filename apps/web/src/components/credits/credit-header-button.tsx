@@ -157,7 +157,7 @@ export function CreditHeaderButton() {
                 {/* Plan badge + balance */}
                 <div className="mb-3 flex items-center justify-between">
                   <span
-                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PLAN_COLORS[plan] ?? PLAN_COLORS.free}`}
+                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${PLAN_COLORS[plan] ?? PLAN_COLORS.free}`}
                   >
                     {isLocalUnlimited ? t("本地版") : plan}
                   </span>

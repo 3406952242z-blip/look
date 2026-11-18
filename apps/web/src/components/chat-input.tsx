@@ -312,7 +312,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                     {selectionShapeCount === 1 ? "shape" : "shapes"}
                   </span>
                 )}
-                <span className="text-[10px] text-muted-foreground/60">
+                <span className="text-xs text-muted-foreground/60">
                   selected on canvas
                 </span>
               </div>
@@ -332,7 +332,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                   key={`${mention.mentionType}:${mention.id}`}
                   type="button"
                   onClick={() => onRemoveMention(mention)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-muted/80"
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/80"
                   title="Remove mention"
                 >
                   <span className="text-muted-foreground">@</span>
@@ -355,7 +355,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           )}
           {slashMatches.length > 0 && (
             <div className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border-[0.5px] border-border bg-card shadow-card">
-              <div className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+              <div className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
                 {t("/ 使用技能")}
               </div>
               {slashMatches.map((s) => (
@@ -372,7 +372,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                     {s.name}
                   </span>
                   {s.description && (
-                    <span className="line-clamp-1 text-[11px] text-muted-foreground">
+                    <span className="line-clamp-1 text-xs text-muted-foreground">
                       {s.description}
                     </span>
                   )}

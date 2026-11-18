@@ -70,7 +70,7 @@ function MockupCursor() {
       </svg>
       {/* Cursor label */}
       <div
-        className="mt-0.5 ml-3 px-1.5 py-0.5 rounded text-[8px] font-medium whitespace-nowrap"
+        className="mt-0.5 ml-3 px-1.5 py-0.5 rounded text-xs font-medium whitespace-nowrap"
         style={{
           background: "oklch(0.90 0.17 115)",
           color: "oklch(0.25 0.04 115)",
@@ -197,7 +197,7 @@ function HeroMockup() {
             />
             <div className="flex items-center gap-1.5 px-1 py-1.5">
               <span className="size-1.5 rounded-full bg-accent" />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("Look · 视觉作品")}
               </span>
             </div>
@@ -224,10 +224,10 @@ function HeroMockup() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-green-500" />
               </span>
-              <span className="text-[11px] font-medium text-foreground">
+              <span className="text-xs font-medium text-foreground">
                 {t("正在生成")}
               </span>
-              <span className="ml-auto text-[10px] text-muted-foreground">
+              <span className="ml-auto text-xs text-muted-foreground">
                 GPT Image 2 · 86%
               </span>
             </div>
@@ -240,7 +240,7 @@ function HeroMockup() {
                 }}
               />
             </div>
-            <p className="mt-2 truncate text-[11px] text-muted-foreground">
+            <p className="mt-2 truncate text-xs text-muted-foreground">
               {t("先锋金属质感时尚大片，暗调海景，电影光")}
             </p>
           </div>

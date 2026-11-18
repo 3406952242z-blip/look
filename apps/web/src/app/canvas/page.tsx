@@ -1574,7 +1574,7 @@ function CanvasPageContent() {
                 {t("导出 SVG")}
               </button>
               <label
-                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-xs text-foreground/70"
                 title={t(
                   "转曲后客户不需要装字体，刀模机也能用；取消勾选则保留可编辑文字",
                 )}
@@ -1629,7 +1629,7 @@ function CanvasPageContent() {
                 {pptxExporting ? t("导出中…") : t("导出 PPTX")}
               </button>
               <label
-                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-[11px] text-foreground/70"
+                className="flex h-9 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/80 px-2 text-xs text-foreground/70"
                 title={t("压缩后体积约小一半，但部分旧软件可能打不开 PSD")}
               >
                 <input
@@ -1657,7 +1657,7 @@ function CanvasPageContent() {
                   setOcrLang(event.target.value as "chi_sim+eng" | "eng")
                 }
                 title={t("识别语言：中英混合最常用；纯英文更快，不用下中文包")}
-                className="h-9 rounded-[10px] border border-border bg-card/80 px-1 text-[11px] text-foreground/70"
+                className="h-9 rounded-[10px] border border-border bg-card/80 px-1 text-xs text-foreground/70"
               >
                 <option value="chi_sim+eng">{t("中英")}</option>
                 <option value="eng">{t("英文")}</option>
@@ -1694,7 +1694,7 @@ function CanvasPageContent() {
                 {psdBatchExporting ? t("打包中…") : t("整套 PSD")}
               </button>
               {deriveHint && (
-                <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
                   {deriveHint}
                 </span>
               )}
@@ -1827,7 +1827,7 @@ function CanvasPageContent() {
               }
             />
           </div>
-          <p className="mt-2 text-[11px] text-foreground/45">
+          <p className="mt-2 text-xs text-foreground/45">
             {t("首次运行要先下模型，之后是秒级")}
           </p>
         </div>

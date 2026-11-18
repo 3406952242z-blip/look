@@ -376,19 +376,19 @@ export function AssetsPage() {
           </p>
           <ol className="mt-4 space-y-4 text-sm">
             <li className="flex gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
                 1
               </span>
               {t("上传或选择图片")}
             </li>
             <li className="flex gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
                 2
               </span>
               {t("选择工具和参数")}
             </li>
             <li className="flex gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-background">
                 3
               </span>
               {t("真实生成 PNG，结果自动回库")}
@@ -474,7 +474,7 @@ export function AssetsPage() {
                         : ""}
                     </p>
                   </div>
-                  <span className="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
                     {asset.mimeType?.split("/")[1] ?? "file"}
                   </span>
                 </div>
@@ -482,7 +482,7 @@ export function AssetsPage() {
                   {asset.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded bg-accent/20 px-1.5 py-0.5 text-[11px] text-accent-foreground"
+                      className="rounded bg-accent/20 px-1.5 py-0.5 text-xs text-accent-foreground"
                     >
                       #{tag}
                     </span>

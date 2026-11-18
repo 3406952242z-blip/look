@@ -549,7 +549,7 @@ export function ImageEditModal({
           />
         </div>
 
-        <div className="mb-2 text-[11px] text-muted-foreground">
+        <div className="mb-2 text-xs text-muted-foreground">
           {mode === "layer"
             ? "一键把主体从背景中分离，生成透明背景的新图层（可单独移动/下载）"
             : mode === "text"

@@ -234,7 +234,7 @@ export function CommissionsPage() {
       </header>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-[12px] text-red-600 dark:text-red-400">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-600 dark:text-red-400">
           {error}
         </div>
       )}
@@ -243,7 +243,7 @@ export function CommissionsPage() {
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="grid gap-3 md:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("名称")}
               </span>
               <input
@@ -256,7 +256,7 @@ export function CommissionsPage() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("节奏")}
               </span>
               <select
@@ -276,7 +276,7 @@ export function CommissionsPage() {
               </select>
             </label>
             <label className="flex flex-col gap-1 md:col-span-2">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("提示词")}
               </span>
               <textarea
@@ -292,7 +292,7 @@ export function CommissionsPage() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("结果存到项目（可选）")}
               </span>
               <select
@@ -311,7 +311,7 @@ export function CommissionsPage() {
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("画幅")}
               </span>
               <select
@@ -351,7 +351,7 @@ export function CommissionsPage() {
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
           <p className="text-[13px] text-foreground">{t("还没有委托")}</p>
-          <p className="mt-1 text-[12px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {t("适合固定产出的物料：每周社媒图、每月节气海报、每天上新图。")}
           </p>
         </div>
@@ -373,17 +373,17 @@ export function CommissionsPage() {
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[12px] text-muted-foreground">
+                  <span className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
                     {t("还没有产出")}
                   </span>
                 )}
                 {!item.lastImageUrl && item.lastRun?.imageUrl && (
-                  <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">
+                  <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
                     {t("试跑")}
                   </span>
                 )}
                 {!item.enabled && (
-                  <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">
+                  <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
                     {t("已暂停")}
                   </span>
                 )}
@@ -393,14 +393,14 @@ export function CommissionsPage() {
                   <h2 className="text-[13px] font-semibold text-foreground">
                     {item.name}
                   </h2>
-                  <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                     {CADENCE_LABEL[item.cadence]} · {item.aspectRatio}
                   </span>
                 </div>
-                <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
                   {item.prompt}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {item.enabled
                     ? `下次 ${formatDate(item.nextRunAt)}`
                     : "已暂停"}
@@ -411,7 +411,7 @@ export function CommissionsPage() {
                       : ""}
                 </p>
                 {item.lastError && (
-                  <p className="line-clamp-2 text-[11px] text-red-600 dark:text-red-400">
+                  <p className="line-clamp-2 text-xs text-red-600 dark:text-red-400">
                     上次失败：{item.lastError}
                   </p>
                 )}
@@ -420,7 +420,7 @@ export function CommissionsPage() {
                     href={tested[item.id]}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-muted-foreground underline decoration-dotted"
+                    className="text-xs text-muted-foreground underline decoration-dotted"
                   >
                     {t("试运行结果已出（未进历史）")}
                   </a>
@@ -430,7 +430,7 @@ export function CommissionsPage() {
                     {(runs[item.id] ?? []).slice(0, 4).map((run) => (
                       <li
                         key={run.id}
-                        className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground"
+                        className="flex items-center gap-1.5 text-xs text-muted-foreground"
                       >
                         <span
                           className={
@@ -491,7 +491,7 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleTest(item.id)}
                     disabled={busyId === item.id}
-                    className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
+                    className="rounded-md border border-border px-2 py-1 text-xs text-foreground disabled:opacity-50"
                   >
                     {busyId === item.id ? "运行中…" : "试运行"}
                   </button>
@@ -499,14 +499,14 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleRun(item.id)}
                     disabled={busyId === item.id}
-                    className="rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background disabled:opacity-50"
+                    className="rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background disabled:opacity-50"
                   >
                     {busyId === item.id ? "执行中…" : "立即执行"}
                   </button>
                   <button
                     type="button"
                     onClick={() => void loadRuns(item.id)}
-                    className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                    className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     {t("记录")}
                   </button>
@@ -514,7 +514,7 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleToggle(item)}
                     disabled={busyId === item.id}
-                    className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     {item.enabled ? "暂停" : "启用"}
                   </button>
@@ -522,7 +522,7 @@ export function CommissionsPage() {
                     type="button"
                     onClick={() => handleDelete(item.id)}
                     disabled={busyId === item.id}
-                    className="ml-auto rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:text-red-500 disabled:opacity-50"
+                    className="ml-auto rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-red-500 disabled:opacity-50"
                   >
                     {t("删除")}
                   </button>

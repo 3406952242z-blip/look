@@ -229,14 +229,14 @@ export function ImportPanel({
 
         {/* Hint examples */}
         <div className="mt-4 space-y-1.5">
-          <p className="text-[11px] font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("支持的格式")}
           </p>
           <div className="space-y-1">
-            <p className="font-mono text-[11px] text-muted-foreground/70">
+            <p className="font-mono text-xs text-muted-foreground/70">
               https://github.com/user/repo/tree/main/skills/my-skill
             </p>
-            <p className="font-mono text-[11px] text-muted-foreground/70">
+            <p className="font-mono text-xs text-muted-foreground/70">
               https://registry.npmjs.org/package/-/package-1.0.0.tgz
             </p>
           </div>

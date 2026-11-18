@@ -409,7 +409,7 @@ export default function SkillsPage() {
                     <ListFilter className="size-3.5" />
                     筛选
                     {selectedCategories.size > 0 && (
-                      <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[10px] font-medium text-background">
+                      <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background">
                         {selectedCategories.size}
                       </span>
                     )}

@@ -219,7 +219,7 @@ export function ChatSkills({
 
       {skills.length > 0 ? (
         <div className="w-full max-w-[340px]">
-          <p className="mb-1.5 px-0.5 text-[11px] font-medium tracking-wide text-muted-foreground">
+          <p className="mb-1.5 px-0.5 text-xs font-medium tracking-wide text-muted-foreground">
             {t("技能 · 选中后 Agent 按它的流程执行")}
           </p>
           <div className="grid max-h-[196px] w-full grid-cols-2 gap-2 overflow-y-auto pr-0.5">
@@ -246,7 +246,7 @@ export function ChatSkills({
                         {meta.label}
                       </span>
                     </span>
-                    <span className="line-clamp-2 w-full text-[11px] leading-snug text-muted-foreground">
+                    <span className="line-clamp-2 w-full text-xs leading-snug text-muted-foreground">
                       {meta.hint}
                     </span>
                   </button>
@@ -269,7 +269,7 @@ export function ChatSkills({
                   {preset.label}
                 </span>
               </span>
-              <span className="w-full truncate text-[11px] text-muted-foreground">
+              <span className="w-full truncate text-xs text-muted-foreground">
                 {preset.prompt}
               </span>
             </button>

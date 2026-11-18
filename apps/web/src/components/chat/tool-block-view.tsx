@@ -247,7 +247,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
       {!isImageTool && (
         <div
           data-testid="tool-status-line"
-          className="flex items-center gap-1.5 text-[12px] text-muted-foreground"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
         >
           {block.status === "running" ? (
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
@@ -303,12 +303,12 @@ export const ToolBlockView = React.memo(function ToolBlockView({
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground" />
             <span className="font-medium">{t("正在生成图片…")}</span>
             {modelName && (
-              <span className="text-[12px] text-muted-foreground/70">
+              <span className="text-xs text-muted-foreground/70">
                 {formatModelDisplayName(modelName)}
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-[12px] text-muted-foreground/70">
+          <p className="mt-1.5 text-xs text-muted-foreground/70">
             {t("如果画布上已经出现这张图，说明已完成，刷新即可——不影响结果。")}
           </p>
         </div>
@@ -328,7 +328,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
             <button
               type="button"
               onClick={() => router.push(`/canvas?id=${canvasId}`)}
-              className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <svg
                 aria-hidden="true"
@@ -361,7 +361,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
                   {previewLines.map((line, i) => (
                     <div
                       key={i}
-                      className="text-[11px] text-muted-foreground truncate"
+                      className="text-xs text-muted-foreground truncate"
                     >
                       {line}
                     </div>
@@ -375,7 +375,7 @@ export const ToolBlockView = React.memo(function ToolBlockView({
             <button
               type="button"
               onClick={handleOpenPanel}
-              className="mt-2 flex items-center gap-0.5 text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="mt-2 flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <svg
                 aria-hidden="true"
@@ -460,13 +460,13 @@ const MediaShimmer = React.memo(function MediaShimmer({
         </div>
       </div>
       <div className="px-3 py-2">
-        <div className="text-[12px] font-medium text-muted-foreground/70">
+        <div className="text-xs font-medium text-muted-foreground/70">
           {isVideoTool
             ? "\u89c6\u9891\u751f\u6210\u4e2d..."
             : "\u56fe\u7247\u751f\u6210\u4e2d..."}
         </div>
         {modelName && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground truncate">
+          <div className="mt-0.5 text-xs text-muted-foreground truncate">
             {formatModelDisplayName(modelName)}
           </div>
         )}
@@ -507,7 +507,7 @@ const MediaErrorCard = React.memo(function MediaErrorCard({
               ? "\u89c6\u9891\u751f\u6210\u5931\u8d25"
               : "\u56fe\u7247\u751f\u6210\u5931\u8d25"}
           </div>
-          <div className="mt-0.5 text-[12px] text-muted-foreground line-clamp-2">
+          <div className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
             {error}
           </div>
         </div>
@@ -596,7 +596,7 @@ const ImageArtifactCard = React.memo(function ImageArtifactCard({
         <div className="text-sm font-semibold text-foreground line-clamp-1">
           {artifact.title ?? cardTitle}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           {modelName && (
             <span className="truncate">
               {formatModelDisplayName(modelName)}
@@ -716,7 +716,7 @@ function ToolDetailPanel({
                 <div className="mt-2 space-y-1.5">
                   {Object.entries(block.input!).map(([key, value]) => (
                     <div key={key} className="rounded-lg bg-muted px-3 py-2">
-                      <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         {formatParamName(key)}
                       </div>
                       <div className="mt-0.5 text-xs text-foreground break-all whitespace-pre-wrap">
@@ -811,7 +811,7 @@ function ToolOutputRenderer({
         <div className="space-y-2">
           {entries.map(([key, value]) => (
             <div key={key} className="rounded-lg bg-muted px-3 py-2">
-              <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {formatParamName(key)}
               </div>
               <div className="mt-0.5 text-sm text-foreground whitespace-pre-wrap break-words">
@@ -831,7 +831,7 @@ function ToolOutputRenderer({
         {t("输出")}
       </div>
       <div className="rounded-xl bg-muted px-4 py-3 overflow-x-auto max-h-[360px] overflow-y-auto">
-        <pre className="text-[12px] leading-5 text-muted-foreground whitespace-pre-wrap break-all font-mono">
+        <pre className="text-xs leading-5 text-muted-foreground whitespace-pre-wrap break-all font-mono">
           {JSON.stringify(output, null, 2)}
         </pre>
       </div>
@@ -902,7 +902,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
                   className="h-16 w-16 rounded-xl border border-border shadow-sm"
                   style={{ backgroundColor: color.hex }}
                 />
-                <span className="text-[10px] font-medium text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground">
                   {color.hex}
                 </span>
               </div>
@@ -920,7 +920,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
           <div className="grid grid-cols-2 gap-2">
             {fonts.map((font, i) => (
               <div key={i} className="rounded-xl bg-muted px-3 py-3">
-                <div className="text-[10px] text-muted-foreground mb-1">
+                <div className="text-xs text-muted-foreground mb-1">
                   {font.name}
                 </div>
                 <div
@@ -960,7 +960,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
                   loading="lazy"
                 />
                 {logo.name && (
-                  <div className="px-2 py-1.5 text-[10px] text-muted-foreground truncate">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground truncate">
                     {logo.name}
                   </div>
                 )}
@@ -978,7 +978,7 @@ function BrandKitOutput({ data }: { data: BrandKitData }) {
                   loading="lazy"
                 />
                 {img.name && (
-                  <div className="px-2 py-1.5 text-[10px] text-muted-foreground truncate">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground truncate">
                     {img.name}
                   </div>
                 )}

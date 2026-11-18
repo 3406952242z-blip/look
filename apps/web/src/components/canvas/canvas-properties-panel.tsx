@@ -190,9 +190,9 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
   const numValue = (v: unknown) => (typeof v === "number" ? Math.round(v) : 0);
 
   return (
-    <div className="absolute right-3 top-14 z-30 flex max-h-[calc(100%-76px)] w-60 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 text-[12px] shadow-card backdrop-blur">
+    <div className="absolute right-3 top-14 z-30 flex max-h-[calc(100%-76px)] w-60 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 text-xs shadow-card backdrop-blur">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-medium text-foreground">
+        <span className="text-xs font-medium text-foreground">
           {t("属性")}
           <span className="ml-1 text-muted-foreground">
             {selected.length > 1 ? `· ${selected.length}` : ""}
@@ -222,7 +222,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
       <div className="grid grid-cols-2 gap-1.5">
         {(["x", "y", "width", "height"] as const).map((field) => (
           <label key={field} className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {field === "width" ? t("宽") : field === "height" ? t("高") : field.toUpperCase()}
             </span>
             <input
@@ -232,7 +232,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
                 const value = Number(e.target.value);
                 if (Number.isFinite(value)) patch({ [field]: value }, [first.id]);
               }}
-              className="w-full rounded-md border border-border bg-background px-2 py-1 text-[12px] outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-ring"
             />
           </label>
         ))}
@@ -241,7 +241,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
       {/* 文字排版 */}
       {selected.some(isText) && (
         <div className="flex flex-col gap-2 border-t border-border pt-2.5">
-          <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs uppercase tracking-wide text-muted-foreground">
             {t("文字")}
           </span>
           <div className="flex flex-wrap gap-1">
@@ -250,7 +250,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
                 key={size}
                 type="button"
                 onClick={() => patch({ fontSize: size })}
-                className={`rounded-md border px-1.5 py-0.5 text-[11px] transition-colors ${
+                className={`rounded-md border px-1.5 py-0.5 text-xs transition-colors ${
                   first.fontSize === size
                     ? "border-foreground/40 bg-foreground/10 text-foreground"
                     : "border-border text-muted-foreground hover:text-foreground"
@@ -291,7 +291,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
                   key={String(family)}
                   type="button"
                   onClick={() => patch({ fontFamily: family })}
-                  className={`rounded-md border px-1.5 py-0.5 text-[11px] transition-colors ${
+                  className={`rounded-md border px-1.5 py-0.5 text-xs transition-colors ${
                     (first.fontFamily ?? 1) === family
                       ? "border-foreground/40 bg-foreground/10 text-foreground"
                       : "border-border text-muted-foreground hover:text-foreground"
@@ -307,7 +307,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
 
       {/* 颜色 */}
       <div className="flex flex-col gap-2 border-t border-border pt-2.5">
-        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">
           {t("描边")}
         </span>
         <div className="flex flex-wrap gap-1">
@@ -326,7 +326,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
             />
           ))}
         </div>
-        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">
           {t("填充")}
         </span>
         <div className="flex flex-wrap gap-1">
@@ -366,7 +366,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
               key={w}
               type="button"
               onClick={() => patch({ strokeWidth: w })}
-              className={`flex-1 rounded-md border py-0.5 text-[11px] transition-colors ${
+              className={`flex-1 rounded-md border py-0.5 text-xs transition-colors ${
                 first.strokeWidth === w
                   ? "border-foreground/40 bg-foreground/10 text-foreground"
                   : "border-border text-muted-foreground hover:text-foreground"
@@ -385,7 +385,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
           onChange={(e) => patch({ opacity: Number(e.target.value) })}
           className="w-full accent-foreground"
         />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {t("不透明度")} {Math.round(first.opacity ?? 100)}%
         </span>
         {selected.some(isContainerShape) && (
@@ -396,7 +396,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
                 roundness: first.roundness ? null : { type: 3 },
               })
             }
-            className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+            className={`rounded-md border px-2 py-1 text-xs transition-colors ${
               first.roundness
                 ? "border-foreground/40 bg-foreground/10 text-foreground"
                 : "border-border text-muted-foreground hover:text-foreground"
@@ -409,7 +409,7 @@ export function CanvasPropertiesPanel({ api, version, onClose }: Props) {
 
       {/* 图层 + 操作 */}
       <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">
           {t("图层")}
         </span>
         <div className="grid grid-cols-4 gap-1">

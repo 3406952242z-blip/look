@@ -61,7 +61,7 @@ export function ProvidersSection() {
                 {p.name}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   p.configured
                     ? "bg-accent/15 text-accent-foreground"
                     : p.reserved
@@ -79,13 +79,13 @@ export function ProvidersSection() {
 
             <div className="mb-1 text-xs text-muted-foreground">{p.role}</div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-xs text-muted-foreground">
               {p.baseUrl && <span>endpoint: {p.baseUrl}</span>}
               {p.keyHint && <span>key: {p.keyHint}</span>}
               {p.modelCount > 0 && <span>模型目录: {p.modelCount} 个</span>}
             </div>
 
-            <div className="mt-1 text-[11px] text-muted-foreground/70">
+            <div className="mt-1 text-xs text-muted-foreground/70">
               配置项: {p.envVars}
             </div>
           </div>

@@ -29,7 +29,7 @@ export function BrandKitSidebar({
         <div className="text-[15px] font-semibold text-foreground">
           {t("品牌套件")}
         </div>
-        <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Beta
         </span>
       </div>
@@ -81,7 +81,7 @@ export function BrandKitSidebar({
                     {kit.name}
                   </span>
                   {kit.is_default && (
-                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                       Default
                     </span>
                   )}

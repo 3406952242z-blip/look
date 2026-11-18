@@ -155,7 +155,7 @@ export function ImageModelPreferencePopover({
               {currentPreference.mode === "auto" ? "自动" : "已指定"}
             </button>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {currentPreference.mode === "auto"
               ? "自动：Agent 按每次任务挑选不合适的模型（结果会标注实际模型）"
               : "已指定：固定使用下方选中的这一个模型"}
@@ -180,7 +180,7 @@ export function ImageModelPreferencePopover({
               <span className="text-[13px] font-medium text-foreground">
                 {t("自动（Agent 挑选）")}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("不锁定模型，由 Agent 按任务决定")}
               </span>
             </div>
@@ -221,13 +221,13 @@ export function ImageModelPreferencePopover({
                   <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
                     {m.displayName}
                     {m.accessible === false && (
-                      <span className="inline-flex items-center gap-0.5 rounded px-1 py-px text-[9px] font-semibold uppercase leading-tight tracking-wider bg-muted text-muted-foreground">
+                      <span className="inline-flex items-center gap-0.5 rounded px-1 py-px text-xs font-semibold uppercase leading-tight tracking-wider bg-muted text-muted-foreground">
                         <Lock className="h-2.5 w-2.5" />
                         {m.minTier ?? "PRO"}
                       </span>
                     )}
                   </span>
-                  <span className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs leading-tight text-muted-foreground">
                     {m.description}
                     {typeof m.creditCost === "number" && (
                       <span className="inline-flex items-center gap-0.5 tabular-nums text-muted-foreground">

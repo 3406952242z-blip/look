@@ -124,7 +124,7 @@ export function StoryboardDialog({
 
         {status && status.shots.length > 0 && (
           <div className="mb-2 max-h-56 overflow-y-auto rounded-lg border border-border">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-muted text-muted-foreground">
                 <tr>
                   <th className="px-2 py-1">{t("镜号")}</th>

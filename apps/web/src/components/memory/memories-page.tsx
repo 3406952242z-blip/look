@@ -170,7 +170,7 @@ export function MemoriesPage() {
       </header>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-[12px] text-red-600 dark:text-red-400">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-600 dark:text-red-400">
           {error}
         </div>
       )}
@@ -182,7 +182,7 @@ export function MemoriesPage() {
               key={kind.kind}
               type="button"
               onClick={() => setDraft((d) => ({ ...d, kind: kind.kind }))}
-              className={`rounded-full px-2.5 py-1 text-[12px] transition-colors ${
+              className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
                 draft.kind === kind.kind
                   ? "bg-foreground text-background"
                   : "border border-border text-muted-foreground hover:text-foreground"
@@ -192,7 +192,7 @@ export function MemoriesPage() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {activeKind.hint}
         </p>
         <textarea
@@ -221,7 +221,7 @@ export function MemoriesPage() {
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
           <p className="text-[13px] text-foreground">{t("还没有记忆")}</p>
-          <p className="mt-1 text-[12px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {t("也可以直接在对话里说「记住我喜欢极简扁平」，我会自己记上。")}
           </p>
         </div>
@@ -232,7 +232,7 @@ export function MemoriesPage() {
             if (rows.length === 0) return null;
             return (
               <div key={kind.kind}>
-                <h2 className="mb-1.5 text-[12px] font-medium text-muted-foreground">
+                <h2 className="mb-1.5 text-xs font-medium text-muted-foreground">
                   {kind.label}
                 </h2>
                 <ul className="flex flex-col gap-1.5">
@@ -262,14 +262,14 @@ export function MemoriesPage() {
                             type="button"
                             onClick={handleSaveEdit}
                             disabled={busy === item.id}
-                            className="rounded-md bg-foreground px-2 py-1 text-[11px] text-background"
+                            className="rounded-md bg-foreground px-2 py-1 text-xs text-background"
                           >
                             {t("保存")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditing(null)}
-                            className="rounded-md px-2 py-1 text-[11px] text-muted-foreground"
+                            className="rounded-md px-2 py-1 text-xs text-muted-foreground"
                           >
                             {t("取消")}
                           </button>
@@ -279,7 +279,7 @@ export function MemoriesPage() {
                           <p className="flex-1 text-[13px] leading-relaxed text-foreground">
                             {item.content}
                           </p>
-                          <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                          <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                             {item.source === "conversation" && (
                               <span className="rounded bg-muted px-1.5 py-0.5">
                                 {t("对话中记的")}

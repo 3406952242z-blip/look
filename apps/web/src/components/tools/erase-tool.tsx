@@ -244,7 +244,7 @@ export function EraseTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("涂抹要去掉的地方")}
           />
         </div>
-        <p className="text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("笔划过的地方才会被重画；涂多了点「重涂」。每张消耗积分。")}
         </p>
       </div>
@@ -260,7 +260,7 @@ export function EraseTool({ img }: { img: HTMLImageElement }) {
                 key={p.key}
                 type="button"
                 onClick={() => setPreset(p.key)}
-                className={`h-8 rounded-md border text-[11px] transition-colors ${
+                className={`h-8 rounded-md border text-xs transition-colors ${
                   preset === p.key
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-foreground/70 hover:text-foreground"
@@ -299,7 +299,7 @@ export function EraseTool({ img }: { img: HTMLImageElement }) {
         </div>
 
         {error ? (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[11.5px] leading-relaxed text-destructive">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive">
             {error}
           </p>
         ) : null}
@@ -339,7 +339,7 @@ export function EraseTool({ img }: { img: HTMLImageElement }) {
 
         <Link
           href="/canvas"
-          className="block rounded-lg border border-border px-3 py-2.5 text-[11.5px] leading-relaxed text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+          className="block rounded-lg border border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
         >
           {t("要连着改好几处？在画布里可以直接圈选重画 →")}
         </Link>

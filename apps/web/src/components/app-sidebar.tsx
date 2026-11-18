@@ -83,14 +83,14 @@ function NavButton({
       </motion.svg>
       <span
         className={cn(
-          "relative whitespace-nowrap text-[12px] leading-none tracking-wide",
+          "relative whitespace-nowrap text-xs leading-none tracking-wide",
           active ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
         {t(item.label)}
       </span>
       {/* Hover intro card */}
-      <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-[11px] text-foreground shadow-md group-hover:block">
+      <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-foreground shadow-md group-hover:block">
         {desc}
       </span>
     </Link>
@@ -140,7 +140,7 @@ function MobileBottomBar() {
             >
               <path d={item.icon} />
             </svg>
-            <span className="max-w-full truncate text-[11px] font-medium leading-none">
+            <span className="max-w-full truncate text-xs font-medium leading-none">
               {t(item.label)}
             </span>
           </Link>
@@ -167,7 +167,7 @@ function MobileBottomBar() {
         >
           <path d={SETTINGS_ITEM.icon} />
         </svg>
-        <span className="max-w-full truncate text-[11px] font-medium leading-none">
+        <span className="max-w-full truncate text-xs font-medium leading-none">
           {t(SETTINGS_ITEM.label)}
         </span>
       </Link>

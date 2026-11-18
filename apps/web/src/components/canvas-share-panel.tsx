@@ -308,7 +308,7 @@ export function CanvasSharePanel({
           type="button"
           onClick={onClose}
           aria-label={t("关闭分享面板")}
-          className="rounded px-1.5 py-0.5 text-[12px] text-muted-foreground hover:text-foreground"
+          className="rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
         >
           ✕
         </button>
@@ -321,14 +321,14 @@ export function CanvasSharePanel({
               readOnly
               value={link}
               onFocus={(event) => event.currentTarget.select()}
-              className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] text-foreground"
+              className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-xs text-foreground"
             />
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={createLink}
                 disabled={busy}
-                className="flex-1 rounded-lg border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
+                className="flex-1 rounded-lg border border-border px-2 py-1 text-xs text-foreground disabled:opacity-50"
               >
                 {t("复制")}
               </button>
@@ -336,7 +336,7 @@ export function CanvasSharePanel({
                 type="button"
                 onClick={revoke}
                 disabled={busy}
-                className="flex-1 rounded-lg px-2 py-1 text-[11px] text-muted-foreground hover:text-red-500 disabled:opacity-50"
+                className="flex-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:text-red-500 disabled:opacity-50"
               >
                 {t("撤回")}
               </button>
@@ -347,33 +347,33 @@ export function CanvasSharePanel({
             type="button"
             onClick={createLink}
             disabled={busy}
-            className="rounded-lg bg-foreground px-2 py-1.5 text-[12px] font-medium text-background disabled:opacity-50"
+            className="rounded-lg bg-foreground px-2 py-1.5 text-xs font-medium text-background disabled:opacity-50"
           >
             {busy ? "生成中…" : "生成甲方可见链接"}
           </button>
         )}
-        <p className="text-[10px] leading-snug text-muted-foreground">
+        <p className="text-xs leading-snug text-muted-foreground">
           {t("甲方打开就能看，点元素留意见，不用注册。链接可随时撤回。")}
         </p>
       </div>
 
       <div>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <p className="text-[12px] font-medium text-foreground">
+          <p className="text-xs font-medium text-foreground">
             评论 {openCount > 0 ? `(${openCount} 条待处理)` : ""}
           </p>
           {openCount > 1 && (
             <button
               type="button"
               onClick={requestAllOpenRevisions}
-              className="rounded-md border border-border px-1.5 py-0.5 text-[10.5px] text-foreground hover:bg-muted"
+              className="rounded-md border border-border px-1.5 py-0.5 text-xs text-foreground hover:bg-muted"
             >
               {t("合并改稿")} ({openCount})
             </button>
           )}
         </div>
         {comments.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t("还没有评论。")}
           </p>
         ) : (
@@ -387,7 +387,7 @@ export function CanvasSharePanel({
                     : "border-border"
                 }`}
               >
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
                     {comment.authorName}
                   </span>
@@ -422,7 +422,7 @@ export function CanvasSharePanel({
                     </>
                   )}
                 </div>
-                <p className="mt-0.5 text-[12px] leading-snug text-foreground">
+                <p className="mt-0.5 text-xs leading-snug text-foreground">
                   {comment.body}
                 </p>
               </li>
@@ -432,7 +432,7 @@ export function CanvasSharePanel({
       </div>
 
       <div className="border-t border-border pt-2">
-        <p className="mb-1 text-[12px] font-medium text-foreground">
+        <p className="mb-1 text-xs font-medium text-foreground">
           {t("版本快照")} {versions.length > 0 ? `(${versions.length})` : ""}
         </p>
         <div className="flex flex-col gap-1">
@@ -441,18 +441,18 @@ export function CanvasSharePanel({
               value={versionLabel}
               onChange={(e) => setVersionLabel(e.target.value)}
               placeholder={t("这版叫什么（可选）")}
-              className="min-w-0 flex-1 rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
+              className="min-w-0 flex-1 rounded-lg border border-border bg-transparent px-2 py-1 text-xs outline-none focus:border-foreground/30"
             />
             <button
               type="button"
               onClick={() => void publishVersion()}
               disabled={busy}
-              className="shrink-0 rounded-lg bg-foreground px-2 py-1 text-[11px] font-medium text-background disabled:opacity-50"
+              className="shrink-0 rounded-lg bg-foreground px-2 py-1 text-xs font-medium text-background disabled:opacity-50"
             >
               {t("发布当前版本")}
             </button>
           </div>
-          <p className="text-[10px] leading-snug text-muted-foreground">
+          <p className="text-xs leading-snug text-muted-foreground">
             {t("发布后甲方能在同一条链接里回看历史版本；不发布就不对外。")}
           </p>
           {versions.length > 0 && (
@@ -460,7 +460,7 @@ export function CanvasSharePanel({
               {versions.map((version, index) => (
                 <li
                   key={version.id}
-                  className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
                   <span className="text-foreground">
                     {version.label.trim() || t("未命名版本")}
@@ -484,7 +484,7 @@ export function CanvasSharePanel({
       </div>
 
       <div className="border-t border-border pt-2">
-        <p className="mb-1 text-[12px] font-medium text-foreground">
+        <p className="mb-1 text-xs font-medium text-foreground">
           {t("项目要求（巡检会照着查）")}
         </p>
         <div className="flex flex-col gap-1">
@@ -494,7 +494,7 @@ export function CanvasSharePanel({
               setBrief((b) => ({ ...b, requiredText: e.target.value }))
             }
             placeholder={t("必须出现的文案，逗号分隔")}
-            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
+            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-xs outline-none focus:border-foreground/30"
           />
           <input
             value={brief.forbiddenText}
@@ -502,7 +502,7 @@ export function CanvasSharePanel({
               setBrief((b) => ({ ...b, forbiddenText: e.target.value }))
             }
             placeholder={t("不能出现的词，逗号分隔")}
-            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
+            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-xs outline-none focus:border-foreground/30"
           />
           <input
             value={brief.brandColors}
@@ -510,20 +510,20 @@ export function CanvasSharePanel({
               setBrief((b) => ({ ...b, brandColors: e.target.value }))
             }
             placeholder={t("品牌色如 #1B4332, #F5EDE0")}
-            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-[11px] outline-none focus:border-foreground/30"
+            className="w-full rounded-lg border border-border bg-transparent px-2 py-1 text-xs outline-none focus:border-foreground/30"
           />
           <button
             type="button"
             onClick={saveBrief}
             disabled={busy}
-            className="mt-0.5 rounded-lg border border-border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
+            className="mt-0.5 rounded-lg border border-border px-2 py-1 text-xs text-foreground disabled:opacity-50"
           >
             {t("保存要求")}
           </button>
         </div>
       </div>
 
-      {note && <p className="text-[10px] text-muted-foreground">{note}</p>}
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }

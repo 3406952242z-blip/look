@@ -121,7 +121,7 @@ export function MultiSizeTool({ img }: { img: HTMLImageElement }) {
                   <span className="block text-[13px] font-medium">
                     {t(p.label)}
                   </span>
-                  <span className="block font-mono text-[11px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-muted-foreground">
                     {p.w} × {p.h}
                   </span>
                 </span>
@@ -134,7 +134,7 @@ export function MultiSizeTool({ img }: { img: HTMLImageElement }) {
             );
           })}
         </div>
-        <p className="text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("等比摆放，不裁切主体；要满屏可先自己裁好再进来。")}
         </p>
       </div>
@@ -169,7 +169,7 @@ export function MultiSizeTool({ img }: { img: HTMLImageElement }) {
             <button
               type="button"
               onClick={() => setTransparent((v) => !v)}
-              className={`h-9 rounded-md border px-3 text-[11px] transition-colors ${
+              className={`h-9 rounded-md border px-3 text-xs transition-colors ${
                 transparent
                   ? "border-foreground bg-foreground text-background"
                   : "border-border text-foreground/70"
@@ -194,7 +194,7 @@ export function MultiSizeTool({ img }: { img: HTMLImageElement }) {
         </Button>
 
         {done.length > 0 ? (
-          <ul className="space-y-1 rounded-lg bg-muted px-3 py-2 text-[11px] text-muted-foreground">
+          <ul className="space-y-1 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
             {done.map((line) => (
               <li key={line} className="font-mono">
                 ✓ {line}

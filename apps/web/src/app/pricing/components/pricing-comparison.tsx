@@ -71,7 +71,7 @@ export function PricingComparison() {
                 >
                   <span>{t(tier.name)}</span>
                   {tier.badge && i === proIndex && (
-                    <span className="mt-1 block text-[10px] font-semibold leading-tight text-accent-foreground">
+                    <span className="mt-1 block text-xs font-semibold leading-tight text-accent-foreground">
                       {t(tier.badge)}
                     </span>
                   )}

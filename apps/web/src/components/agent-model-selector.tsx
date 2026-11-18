@@ -143,7 +143,7 @@ export function AgentModelSelector({ compact }: { compact?: boolean } = {}) {
         >
           <path fill="currentColor" d={SPARKLE_ICON_PATH} />
         </svg>
-        <span className={compact ? "text-[11px]" : "text-xs"}>
+        <span className={compact ? "text-xs" : "text-xs"}>
           {displayLabel}
         </span>
       </button>
@@ -191,7 +191,7 @@ export function AgentModelSelector({ compact }: { compact?: boolean } = {}) {
               if (providerModels.length === 0) return null;
               return (
                 <div key={provider} className="mt-2">
-                  <div className="flex items-center gap-1.5 px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60">
+                  <div className="flex items-center gap-1.5 px-2 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/60">
                     <ProviderLogo provider={provider} />
                     {provider === "openai"
                       ? "OpenAI"

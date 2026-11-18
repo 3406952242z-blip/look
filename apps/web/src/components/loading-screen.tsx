@@ -142,7 +142,7 @@ export function LoadingScreen() {
         </div>
 
         {slow && (
-          <div className="max-w-[300px] text-center text-[11px] leading-relaxed text-foreground/40">
+          <div className="max-w-[300px] text-center text-xs leading-relaxed text-foreground/40">
             {(() => {
               const w = window as unknown as Record<string, unknown>;
               const boot = w.__authBoot as Record<string, unknown> | undefined;

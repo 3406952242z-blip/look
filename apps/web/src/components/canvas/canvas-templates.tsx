@@ -152,7 +152,7 @@ export function TemplatePicker({
           >
             <Layers className="size-4 shrink-0 opacity-60" />
             <span className="truncate">{tpl.name}</span>
-            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
               {tpl.elements.length} 元素
             </span>
           </button>

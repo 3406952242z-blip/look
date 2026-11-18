@@ -156,7 +156,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold">{t("来源 / 版本")}</h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {images.length} 张图片 · {graph.childrenById.size} 个来源
           </p>
         </div>
@@ -193,7 +193,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
         >
           {t("下载所选")}
         </button>
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           选中 {selected.length}
         </span>
       </div>
@@ -204,7 +204,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
             <button
               type="button"
               onClick={() => setCompareIds([])}
-              className="text-[11px] text-muted-foreground"
+              className="text-xs text-muted-foreground"
             >
               {t("清除")}
             </button>
@@ -230,7 +230,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
                       />
                     )}
                   </div>
-                  <span className="block truncate px-1.5 py-1 text-[10px]">
+                  <span className="block truncate px-1.5 py-1 text-xs">
                     {label(item)}
                   </span>
                 </button>
@@ -267,7 +267,7 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
                       <div className="truncate text-xs font-medium">
                         {label(item)}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-muted-foreground">
+                      <div className="mt-0.5 text-xs text-muted-foreground">
                         {typeof info.model === "string"
                           ? info.model
                           : "未记录模型"}{" "}
@@ -281,24 +281,24 @@ export function CanvasLineagePanel({ api, open, onClose }: Props) {
                     <button
                       type="button"
                       onClick={() => toggleCompare(item.id)}
-                      className={`rounded border px-1.5 py-0.5 text-[10px] ${compareIds.includes(item.id) ? "bg-accent text-accent-foreground" : ""}`}
+                      className={`rounded border px-1.5 py-0.5 text-xs ${compareIds.includes(item.id) ? "bg-accent text-accent-foreground" : ""}`}
                     >
                       {t("对比")}
                     </button>
                     <button
                       type="button"
                       onClick={() => download(item)}
-                      className="rounded border px-1.5 py-0.5 text-[10px]"
+                      className="rounded border px-1.5 py-0.5 text-xs"
                     >
                       {t("下载")}
                     </button>
                   </div>
                   {typeof info.prompt === "string" && (
-                    <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                       {info.prompt}
                     </p>
                   )}
-                  <div className="mt-2 grid grid-cols-2 gap-1 text-[10px]">
+                  <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
                     <button
                       type="button"
                       disabled={!parents.length}

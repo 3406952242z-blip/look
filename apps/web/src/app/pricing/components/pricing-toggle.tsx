@@ -40,7 +40,7 @@ export function PricingToggle({ value, onChange }: PricingToggleProps) {
             {t(label)}
           </span>
           {key === "yearly" && (
-            <span className="bg-accent text-accent-foreground relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none">
+            <span className="bg-accent text-accent-foreground relative z-10 rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none">
               {t("省 25%")}
             </span>
           )}

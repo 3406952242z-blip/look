@@ -29,14 +29,14 @@ export function ModelTierBadge({
   return (
     <span className="inline-flex items-center gap-1.5">
       {/* Credit cost */}
-      <span className="text-[11px] tabular-nums text-muted-foreground">
+      <span className="text-xs tabular-nums text-muted-foreground">
         {creditCost} cr
       </span>
 
       {/* Tier badge (if not free) */}
       {showTierBadge && (
         <span
-          className={`inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase leading-tight tracking-wider ${TIER_BADGE_STYLES[minTier] ?? ""}`}
+          className={`inline-flex items-center rounded px-1 py-px text-xs font-semibold uppercase leading-tight tracking-wider ${TIER_BADGE_STYLES[minTier] ?? ""}`}
         >
           {minTier}
         </span>

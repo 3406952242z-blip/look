@@ -270,7 +270,7 @@ export default function HomePage() {
       <motion.div
         initial="hidden"
         animate="visible"
-        className="flex w-full max-w-[1080px] flex-col items-center text-center"
+        className="flex w-full flex-col items-center text-center"
       >
         {/* Logo + brand name */}
         <motion.div
@@ -294,7 +294,7 @@ export default function HomePage() {
         <motion.p
           variants={fadeUp}
           custom={2}
-          className="mb-8 max-w-[640px] text-base leading-7 text-muted-foreground sm:text-xl md:mb-10"
+          className="mb-8 max-w-[560px] text-balance text-[17px] leading-[1.65] text-muted-foreground sm:text-[19px] md:mb-10"
         >
           {t("你的 AI 设计助手，从想法到作品")}
         </motion.p>
@@ -319,7 +319,9 @@ export default function HomePage() {
         </motion.div>
 
         {/* Prompt input */}
-        <motion.div variants={fadeUp} custom={3} className="w-full">
+        {/* 输入框限宽：hero 容器已与下方同宽，输入框必须自己收窄，
+            否则 1300px 宽的单行输入框读起来要来回扫 */}
+        <motion.div variants={fadeUp} custom={3} className="w-full max-w-[900px]">
           {logoGuideOpen && (
             <LogoMockupGuide
               locale={locale === "zh" ? "zh" : "en"}
@@ -485,7 +487,7 @@ export default function HomePage() {
                     {project.name}
                   </div>
                 </div>
-                <div className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
+                <div className="mt-0.5 text-xs text-muted-foreground sm:text-xs">
                   更新于 {formatDate(project.updatedAt)}
                 </div>
               </motion.div>

@@ -371,7 +371,7 @@ export function VideoGeneratorPanel({
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("首帧")}
               </span>
             </>
@@ -400,7 +400,7 @@ export function VideoGeneratorPanel({
           ) : (
             <>
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("尾帧")}
               </span>
             </>
@@ -434,7 +434,7 @@ export function VideoGeneratorPanel({
       )}
 
       {currentPriceRate && (
-        <div className="mx-4 mb-2 text-[10px] tabular-nums text-muted-foreground">
+        <div className="mx-4 mb-2 text-xs tabular-nums text-muted-foreground">
           {currentPriceRate.displayResolution} ·{" "}
           {currentPriceRate.providerPointsPerSecond}
           {" H3积分/秒 · 约 ¥"}
@@ -466,7 +466,7 @@ export function VideoGeneratorPanel({
             <div className="absolute bottom-full left-0 z-50 mb-1 w-[220px] rounded-xl border-[0.5px] border-border bg-card p-3 shadow-card">
               {/* Aspect ratio row */}
               <div className="mb-3">
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Aspect Ratio
                 </div>
                 <div className="flex gap-1">
@@ -488,7 +488,7 @@ export function VideoGeneratorPanel({
               </div>
               {/* Duration row */}
               <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Duration
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -510,7 +510,7 @@ export function VideoGeneratorPanel({
               </div>
               {/* Resolution row */}
               <div className="mt-3">
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Resolution
                 </div>
                 <div className="flex gap-1">
@@ -590,7 +590,7 @@ export function VideoGeneratorPanel({
                       )}
                     </span>
                     {typeof m.creditCost === "number" && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] tabular-nums text-muted-foreground">
+                      <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground">
                         <Zap className="h-2.5 w-2.5" />
                         {m.creditCost}
                       </span>

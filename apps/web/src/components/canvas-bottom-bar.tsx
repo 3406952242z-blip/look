@@ -231,7 +231,7 @@ function ElementRow({
       className="flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded-md hover:bg-muted transition-colors text-foreground text-left"
       onClick={() => onSelect(el.id)}
     >
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted text-[10px] leading-none">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted text-xs leading-none">
         {elTypeIcon(el.type)}
       </span>
       <span className="truncate">{elLabel(el)}</span>

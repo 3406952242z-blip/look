@@ -314,7 +314,7 @@ export function CreateSkillDialog({
                           maxLength={500}
                         />
                         {showPathError && (
-                          <p className="mt-1 text-[11px] text-destructive">
+                          <p className="mt-1 text-xs text-destructive">
                             {t(
                               "路径必须以 scripts/、references/ 或 assets/ 开头",
                             )}
@@ -336,7 +336,7 @@ export function CreateSkillDialog({
                   );
                 })}
 
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t("支持的路径前缀：scripts/、references/、assets/")}
                 </p>
               </div>

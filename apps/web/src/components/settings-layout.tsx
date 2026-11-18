@@ -34,7 +34,7 @@ export function SettingsLayout({ children }: SettingsLayoutProps) {
           <span aria-hidden>&larr;</span> Back to Projects
         </button>
 
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+        <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
           Settings
         </div>
 

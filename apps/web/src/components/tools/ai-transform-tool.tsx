@@ -236,7 +236,7 @@ export function AiTransformTool({
             aria-label={t("输入预览")}
           />
         </div>
-        <p className="font-mono text-[11px] text-muted-foreground">
+        <p className="font-mono text-xs text-muted-foreground">
           {t("输出")} {outSize}
           {mode === "expand" ? ` · ${t("灰白区域将由 AI 补全")}` : ""}
         </p>
@@ -260,7 +260,7 @@ export function AiTransformTool({
                   key={s.key}
                   type="button"
                   onClick={() => setScene(s.key)}
-                  className={`h-8 rounded-md border text-[11px] transition-colors ${
+                  className={`h-8 rounded-md border text-xs transition-colors ${
                     scene === s.key
                       ? "border-foreground bg-foreground text-background"
                       : "border-border text-foreground/70 hover:text-foreground"
@@ -284,7 +284,7 @@ export function AiTransformTool({
                   key={a.key}
                   type="button"
                   onClick={() => setAspect(a.key)}
-                  className={`h-8 rounded-md border text-[11px] transition-colors ${
+                  className={`h-8 rounded-md border text-xs transition-colors ${
                     aspect === a.key
                       ? "border-foreground bg-foreground text-background"
                       : "border-border text-foreground/70"
@@ -311,7 +311,7 @@ export function AiTransformTool({
         </label>
 
         {error ? (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[11.5px] leading-relaxed text-destructive">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive">
             {error}
           </p>
         ) : null}
@@ -345,7 +345,7 @@ export function AiTransformTool({
           </Button>
         ) : null}
 
-        <p className="rounded-lg bg-muted px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="rounded-lg bg-muted px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
           {t(
             "每张消耗积分。生成结果不保证产品细节 100% 不变，交付前自己核一遍。",
           )}

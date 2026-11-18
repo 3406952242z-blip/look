@@ -71,7 +71,7 @@ export function ImageAttachmentBar({
                 />
               </svg>
               {onRetry && att.file && (
-                <span className="text-[9px] font-medium text-red-600">
+                <span className="text-xs font-medium text-red-600">
                   Retry
                 </span>
               )}

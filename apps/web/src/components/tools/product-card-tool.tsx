@@ -207,7 +207,7 @@ export function ProductCardTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("主图预览")}
           />
         </div>
-        <p className="text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("字是画上去的，不是生成的 —— 电商主图上的字一个都不能错。")}
         </p>
       </div>
@@ -259,7 +259,7 @@ export function ProductCardTool({ img }: { img: HTMLImageElement }) {
                 key={l.key}
                 type="button"
                 onClick={() => setLayout(l.key)}
-                className={`h-8 rounded-md border text-[11px] transition-colors ${
+                className={`h-8 rounded-md border text-xs transition-colors ${
                   layout === l.key
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-foreground/70"
@@ -278,7 +278,7 @@ export function ProductCardTool({ img }: { img: HTMLImageElement }) {
             { label: t("角标"), value: accent, set: setAccent },
           ].map((c) => (
             <label key={c.label} className="space-y-1.5">
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 {c.label}
               </span>
               <input

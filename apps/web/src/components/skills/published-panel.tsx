@@ -154,7 +154,7 @@ export function PublishedPanel({
             >
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium">{skill.name}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {skill.description || skill.category} · {t("安装")}{" "}
                   {skill.installCount}
                 </p>
@@ -165,7 +165,7 @@ export function PublishedPanel({
                   skill.ownedByMe || busyId === skill.id || skill.installed
                 }
                 onClick={() => void install(skill.id)}
-                className="shrink-0 rounded-md border border-border px-2 py-1 text-[11px] font-medium disabled:opacity-50"
+                className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-medium disabled:opacity-50"
               >
                 {skill.ownedByMe
                   ? t("你发布的")
@@ -195,12 +195,12 @@ export function PublishedPanel({
                   key={skill.id}
                   className="flex items-center justify-between gap-3"
                 >
-                  <span className="truncate text-[11px]">{skill.name}</span>
+                  <span className="truncate text-xs">{skill.name}</span>
                   <button
                     type="button"
                     disabled={busyId === skill.id}
                     onClick={() => void publish(skill.id, !isPublished)}
-                    className="shrink-0 rounded-md border border-border px-2 py-1 text-[11px] disabled:opacity-50"
+                    className="shrink-0 rounded-md border border-border px-2 py-1 text-xs disabled:opacity-50"
                   >
                     {isPublished ? t("下架") : t("发布到市场")}
                   </button>

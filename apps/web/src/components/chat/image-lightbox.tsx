@@ -385,7 +385,7 @@ export const ImagePill = React.memo(function ImagePill({
             className="h-full w-full object-cover"
           />
         </span>
-        <span className="max-w-[100px] truncate text-[11px] leading-none text-foreground">
+        <span className="max-w-[100px] truncate text-xs leading-none text-foreground">
           {name}
         </span>
       </span>

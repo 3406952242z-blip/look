@@ -91,7 +91,7 @@ export function ResearchReportsPanel({
                                 href={link}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[10px] text-muted-foreground underline"
+                                className="text-xs text-muted-foreground underline"
                               >
                                 {t("参考图")}
                               </a>
@@ -103,7 +103,7 @@ export function ResearchReportsPanel({
                     {result.errors?.map((error) => (
                       <p
                         key={`${report.id}-${error.url}`}
-                        className="mt-1 text-[10px] text-destructive"
+                        className="mt-1 text-xs text-destructive"
                       >
                         {error.url || "来源"}：{error.error}
                       </p>

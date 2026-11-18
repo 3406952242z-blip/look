@@ -231,13 +231,13 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
             onChange={(e) => setThreshold(Number(e.target.value))}
             className="w-full"
           />
-          <span className="block text-[11.5px] leading-relaxed text-muted-foreground">
+          <span className="block text-xs leading-relaxed text-muted-foreground">
             {t("越大越只去掉纯白。灰底、纱质、投影要用画布里的 AI 去背。")}
           </span>
         </label>
 
         {removed !== null && removed < 0.05 ? (
-          <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-900">
+          <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             {t("这张图背景不是白色，阈值只去掉了")}{" "}
             {Math.round(removed * 100)}%
             {t("，现在只做了裁边和留白。要去背请到画布选中这张图，用工具栏的「去背」。")}
@@ -274,7 +274,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
                 key={o.label}
                 type="button"
                 onClick={() => setAspect(o.value)}
-                className={`h-8 flex-1 rounded-md border text-[11px] transition-colors ${
+                className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
                   aspect === o.value
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-foreground/70 hover:text-foreground"
@@ -302,7 +302,7 @@ function WhiteBackgroundTool({ img }: { img: HTMLImageElement }) {
           </select>
         </label>
 
-        <p className="font-mono text-[11px] text-muted-foreground">
+        <p className="font-mono text-xs text-muted-foreground">
           {t("预览")} {px} · {t("下载")} {size}px
         </p>
 
@@ -351,7 +351,7 @@ function SeamlessTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("平铺效果预览")}
           />
         </div>
-        <p className="text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("上图是平铺后的效果；接缝处应当看不到线。下载的是单块。")}
         </p>
       </div>
@@ -372,7 +372,7 @@ function SeamlessTool({ img }: { img: HTMLImageElement }) {
           />
         </label>
 
-        <p className="font-mono text-[11px] text-muted-foreground">
+        <p className="font-mono text-xs text-muted-foreground">
           {t("单块")} {tilePx}
         </p>
 
@@ -477,7 +477,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
             />
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t(
             "在图上点一下取色 —— 新手最稳的做法；取到的色会出现在右侧色块里。",
           )}
@@ -511,7 +511,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
         </div>
 
         {picked ? (
-          <p className="font-mono text-[11px] text-muted-foreground">
+          <p className="font-mono text-xs text-muted-foreground">
             {t("取色")} {picked}
           </p>
         ) : null}
@@ -529,7 +529,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("色相容差")}
             className="w-full"
           />
-          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+          <span className="block text-xs leading-relaxed text-muted-foreground">
             {t(
               "颜色差多少还算同一个色。越大抓得越宽，也越容易染到不该染的地方。",
             )}
@@ -549,14 +549,14 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("明度容差")}
             className="w-full"
           />
-          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+          <span className="block text-xs leading-relaxed text-muted-foreground">
             {t(
               "亮暗差多少还算同一处。光影层次多就调高，想只换最亮的部分就调低。",
             )}
           </span>
         </label>
 
-        <p className="rounded-lg bg-muted px-3 py-2 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">
           {t("覆盖了画面")} {changed}%{" "}
           {t("的像素。太少就调高容差，边缘溢色就调低。")}
         </p>
@@ -568,7 +568,7 @@ function RecolorTool({ img }: { img: HTMLImageElement }) {
 
         <Link
           href="/canvas"
-          className="block rounded-lg border border-border px-3 py-2.5 text-[11.5px] leading-relaxed text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+          className="block rounded-lg border border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
         >
           {t("边缘不规则（头发、纱、投影）走画布里的 AI 去背 →")}
         </Link>
@@ -733,7 +733,7 @@ export default function ToolsPage() {
               <h2 className="text-lg font-semibold">
                 {t(TOOL_META[active].name)}
               </h2>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                 {t("本地运行")}
               </span>
             </div>
@@ -772,7 +772,7 @@ export default function ToolsPage() {
               <span className="text-sm">
                 {t("点这里选一张图，或直接拖进来")}
               </span>
-              <span className="text-[11px]">
+              <span className="text-xs">
                 {t("PNG / JPG / WebP，单边 ≤ 4000px 最快")}
               </span>
             </button>
@@ -786,10 +786,10 @@ export default function ToolsPage() {
                   className="size-14 shrink-0 rounded-lg border border-border bg-muted object-cover"
                 />
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[11px] text-foreground/80">
+                  <p className="truncate font-mono text-xs text-foreground/80">
                     {filename}
                   </p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="font-mono text-xs text-muted-foreground">
                     {img.naturalWidth} × {img.naturalHeight}
                   </p>
                 </div>
@@ -839,7 +839,7 @@ export default function ToolsPage() {
               <h2 className="text-sm font-medium text-muted-foreground">
                 {t(group.title)}
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-[.12em] text-muted-foreground/70">
+              <span className="font-mono text-xs uppercase tracking-[.12em] text-muted-foreground/70">
                 {t(group.hint)}
               </span>
             </div>

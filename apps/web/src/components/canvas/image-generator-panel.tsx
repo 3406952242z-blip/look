@@ -430,7 +430,7 @@ export function ImageGeneratorPanel({
                     <span className="flex-1 text-foreground">
                       {m.displayName}
                       {m.accessible === false && (
-                        <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                           <Lock className="h-2.5 w-2.5" />
                           {m.reason === "key_invalid"
                             ? t("key 失效")
@@ -443,7 +443,7 @@ export function ImageGeneratorPanel({
                       )}
                     </span>
                     {typeof m.creditCost === "number" && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] tabular-nums text-muted-foreground">
+                      <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground">
                         <Zap className="h-2.5 w-2.5" />
                         {m.creditCost}
                       </span>
@@ -524,7 +524,7 @@ export function ImageGeneratorPanel({
                         prev.filter((r) => r.id !== img.id),
                       )
                     }
-                    className="absolute -top-1 -right-1 flex [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px]"
+                    className="absolute -top-1 -right-1 flex [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs"
                   >
                     x
                   </button>

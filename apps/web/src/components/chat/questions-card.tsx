@@ -84,7 +84,7 @@ export function QuestionsCard({
         </svg>
         生成前先确认几个问题
         {context ? ` · ${context}` : ""}
-        <span className="ml-auto text-[11px] font-normal text-muted-foreground/80">
+        <span className="ml-auto text-xs font-normal text-muted-foreground/80">
           {answered}/{questions.length} · 答完自动发送
         </span>
       </div>
@@ -174,12 +174,12 @@ export function QuestionsCard({
         })}
       </div>
       {disabled && (
-        <div className="mt-3 text-[11px] text-muted-foreground">
+        <div className="mt-3 text-xs text-muted-foreground">
           {t("回复生成中，稍候即可点选")}
         </div>
       )}
       {Object.keys(picked).length > 0 && (
-        <div className="mt-3 text-[11px] text-muted-foreground">
+        <div className="mt-3 text-xs text-muted-foreground">
           已提交 {Object.keys(picked).length}/{questions.length} — Agent
           会据此继续
         </div>

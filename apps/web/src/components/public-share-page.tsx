@@ -297,7 +297,7 @@ export function PublicSharePage({ token }: { token: string }) {
           />
         )}
         <div className="absolute left-3 top-3 flex items-center gap-2">
-          <div className="rounded-lg bg-white/90 px-2.5 py-1 text-[12px] font-medium text-neutral-800 shadow">
+          <div className="rounded-lg bg-white/90 px-2.5 py-1 text-xs font-medium text-neutral-800 shadow">
             {payload.name} · 只读
             {viewing ? ` · ${t("历史版本")}` : ""}
           </div>
@@ -305,7 +305,7 @@ export function PublicSharePage({ token }: { token: string }) {
             <select
               value={viewing}
               onChange={(e) => void selectVersion(e.target.value)}
-              className="rounded-lg bg-white/90 px-2 py-1 text-[12px] text-neutral-800 shadow outline-none"
+              className="rounded-lg bg-white/90 px-2 py-1 text-xs text-neutral-800 shadow outline-none"
             >
               <option value="">{t("最新版本")}</option>
               {versions.map((version) => (
@@ -328,7 +328,7 @@ export function PublicSharePage({ token }: { token: string }) {
           <h1 className="text-[15px] font-semibold text-neutral-900">
             {t("意见直接留在这里")}
           </h1>
-          <p className="mt-0.5 text-[12px] leading-snug text-neutral-500">
+          <p className="mt-0.5 text-xs leading-snug text-neutral-500">
             {t("选一个元素再写，设计师就知道你说的是哪一块。不需要注册。")}
           </p>
         </div>
@@ -372,18 +372,18 @@ export function PublicSharePage({ token }: { token: string }) {
             </button>
           </div>
         ) : (
-          <p className="text-[12px] text-neutral-500">
+          <p className="text-xs text-neutral-500">
             {t("这个链接只读，不接收意见。")}
           </p>
         )}
 
         <div className="mt-1">
-          <h2 className="mb-1 text-[12px] font-medium text-neutral-700">
+          <h2 className="mb-1 text-xs font-medium text-neutral-700">
             已有意见{" "}
             {payload.comments.length > 0 ? `(${payload.comments.length})` : ""}
           </h2>
           {payload.comments.length === 0 ? (
-            <p className="text-[12px] text-neutral-400">
+            <p className="text-xs text-neutral-400">
               {t("还没有人留言。")}
             </p>
           ) : (
@@ -397,7 +397,7 @@ export function PublicSharePage({ token }: { token: string }) {
                       : "border-neutral-300"
                   }`}
                 >
-                  <div className="flex items-center gap-1 text-[10px] text-neutral-500">
+                  <div className="flex items-center gap-1 text-xs text-neutral-500">
                     <span className="font-medium text-neutral-800">
                       {comment.authorName}
                     </span>
@@ -408,7 +408,7 @@ export function PublicSharePage({ token }: { token: string }) {
                     )}
                     {comment.resolved && <span>{t("已处理")}</span>}
                   </div>
-                  <p className="mt-0.5 text-[12px] leading-snug text-neutral-800">
+                  <p className="mt-0.5 text-xs leading-snug text-neutral-800">
                     {comment.body}
                   </p>
                 </li>

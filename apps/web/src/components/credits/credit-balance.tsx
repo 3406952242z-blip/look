@@ -150,7 +150,7 @@ export function CreditBalance() {
         className="relative flex h-9 w-9 flex-col items-center justify-center gap-0.5 rounded-full transition-colors hover:bg-muted"
       >
         <Sparkles className="h-4 w-4 text-muted-foreground" />
-        <span className="text-[9px] font-medium leading-none text-muted-foreground tabular-nums">
+        <span className="text-xs font-medium leading-none text-muted-foreground tabular-nums">
           {formatCompactBalance(balance)}
         </span>
 
@@ -195,7 +195,7 @@ export function CreditBalance() {
                 {/* Plan badge */}
                 <div className="mb-3 flex items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PLAN_COLORS[plan] ?? PLAN_COLORS.free}`}
+                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${PLAN_COLORS[plan] ?? PLAN_COLORS.free}`}
                   >
                     {plan}
                   </span>

@@ -148,7 +148,7 @@ export function SkillCard({
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={cn(
-              "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+              "shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium",
               CATEGORY_STYLES[skill.category],
             )}
           >
@@ -178,13 +178,13 @@ export function SkillCard({
 
       {/* Footer */}
       <div className="mt-3 flex items-center justify-between">
-        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
           <SourceIcon className="size-3" />
           {sourceLabel}
         </span>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {formattedDate}
           </span>
 

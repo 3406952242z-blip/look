@@ -152,7 +152,7 @@ export function HomeDiscoveryGallery({
                 className="h-full w-full object-cover transition-transform duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform group-hover:scale-[1.03]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-4">
-                <span className="inline-flex rounded-full bg-white/12 px-2 py-1 text-[11px] text-white/85 backdrop-blur-sm">
+                <span className="inline-flex rounded-full bg-white/12 px-2 py-1 text-xs text-white/85 backdrop-blur-sm">
                   {item.categoryLabel}
                 </span>
                 <p className="mt-2 line-clamp-2 text-sm font-medium text-white">

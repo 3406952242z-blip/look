@@ -244,16 +244,27 @@ export function CanvasEditor({
       // 打开后自动适配一次；只在首次、且场景里确实有东西时做，之后不再干扰用户视角。
       if (!fitOnOpenRef.current) {
         fitOnOpenRef.current = true;
-        const elements = (initialContent.elements || []) as any[];
-        if (elements.length > 0) {
-          setTimeout(() => {
+        // 不能只看 initialContent.elements：画布内容是从服务端水合的，
+        // api 就绪这一刻场景常常还是空的，`elements.length > 0` 直接 false，
+        // 于是永远不 fit —— 打开就是 100% 锚在原点，手机上甚至只剩 10%。
+        // 所以轮询等场景真有元素再 fit，最多等 12 拍。
+        // 第一次 fit 时图片可能还没量出真实尺寸，隔一拍再补一次。
+        let fitAttempts = 0;
+        const fitWhenReady = () => {
+          fitAttempts += 1;
+          const scene = (api.getSceneElements?.() ?? []) as any[];
+          if (scene.length > 0) {
             try {
-              api.scrollToContent?.(elements, { fitToContent: true, maxZoom: 1, animate: false });
+              api.scrollToContent?.(scene, { fitToContent: true, maxZoom: 1, animate: false });
             } catch {
-              /* 场景为空或 API 未就绪时忽略 */
+              /* API 未就绪时忽略 */
             }
-          }, 120);
-        }
+            if (fitAttempts < 4) setTimeout(fitWhenReady, 600);
+            return;
+          }
+          if (fitAttempts < 12) setTimeout(fitWhenReady, 400);
+        };
+        setTimeout(fitWhenReady, 200);
         // 接管上一次没跑完的生图作业（刷新/切页留下的僵尸占位框）。
         //
         // 不能在 api 就绪的这一刻只扫一次：那时场景常常还是空的（画布内容

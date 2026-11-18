@@ -163,7 +163,7 @@ export function MessageMentionPicker({
           if (!sectionItems.length) return null;
           return (
             <div key={kind} className="mb-2 last:mb-0">
-              <div className="mb-1.5 px-1 text-[11px] font-medium text-muted-foreground">
+              <div className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">
                 {groupTitle(kind)}
               </div>
               {sectionItems.map((item) => (
@@ -182,18 +182,18 @@ export function MessageMentionPicker({
                       {itemLabel(item)}
                     </div>
                     {item.kind === "brand-kit-asset" && (
-                      <div className="truncate text-[11px] text-muted-foreground">
+                      <div className="truncate text-xs text-muted-foreground">
                         {item.assetType}
                         {item.textContent ? ` · ${item.textContent}` : ""}
                       </div>
                     )}
                     {item.kind === "image-model" && item.description && (
-                      <div className="truncate text-[11px] text-muted-foreground">
+                      <div className="truncate text-xs text-muted-foreground">
                         {item.description}
                       </div>
                     )}
                     {item.kind === "skill" && item.description && (
-                      <div className="truncate text-[11px] text-muted-foreground">
+                      <div className="truncate text-xs text-muted-foreground">
                         {item.description}
                       </div>
                     )}
@@ -240,7 +240,7 @@ function PickerLeadingVisual({ item }: { item: MessageMentionPickerItem }) {
   }
 
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-[10px] font-medium uppercase text-muted-foreground">
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-xs font-medium uppercase text-muted-foreground">
       {item.kind === "brand-kit-asset"
         ? item.assetType.slice(0, 2)
         : item.kind === "skill"

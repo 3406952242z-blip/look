@@ -187,7 +187,7 @@ export function CanvaImportPanel({
             <h2 className="text-sm font-semibold text-foreground">
               {t("从可画导入")}
             </h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t(
                 "挑一个可画设计，直接出分层 PSD —— 文字仍是可编辑文字，不是截图",
               )}
@@ -235,12 +235,12 @@ export function CanvaImportPanel({
                   href="https://www.canva.com/developers/"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] text-muted-foreground underline"
+                  className="text-xs text-muted-foreground underline"
                 >
                   {t("去 Canva 开发者后台拿令牌 →")}
                 </a>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t(
                   "需要的权限：design:meta:read（列设计）、design:content:read（导出）。",
                 )}
@@ -272,7 +272,7 @@ export function CanvaImportPanel({
                   type="button"
                   onClick={() => void handleDisconnect()}
                   disabled={busy === "disconnect"}
-                  className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] text-muted-foreground"
+                  className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground"
                 >
                   {t("断开")}
                 </button>
@@ -281,10 +281,10 @@ export function CanvaImportPanel({
                 <div className="rounded-lg border border-border bg-background/60 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-foreground">
+                      <p className="text-xs font-medium text-foreground">
                         {t("把这张画布推到可画")}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {t(
                           "导成分层 PSD 后导入，可画里变成可编辑设计（客户不装 PS 也能改）",
                         )}
@@ -294,7 +294,7 @@ export function CanvaImportPanel({
                       type="button"
                       onClick={() => void handlePush()}
                       disabled={busy !== null}
-                      className="shrink-0 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background disabled:opacity-50"
+                      className="shrink-0 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background disabled:opacity-50"
                     >
                       {busy === "push" ? t("推送中…") : t("推送到可画")}
                     </button>
@@ -304,7 +304,7 @@ export function CanvaImportPanel({
                       href={pushedUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 block truncate text-[11px] text-muted-foreground underline"
+                      className="mt-1 block truncate text-xs text-muted-foreground underline"
                     >
                       {t("打开可画设计 →")} {pushedUrl}
                     </a>
@@ -312,7 +312,7 @@ export function CanvaImportPanel({
                 </div>
               )}
               {expiresAt && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t("令牌到期")}：{new Date(expiresAt).toLocaleString()}
                 </p>
               )}
@@ -346,7 +346,7 @@ export function CanvaImportPanel({
                       type="button"
                       onClick={() => void handleLayer(design)}
                       disabled={busy !== null}
-                      className="rounded-lg border border-border px-2.5 py-1 text-[11px] text-foreground/80 disabled:opacity-50"
+                      className="rounded-lg border border-border px-2.5 py-1 text-xs text-foreground/80 disabled:opacity-50"
                     >
                       {busy === design.id ? t("分层中…") : t("分层")}
                     </button>
@@ -357,7 +357,7 @@ export function CanvaImportPanel({
           )}
 
           {error && (
-            <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-[11px] text-destructive">
+            <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {error}
             </p>
           )}

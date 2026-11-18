@@ -464,20 +464,20 @@ function ChannelsCard({
               <span className="max-w-[240px] truncate text-xs text-muted-foreground">
                 {item.baseUrl}
               </span>
-              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                 {item.keyMasked}
               </span>
               {item.models.length > 0 ? (
                 item.models.slice(0, 3).map((m) => (
                   <span
                     key={m}
-                    className="rounded border border-border px-1.5 py-0.5 text-[11px] text-foreground/70"
+                    className="rounded border border-border px-1.5 py-0.5 text-xs text-foreground/70"
                   >
                     {m}
                   </span>
                 ))
               ) : (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {zh ? "不参与分流" : "not routed"}
                 </span>
               )}
@@ -613,7 +613,7 @@ function ApiCard({
         <span className="text-sm font-medium">{title}</span>
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[10px] font-medium",
+            "rounded-full px-2 py-0.5 text-xs font-medium",
             configured
               ? "bg-green-500/10 text-green-600"
               : "bg-muted text-muted-foreground",
@@ -625,13 +625,13 @@ function ApiCard({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto h-7 rounded-md border px-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="ml-auto h-7 rounded-md border px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
             {clearLabel}
           </button>
         )}
       </div>
-      <p className="mb-2.5 text-[11px] text-muted-foreground">{hint}</p>
+      <p className="mb-2.5 text-xs text-muted-foreground">{hint}</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {fields.map((f) => (
           <Field key={f.label} {...f} />
@@ -654,11 +654,11 @@ function ComingSoonCard({
         <span className="text-sm font-medium text-muted-foreground">
           {title}
         </span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
           {t("即将支持")}
         </span>
       </div>
-      <p className="text-[11px] text-muted-foreground">{desc}</p>
+      <p className="text-xs text-muted-foreground">{desc}</p>
     </div>
   );
 }

@@ -125,7 +125,7 @@ export function ProjectList({
                 {project.name}
               </div>
             </div>
-            <div className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
+            <div className="mt-0.5 text-xs text-muted-foreground sm:text-xs">
               更新于 {formatDate(project.updatedAt)}
             </div>
           </Link>

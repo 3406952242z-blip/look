@@ -62,7 +62,7 @@ function FileTreeItem({ file }: { file: SkillFileEntry }) {
         <span className="truncate">{file.filePath}</span>
       </button>
       {expanded && (
-        <pre className="px-3 pb-2 font-mono text-[11px] leading-relaxed text-muted-foreground whitespace-pre-wrap break-words max-h-48 overflow-auto border-t border-border bg-secondary/50">
+        <pre className="px-3 pb-2 font-mono text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words max-h-48 overflow-auto border-t border-border bg-secondary/50">
           {file.content}
         </pre>
       )}
@@ -147,7 +147,7 @@ export function SkillDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {skill.name}
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               <SourceIcon className="size-3" />
               {sourceLabel}
             </span>
@@ -358,7 +358,7 @@ export function SkillDetailDialog({
         </DialogFooter>
 
         {/* Created date small note */}
-        <p className="text-center text-[10px] text-muted-foreground">
+        <p className="text-center text-xs text-muted-foreground">
           创建于 {createdDate}
         </p>
       </DialogContent>

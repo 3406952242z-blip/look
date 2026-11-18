@@ -137,7 +137,7 @@ function LayerThumbnail({
   }
 
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-[11px] leading-none text-muted-foreground">
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-muted text-xs leading-none text-muted-foreground">
       {icon}
     </div>
   );
@@ -169,7 +169,7 @@ const LayerRow = memo(function LayerRow({
         onClick={handleClick}
       >
         <LayerThumbnail el={el} files={files} />
-        <span className="flex-1 truncate text-[11px] text-foreground min-w-0">
+        <span className="flex-1 truncate text-xs text-foreground min-w-0">
           {elLabel(el)}
         </span>
         <div className="flex items-center gap-0.5">

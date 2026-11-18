@@ -70,7 +70,7 @@ export function ProviderHealth() {
           type="button"
           onClick={() => void load(true)}
           disabled={loading}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-border px-3 text-[12px] text-foreground/70 transition-colors hover:border-foreground/30 disabled:opacity-40"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-border px-3 text-xs text-foreground/70 transition-colors hover:border-foreground/30 disabled:opacity-40"
         >
           {loading ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -96,7 +96,7 @@ export function ProviderHealth() {
                   <span className={`size-1.5 shrink-0 rounded-full ${style.dot}`} />
                   <span className={`truncate text-[13px] ${style.text}`}>{p.label}</span>
                 </span>
-                <span className="shrink-0 text-[12px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {p.state === "ok"
                     ? t("正常")
                     : p.state === "invalid_key"

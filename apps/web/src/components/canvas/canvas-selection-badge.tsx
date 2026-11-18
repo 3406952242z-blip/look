@@ -76,12 +76,12 @@ export function CanvasSelectionBadge({
 
   return (
     <div
-      className="pointer-events-none absolute z-30 flex items-center gap-1.5 whitespace-nowrap rounded-md border-[0.5px] border-border bg-card/95 px-2 py-1 text-[11px] shadow-card backdrop-blur"
+      className="pointer-events-none absolute z-30 flex items-center gap-1.5 whitespace-nowrap rounded-md border-[0.5px] border-border bg-card/95 px-2 py-1 text-xs shadow-card backdrop-blur"
       style={{ left: badge.x, top: badge.y }}
       aria-hidden="true"
     >
       {badge.isAI && (
-        <span className="rounded bg-accent px-1 py-px text-[9px] font-semibold text-accent-foreground">
+        <span className="rounded bg-accent px-1 py-px text-xs font-semibold text-accent-foreground">
           {t("AI生成")}
         </span>
       )}
@@ -91,7 +91,7 @@ export function CanvasSelectionBadge({
         </span>
       )}
       {badge.model && (
-        <span className="rounded bg-muted px-1 py-px text-[10px] text-muted-foreground">
+        <span className="rounded bg-muted px-1 py-px text-xs text-muted-foreground">
           {badge.model}
         </span>
       )}

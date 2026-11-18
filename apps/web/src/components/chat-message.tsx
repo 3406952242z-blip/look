@@ -413,7 +413,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 flex w-fit items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-1 flex w-fit items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           title={t("重发上一条消息")}
         >
           <svg

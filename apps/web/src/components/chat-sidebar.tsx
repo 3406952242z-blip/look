@@ -1243,7 +1243,7 @@ export function ChatSidebar({
       {!ws.connected && (
         <div className="flex items-center gap-2 px-4 py-2 bg-muted border-b border-border">
           <div className="h-2 w-2 rounded-full bg-red-500 animate-[pulse_1.2s_ease-in-out_infinite]" />
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t("连接已断开，正在重连...")}
           </span>
         </div>
@@ -1331,7 +1331,7 @@ export function ChatSidebar({
           <button
             type="button"
             onClick={() => setSkillMenuOpen((v) => !v)}
-            className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+            className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
               skillMenuOpen
                 ? "border-foreground/30 bg-muted text-foreground"
                 : "border-border text-muted-foreground hover:text-foreground"
@@ -1353,7 +1353,7 @@ export function ChatSidebar({
             {t("技能")}
           </button>
           {messageMentions.some((m) => m.mentionType === "skill") && (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               已附加{" "}
               {messageMentions.filter((m) => m.mentionType === "skill").length}{" "}
               个
@@ -1383,10 +1383,10 @@ export function ChatSidebar({
                         : "border-border hover:bg-muted"
                     }`}
                   >
-                    <span className="block text-[12px] font-semibold text-foreground">
+                    <span className="block text-xs font-semibold text-foreground">
                       {meta.label}
                     </span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {meta.hint}
                     </span>
                   </button>
@@ -1397,7 +1397,7 @@ export function ChatSidebar({
               type="button"
               onClick={handleDistillSkill}
               disabled={distillBusy}
-              className="mt-1.5 w-full rounded-lg border border-dashed border-border px-2 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-60"
+              className="mt-1.5 w-full rounded-lg border border-dashed border-border px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-60"
             >
               {distillBusy ? "正在沉淀这段对话…" : "把这段对话存为技能"}
             </button>

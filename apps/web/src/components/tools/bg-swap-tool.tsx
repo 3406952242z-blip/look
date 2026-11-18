@@ -136,10 +136,10 @@ export function BackgroundSwapTool({ img }: { img: HTMLImageElement }) {
             aria-label={t("换背景预览")}
           />
         </div>
-        <p className="font-mono text-[11px] text-muted-foreground">
+        <p className="font-mono text-xs text-muted-foreground">
           {t("预览")} {outPx} · {t("下载按原始尺寸，上限")} {OUTPUT_SIDE}px
         </p>
-        <p className="text-[11.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("白棚照片最准；灰底或带投影的图，先用画布里的 AI 去背再进来。")}
         </p>
       </div>
@@ -161,7 +161,7 @@ export function BackgroundSwapTool({ img }: { img: HTMLImageElement }) {
                 key={m.key}
                 type="button"
                 onClick={() => setMode(m.key)}
-                className={`h-8 rounded-md border text-[11px] transition-colors ${
+                className={`h-8 rounded-md border text-xs transition-colors ${
                   mode === m.key
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-foreground/70 hover:text-foreground"
