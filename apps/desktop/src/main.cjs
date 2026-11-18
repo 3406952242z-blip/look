@@ -37,8 +37,37 @@ const LOG_FILE = path.join(LOG_DIR, 'desktop.log');
 function log(...parts) {
   const line = `[${new Date().toISOString()}] ${parts.join(' ')}`;
   try { appendFileSync(LOG_FILE, line + '\n'); } catch {}
-  try { console.log(line); } catch {}
+  // GUI 进程的 stdout 随时会断：从控制台启动后关掉控制台、被计划任务/IDE 拉起、
+  // 父进程退出，都会让管道变成 EPIPE。EPIPE 是 stream 的异步 'error' 事件，
+  // 外面包 try/catch 抓不到，会冒成 uncaughtException 弹
+  // 「A JavaScript error occurred in the main process」的红叉框，
+  // 用户第一反应就是「软件坏了」——日志写不出去不该是一个可见故障。
+  if (process.stdout && process.stdout.writable) {
+    try { console.log(line); } catch {}
+  }
 }
+
+// 显式吞掉管道错误。放在模块顶层，早于任何可能写 stdout 的代码。
+const PIPE_ERRORS = new Set(['EPIPE', 'ERR_STREAM_DESTROYED', 'ECONNRESET']);
+for (const stream of [process.stdout, process.stderr]) {
+  if (!stream || typeof stream.on !== 'function') continue;
+  stream.on('error', (err) => {
+    if (PIPE_ERRORS.has(err && err.code)) return;
+    try { appendFileSync(LOG_FILE, `[stream:error] ${err && err.message}\n`); } catch {}
+  });
+}
+
+// 最后一道网：任何未捕获异常都不要弹红叉框。
+// 管道类错误直接忽略（已经记过日志了）；其他真错误落盘，窗口留着让用户能继续操作。
+process.on('uncaughtException', (err) => {
+  if (err && PIPE_ERRORS.has(err.code)) return;
+  try { appendFileSync(LOG_FILE, `[uncaughtException] ${err && err.stack ? err.stack : err}\n`); } catch {}
+});
+process.on('unhandledRejection', (reason) => {
+  const code = reason && reason.code;
+  if (code && PIPE_ERRORS.has(code)) return;
+  try { appendFileSync(LOG_FILE, `[unhandledRejection] ${reason && reason.stack ? reason.stack : reason}\n`); } catch {}
+});
 
 // 本地密钥由 start-local.mjs 首次运行时生成并持久化。
 function loadLocalKeys() {
