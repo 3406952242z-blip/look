@@ -592,3 +592,39 @@
 .excalidraw .App-toolbar [data-testid="toolbar-laser"] {
   display: none !important;
 }
+
+/* ---------------------------------------------------------------------------
+ * 滚动条
+ *
+ * Chromium 默认滚动条在这个极简界面里是一根 17px 的灰色铁条（截图里尤其刺眼，
+ * 它会压住右上角那组控件）。细一点、圆头、半透明，滚的时候才明显。
+ * ------------------------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0 0 0 / 0.16) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: oklch(0 0 0 / 0.14);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0 0 0 / 0.26);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

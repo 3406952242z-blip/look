@@ -52,16 +52,25 @@ def main() -> int:
     kill_look()
 
     # --- web -----------------------------------------------------------
+    # 用 robocopy 而不是 shutil.copytree：在 Windows 上 copytree 曾漏掉
+    # prerender-manifest.json / export-marker.json / images-manifest.json 这几个
+    # 小 json（目标目录里就是没有），Next 启动立刻 ENOENT 退出。robocopy /MIR
+    # 会做完整镜像并校验，rc<8 即成功。
     web_dst = RES / "web/.next-standalone"
-    if web_dst.exists():
-        shutil.rmtree(web_dst, ignore_errors=True)
-    shutil.copytree(
-        ROOT / "apps/web/.next-standalone",
-        web_dst,
-        ignore=shutil.ignore_patterns("cache"),
-        dirs_exist_ok=True,
-    )
-    log(f"web 已覆盖（BUILD_ID = {(web_dst / 'BUILD_ID').read_text(encoding='utf-8').strip()}）")
+    rc = subprocess.run(
+        ["robocopy", str(ROOT / "apps/web/.next-standalone"), str(web_dst),
+         "/MIR", "/XD", "cache", "/NFL", "/NDL", "/NJH", "/NJS", "/R:2", "/W:2"],
+        capture_output=True,
+    ).returncode
+    if rc >= 8:
+        log(f"robocopy 失败 rc={rc}")
+        return 1
+    for must in ("BUILD_ID", "prerender-manifest.json", "routes-manifest.json",
+                 "required-server-files.json", "images-manifest.json"):
+        if not (web_dst / must).exists():
+            log(f"缺关键文件 {must} —— 中止，别启动半成品")
+            return 1
+    log(f"web 已镜像（BUILD_ID = {(web_dst / 'BUILD_ID').read_text(encoding='utf-8').strip()}）")
 
     # --- server 源码 ---------------------------------------------------
     for rel in ("http/skills.ts", "http/skills-marketplace.ts"):
@@ -99,7 +108,7 @@ def main() -> int:
     subprocess.Popen([str(APP / "Look.exe")])
     log("Look.exe 已启动，等待服务就绪…")
 
-    deadline = time.time() + 200
+    deadline = time.time() + 300
     while time.time() < deadline:
         if alive(3003, "/api/health") and alive(3100, "/build-id"):
             log("3003 /api/health 200 · 3100 /build-id 200")

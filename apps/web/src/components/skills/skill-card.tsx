@@ -65,6 +65,8 @@ function ToggleSwitch({
   onChange: (next: boolean) => void;
 }) {
   return (
+    // 轨道视觉是 44x24，但触控区必须 44x44 —— 外面套一层 size-11，
+    // 否则手机上这个开关只有 24px 高，点不中。
     <button
       type="button"
       role="switch"
@@ -74,16 +76,20 @@ function ToggleSwitch({
         e.stopPropagation();
         onChange(!checked);
       }}
-      className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200",
-        checked ? "bg-primary" : "bg-white/85 ring-1 ring-black/10",
-      )}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center"
     >
-      <motion.span
-        className="pointer-events-none block size-5 rounded-full bg-white shadow-sm"
-        animate={{ x: checked ? 22 : 2 }}
-        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      />
+      <span
+        className={cn(
+          "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200",
+          checked ? "bg-primary" : "bg-white/85 ring-1 ring-black/10",
+        )}
+      >
+        <motion.span
+          className="pointer-events-none block size-5 rounded-full bg-white shadow-sm"
+          animate={{ x: checked ? 22 : 2 }}
+          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        />
+      </span>
     </button>
   );
 }
@@ -172,7 +178,7 @@ export function SkillCard({
       <div className="relative">
         <SkillCover skill={skill} />
 
-        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm backdrop-blur">
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm backdrop-blur">
           {t(CATEGORY_LABEL_KEY[skill.category])}
         </span>
 
@@ -228,7 +234,7 @@ export function SkillCard({
           </DropdownMenu>
         </div>
 
-        <p className="mt-1 line-clamp-1 text-xs leading-5 text-muted-foreground">
+        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
           {skill.description}
         </p>
 

@@ -81,6 +81,7 @@ export function HomeSkillFloor() {
         </Link>
       </header>
 
+      <div className="relative">
       <div className="-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {skills.map((skill) => (
           <Link
@@ -98,7 +99,7 @@ export function HomeSkillFloor() {
               />
               <span
                 className={cn(
-                  "absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm backdrop-blur",
+                  "absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-foreground shadow-sm backdrop-blur",
                 )}
               >
                 {t(CATEGORY_LABEL_KEY[skill.category])}
@@ -108,12 +109,15 @@ export function HomeSkillFloor() {
               <p className="line-clamp-1 text-[15px] font-semibold leading-6 text-foreground">
                 {skill.name}
               </p>
-              <p className="mt-0.5 line-clamp-1 text-xs leading-5 text-muted-foreground">
+              <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
                 {skill.description}
               </p>
             </div>
           </Link>
         ))}
+      </div>
+      {/* 右缘淡出：横向滚动露半张卡是提示，硬切一刀就只是被裁坏了 */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-16 bg-gradient-to-l from-background to-transparent sm:block" />
       </div>
     </motion.section>
   );

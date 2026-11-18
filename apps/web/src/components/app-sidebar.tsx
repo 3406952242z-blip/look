@@ -195,7 +195,7 @@ export function AppSidebar() {
   return (
     <>
       {/* Desktop sidebar rail -- hidden below md */}
-      <aside className="hidden md:flex h-screen w-[88px] flex-col items-center gap-1.5 border-r border-border bg-card py-4">
+      <aside className="hidden h-screen w-[88px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r border-border bg-card py-4 md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Logo */}
         <Link
           href="/home"
