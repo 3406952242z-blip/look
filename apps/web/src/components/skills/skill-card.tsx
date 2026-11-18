@@ -36,6 +36,12 @@ const CATEGORY_TINT: Record<SkillCategory, string> = {
   custom: "bg-muted text-muted-foreground",
 };
 
+/**
+ * 使用量 / 收藏量共用同一个压缩口径。
+ * 本地自用库这两个数字都从 0 起，所以卡片是「有才显示」，不是永远挂一个 0。
+ */
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
 export const CATEGORY_LABEL_KEY: Record<SkillCategory, string> = {
   brand: "品牌",
   delivery: "设计交付",
@@ -104,7 +110,7 @@ function SkillCover({ skill }: { skill: SkillListItem }) {
   const showImage = Boolean(skill.coverUrl) && !broken;
 
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-muted">
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -170,6 +176,7 @@ export function SkillCard({
   );
 
   const usage = skill.usageCount ?? 0;
+  const favorites = skill.favoriteCount ?? 0;
 
   return (
     <motion.div
@@ -254,9 +261,13 @@ export function SkillCard({
           {usage > 0 && (
             <>
               <span aria-hidden>·</span>
-              <span className="shrink-0 tabular-nums">
-                {usage >= 1000 ? `${(usage / 1000).toFixed(1)}k` : usage}
-              </span>
+              <span className="shrink-0 tabular-nums">{compact(usage)}</span>
+            </>
+          )}
+          {favorites > 0 && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="shrink-0 tabular-nums">{compact(favorites)}</span>
             </>
           )}
           {onToggleFavorite && (

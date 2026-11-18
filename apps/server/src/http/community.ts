@@ -400,7 +400,38 @@ export async function registerCommunityRoutes(
           )
         : [];
       const values = payload.values;
-      const prompt = `Use the ${skill.name} skill.\nInputs:\n${inputs.map((item) => `- ${item.label ?? item.key ?? "input"}: ${values[item.key ?? ""] ?? "(not provided)"}`).join("\n")}\nOutputs:\n${outputs.map((item) => `- ${item}`).join("\n")}`;
+      /**
+       * 这段 prompt 会原样落到首页输入框里，是「试用」唯一看得见的东西。
+       * 旧版是 Use the X skill / Inputs / Outputs 三行硬模板，字段空着就写
+       * (not provided) —— 模型收到的是一张表格，用户收到的是不知道该填什么。
+       * 现在按「已给的 / 还缺的 / 做完要交的 / 人家通常怎么说」分开写：
+       * 缺的字段不是噪音，是让模型先开口问，而不是自己编一个品牌名。
+       */
+      const filled = (key?: string) => (values[key ?? ""] ?? "").trim();
+      const given = inputs.filter((item) => filled(item.key));
+      const missing = inputs.filter((item) => !filled(item.key));
+      const lines: string[] = [`用「${skill.name}」这个技能。`];
+      if (given.length > 0) {
+        lines.push("", "用户已经给了：");
+        for (const item of given) {
+          lines.push(`- ${item.label ?? item.key}: ${filled(item.key)}`);
+        }
+      }
+      if (missing.length > 0) {
+        lines.push("", "还缺这些，先问用户，不要自己编：");
+        for (const item of missing) lines.push(`- ${item.label ?? item.key}`);
+      } else if (inputs.length > 0) {
+        lines.push("", "需要的都齐了，直接开工。");
+      }
+      if (outputs.length > 0) {
+        lines.push("", "做完给我：");
+        for (const out of outputs) lines.push(`- ${out}`);
+      }
+      if (examples.length > 0) {
+        lines.push("", "用户平时会这么说（参考语气，不必照抄）：");
+        for (const example of examples.slice(0, 2)) lines.push(`“${example}”`);
+      }
+      const prompt = lines.join("\n");
       const brief = {
         skill: { slug: skill.slug, name: skill.name },
         inputs: values,
@@ -408,6 +439,21 @@ export async function registerCommunityRoutes(
         examples,
         prompt,
       };
+      // 使用量：这里是「技能被拿来用」的唯一入口，brief 和 canvas 都算一次。
+      // 走 admin —— user client 受 RLS 限制，更新不是自己创建的 skills 行会被静默吞掉。
+      // 计数是运营数据，失败不该让试用链断掉，所以绝不往外抛。
+      try {
+        const admin = options.getAdminClient();
+        const { data: current } = await untypedFrom(admin, "skills")
+          .select("usage_count")
+          .eq("id", skill.id)
+          .maybeSingle();
+        await untypedFrom(admin, "skills")
+          .update({ usage_count: (current?.usage_count ?? 0) + 1 })
+          .eq("id", skill.id);
+      } catch {
+        /* 计数失败不影响试用 */
+      }
       if (payload.action === "brief") return reply.send({ brief });
       const project = await options.projectService.createProject(user, {
         name: `${skill.name} brief`,
