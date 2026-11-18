@@ -9,6 +9,7 @@
 import {
   Box,
   Film,
+  PlugZap,
   ImageIcon,
   KeyRound,
   Loader2,
@@ -19,7 +20,11 @@ import {
 import { useEffect, useState } from "react";
 
 import { useLocale } from "@/lib/i18n";
-import { fetchUserApiConfig, saveUserApiConfig } from "@/lib/server-api";
+import {
+  fetchUserApiConfig,
+  saveUserApiConfig,
+  testUserApiConnection,
+} from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 
 interface MyApiSectionProps {
@@ -44,6 +49,12 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
   const [agentApiKey, setAgentApiKey] = useState("");
   const [agentModel, setAgentModel] = useState("");
   const [agentConfigured, setAgentConfigured] = useState(false);
+
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,6 +119,23 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
     }
   };
 
+  const handleTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await testUserApiConnection(accessToken, {
+        kind: "image",
+        ...(imageBaseUrl.trim() ? { baseUrl: imageBaseUrl.trim() } : {}),
+        ...(imageApiKey.trim() ? { apiKey: imageApiKey.trim() } : {}),
+      });
+      setTestResult({ ok: result.ok, message: result.message });
+    } catch {
+      setTestResult({ ok: false, message: zh ? "测试请求失败" : "Test failed" });
+    } finally {
+      setTesting(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="text-sm text-muted-foreground">
@@ -124,7 +152,7 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
       </div>
       <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
         {zh
-          ? "支持 OpenAI 兼容协议（Chat Completions / Images）。填入你自己的服务商后，对应能力走你的 key，不消耗平台积分；留空则使用平台默认。"
+          ? "任意 OpenAI 兼容服务商都能接：官方、中转站、自建网关、本地 Ollama/vLLM 都行 —— 只要它实现了 Chat Completions / Images 协议。填进去之后对应能力走你的 key，不消耗平台积分；留空就用平台默认。"
           : "OpenAI-compatible protocol (Chat Completions / Images). Your own keys power the matching capability and never consume platform credits; leave blank to use the platform default."}
       </p>
 
@@ -246,9 +274,33 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
           )}
           {zh ? "保存配置" : "Save"}
         </button>
+        <button
+          type="button"
+          onClick={handleTest}
+          disabled={testing || loading}
+          className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+        >
+          {testing ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <PlugZap className="size-4" />
+          )}
+          {zh ? "测试连接" : "Test"}
+        </button>
         {saved && (
           <span className="text-xs text-green-600">
             {zh ? "已保存" : "Saved"}
+          </span>
+        )}
+        {testResult && (
+          <span
+            className={
+              testResult.ok
+                ? "text-xs text-green-600"
+                : "text-xs text-amber-600"
+            }
+          >
+            {testResult.message}
           </span>
         )}
       </div>

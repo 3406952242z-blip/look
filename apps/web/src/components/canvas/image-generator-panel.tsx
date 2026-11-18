@@ -430,7 +430,16 @@ export function ImageGeneratorPanel({
                     <span className="flex-1 text-foreground">
                       {m.displayName}
                       {m.accessible === false && (
-                        <Lock className="ml-1 inline h-2.5 w-2.5 text-muted-foreground" />
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                          <Lock className="h-2.5 w-2.5" />
+                          {m.reason === "key_invalid"
+                            ? t("key 失效")
+                            : m.reason === "no_key"
+                              ? t("没配 key")
+                              : m.reason === "unreachable"
+                                ? t("连不上")
+                                : t("当前档位不可用")}
+                        </span>
                       )}
                     </span>
                     {typeof m.creditCost === "number" && (

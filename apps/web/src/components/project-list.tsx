@@ -100,7 +100,7 @@ export function ProjectList({
 
             {/* Thumbnail */}
             <div className="aspect-[395/227] w-full overflow-hidden rounded-lg bg-muted [&_img]:transition-transform [&_img]:duration-[240ms] [&_img]:ease-[cubic-bezier(0.23,1,0.32,1)] [&_img]:will-change-transform group-hover:[&_img]:scale-[1.03]">
-              {project.thumbnailUrl && (
+              {project.thumbnailUrl ? (
                 <img
                   src={project.thumbnailUrl}
                   alt={project.name}
@@ -111,6 +111,12 @@ export function ProjectList({
                       "none";
                   }}
                 />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:14px_14px]">
+                  <span className="select-none text-2xl font-medium text-muted-foreground/40">
+                    {project.name.trim().charAt(0) || "L"}
+                  </span>
+                </div>
               )}
             </div>
             {/* Info */}

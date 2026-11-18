@@ -536,8 +536,37 @@ export type ImageModelInfo = {
   iconUrl?: string;
   creditCost?: number;
   accessible?: boolean;
+  /** 不可用的真实原因：no_key / key_invalid / unreachable / plan（null = 可用） */
+  reason?: string | null;
+  /** 这个供应商的 key 去哪拿 */
+  keyHint?: string;
   minTier?: string;
 };
+
+export type ApiConnectionTestResult = {
+  ok: boolean;
+  reason: string;
+  message: string;
+  status?: number;
+  modelCount?: number | null;
+};
+
+/**
+ * 拿配置好的 base_url + key 打一次 /models，把「到底通不通」变成一次点击。
+ * 没保存的新值也能先试 —— 用户改完地址先验证再保存，比存进去再排查省事。
+ */
+export async function testUserApiConnection(
+  accessToken: string,
+  payload: { kind?: "image" | "agent"; baseUrl?: string; apiKey?: string },
+): Promise<ApiConnectionTestResult> {
+  const response = await fetch(`${getServerBaseUrl()}/api/user-api-config/test`, {
+    method: "POST",
+    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as ApiConnectionTestResult;
+}
 
 export async function fetchImageModels(): Promise<{
   models: ImageModelInfo[];

@@ -41,8 +41,7 @@ export function ProvidersSection() {
       <p className="mb-4 text-sm text-muted-foreground">
         {t("密钥只保存在本机")}{" "}
         <code className="rounded bg-muted px-1">.env.local</code>{" "}
-        中，不会进入数据库或 git。改完 .env.local 后重启{" "}
-        <code className="rounded bg-muted px-1">pnpm dev</code> {t("生效。")}
+        中，不会进入数据库或 git。改完 .env.local 后重启 Look {t("生效。")}
       </p>
 
       <div className="space-y-3">

@@ -1192,6 +1192,10 @@ export const EN_DICT: Record<string, string> = {
     "This image does not have a white background — the threshold removed only",
   "，现在只做了裁边和留白。要去背请到画布选中这张图，用工具栏的「去背」。":
     ", so all it did was trim and pad. To remove the background, select the image on the canvas and use 去背 in the toolbar.",
+  "没配 key": "No API key",
+  "当前档位不可用": "Not in your plan",
+  "已配置未验证": "Configured (unverified)",
+  "测试连接": "Test connection",
 };
 
 export const ZH_DICT: Record<string, string> = {

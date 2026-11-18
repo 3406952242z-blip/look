@@ -458,7 +458,7 @@ export default function HomePage() {
                 </button>
                 {/* Thumbnail */}
                 <div className="aspect-[395/227] w-full overflow-hidden rounded-lg bg-muted">
-                  {project.thumbnailUrl && (
+                  {project.thumbnailUrl ? (
                     <img
                       src={project.thumbnailUrl}
                       alt=""
@@ -469,6 +469,14 @@ export default function HomePage() {
                           "none";
                       }}
                     />
+                  ) : (
+                    /* 空画布没有图可当封面 —— 用点阵 + 首字母占位，
+                       比一块纯灰更能认出这是哪个项目 */
+                    <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:14px_14px]">
+                      <span className="select-none text-2xl font-medium text-muted-foreground/40">
+                        {project.name.trim().charAt(0) || "L"}
+                      </span>
+                    </div>
                   )}
                 </div>
                 {/* Info */}

@@ -17,8 +17,10 @@ import { useLocale } from "@/lib/i18n";
 type ProviderStatus = {
   id: string;
   label: string;
-  state: "ok" | "invalid_key" | "not_configured" | "unreachable";
+  state: "ok" | "invalid_key" | "not_configured" | "unverified" | "unreachable";
   detail: string;
+  /** 这个 key 去哪拿 —— 未配置时直接摆在界面上，别让用户自己去猜 */
+  hint?: string;
   checkedAt: string;
 };
 
@@ -26,6 +28,7 @@ const STATE_STYLE: Record<ProviderStatus["state"], { dot: string; text: string }
   ok: { dot: "bg-emerald-500", text: "text-foreground" },
   invalid_key: { dot: "bg-red-500", text: "text-foreground" },
   unreachable: { dot: "bg-amber-500", text: "text-foreground" },
+  unverified: { dot: "bg-sky-500", text: "text-foreground" },
   not_configured: { dot: "bg-muted-foreground/40", text: "text-muted-foreground" },
 };
 
@@ -100,8 +103,11 @@ export function ProviderHealth() {
                       ? t("key 失效")
                       : p.state === "not_configured"
                         ? t("未配置")
-                        : t("连不上")}
+                        : p.state === "unverified"
+                          ? t("已配置未验证")
+                          : t("连不上")}
                   {p.detail ? ` · ${p.detail}` : ""}
+                  {p.state === "not_configured" && p.hint ? ` · ${p.hint}` : ""}
                 </span>
               </li>
             );
