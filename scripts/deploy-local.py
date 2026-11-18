@@ -72,13 +72,50 @@ def main() -> int:
             return 1
     log(f"web 已镜像（BUILD_ID = {(web_dst / 'BUILD_ID').read_text(encoding='utf-8').strip()}）")
 
+    # --- public ---------------------------------------------------------
+    # Next standalone 从 process.cwd()/public 找静态文件，而 server.js 里
+    # process.chdir(__dirname) → cwd 就是 RES/web/。所以 public 必须放在
+    # RES/web/public。这条链路以前没人管：logo.svg 能用是因为它跟着旧构建
+    # 一起躺在那儿，新加的文件在仓库里、在 .next-standalone 里都看得见，
+    # 装机版就是 404。而且 Next 在启动时就把 public 清单吃进内存，所以
+    # 光拷文件不重启照样 404 —— 必须重启一次才认。
+    pub_dst = RES / "web/public"
+    rc = subprocess.run(
+        ["robocopy", str(ROOT / "apps/web/public"), str(pub_dst),
+         "/MIR", "/NFL", "/NDL", "/NJH", "/NJS", "/R:2", "/W:2"],
+        capture_output=True,
+    ).returncode
+    if rc >= 8:
+        log(f"robocopy public 失败 rc={rc}")
+        return 1
+    log(f"public 已镜像（{len(list(pub_dst.iterdir()))} 项）")
+
     # --- server 源码 ---------------------------------------------------
-    for rel in ("http/skills.ts", "http/skills-marketplace.ts"):
-        src = ROOT / "apps/server/src" / rel
-        dst = RES / "server/src" / rel
-        if src.exists() and dst.exists():
-            shutil.copy2(src, dst)
-            log(f"server/src/{rel} 已更新")
+    # 整目录镜像，不再维护白名单。白名单漏过 community.ts 一次：改了 prompt
+    # 模板、typecheck 全绿、日志说「部署成功」，装到机器上的还是旧逻辑 —— 这种
+    # 沉默的错配比构建失败更难查。robocopy /MIR 与 web 走同一套口径。
+    src_dir = ROOT / "apps/server/src"
+    dst_dir = RES / "server/src"
+    if src_dir.exists() and dst_dir.exists():
+        rc = subprocess.run(
+            [
+                "robocopy",
+                str(src_dir),
+                str(dst_dir),
+                "/MIR",
+                "/NFL",
+                "/NDL",
+                "/NJH",
+                "/NJS",
+                "/R:1",
+                "/W:1",
+            ],
+            capture_output=True,
+        ).returncode
+        if rc >= 8:
+            log(f"robocopy server/src 失败 rc={rc}")
+            return 1
+        log("server/src 已镜像")
 
     # --- shared dist ---------------------------------------------------
     shared_src = ROOT / "packages/shared/dist"

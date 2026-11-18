@@ -77,8 +77,12 @@ if (!existsSync(standalone)) {
 
 const publicDir = path.join(APP_WEB, 'public');
 if (existsSync(publicDir)) {
-  cpSync(publicDir, path.join(standalone, 'public'), { recursive: true });
-  console.log('[build] 已复制 public/');
+  // server.js 里 process.chdir(__dirname)，__dirname = standalone/apps/web/
+  // Next 从 cwd/public 找静态文件，所以 public 必须落在 apps/web/ 下。
+  // 曾拷到 standalone/public —— 目录看得见、文件也在，就是整站 404。
+  const webPublic = path.join(standalone, 'apps', 'web', 'public');
+  cpSync(publicDir, webPublic, { recursive: true });
+  console.log('[build] 已复制 public/ → apps/web/public');
 }
 
 const staticDir = path.join(APP_WEB, DIST, 'static');
