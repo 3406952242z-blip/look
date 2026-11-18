@@ -18,6 +18,9 @@ const LANG_DIR =
   process.env.LOOK_OCR_LANG_DIR ??
   resolve(dirname(fileURLToPath(import.meta.url)), "../../../ocr-langs");
 
+/** 中文优先。语言包在 ocr-langs/ 本地自带，不联网。 */
+export const DEFAULT_OCR_LANG = "chi_sim+eng";
+
 export type OcrLine = {
   text: string;
   confidence: number;
@@ -141,10 +144,16 @@ export async function extractTextFromImage(
   });
 }
 
+/**
+ * 默认 chi_sim+eng：这个产品的稿子九成是中文。
+ * 之前默认 "eng"，中文稿会被英文模型逐字猜错、再被置信度闸门整行丢掉 ——
+ * 用户看到的是「识别不出来」，其实是语言选错了。实测同一张图：
+ * eng → 保留 1 行（只有英文牌名）；chi_sim+eng → 「女祭司」置信度 95。
+ */
 function normalizeLang(input?: string): string {
-  const raw = (input ?? "eng").trim();
+  const raw = (input ?? DEFAULT_OCR_LANG).trim();
   // 只放行 tesseract 认识的语言码，别把任意字符串拼进语言包路径
-  return /^[a-z_]{3,20}(\+[a-z_]{3,20})*$/.test(raw) ? raw : "eng";
+  return /^[a-z_]{3,20}(\+[a-z_]{3,20})*$/.test(raw) ? raw : DEFAULT_OCR_LANG;
 }
 
 /** 预热：把语言包下下来、worker 建好，用户点按钮时才不会干等 20MB */

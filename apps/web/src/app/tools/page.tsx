@@ -778,9 +778,22 @@ export default function ToolsPage() {
             </button>
           ) : (
             <div className="space-y-4">
-              <p className="font-mono text-[11px] text-muted-foreground">
-                {filename} · {img.naturalWidth} × {img.naturalHeight}
-              </p>
+              {/* 导出前必须能看见自己选的是哪张图。只给文件名＝让用户盲操作。 */}
+              <div className="flex items-center gap-3">
+                <img
+                  src={img.src}
+                  alt={filename}
+                  className="size-14 shrink-0 rounded-lg border border-border bg-muted object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[11px] text-foreground/80">
+                    {filename}
+                  </p>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    {img.naturalWidth} × {img.naturalHeight}
+                  </p>
+                </div>
+              </div>
               {active === "white-bg" ? <WhiteBackgroundTool img={img} /> : null}
               {active === "seamless" ? <SeamlessTool img={img} /> : null}
               {active === "recolor" ? <RecolorTool img={img} /> : null}
