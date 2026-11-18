@@ -6,19 +6,33 @@ import path from "node:path";
 // long-lived tab can tell that a newer one exists.
 export const dynamic = "force-dynamic";
 
+// 桌面版用 distDir=.next-standalone 构建，写死 ".next" 会让这个接口永远报上一个
+// 版本的 id —— BuildWatcher 就永远等不到更新。按优先级探测，谁在就读谁。
+const CANDIDATE_DIRS = [
+  process.env.LOOK_DIST_DIR,
+  ".next-standalone",
+  ".next",
+].filter((dir): dir is string => Boolean(dir));
+
 export async function GET() {
-  try {
-    const buildId = (
-      await readFile(path.join(process.cwd(), ".next", "BUILD_ID"), "utf8")
-    ).trim();
-    return Response.json(
-      { buildId },
-      { headers: { "cache-control": "no-store" } },
-    );
-  } catch {
-    return Response.json(
-      { buildId: null },
-      { headers: { "cache-control": "no-store" } },
-    );
+  for (const dir of CANDIDATE_DIRS) {
+    try {
+      const buildId = (
+        await readFile(path.join(process.cwd(), dir, "BUILD_ID"), "utf8")
+      ).trim();
+      if (buildId) {
+        return Response.json(
+          { buildId },
+          { headers: { "cache-control": "no-store" } },
+        );
+      }
+    } catch {
+      // 换下一个候选目录
+    }
   }
+
+  return Response.json(
+    { buildId: null },
+    { headers: { "cache-control": "no-store" } },
+  );
 }
