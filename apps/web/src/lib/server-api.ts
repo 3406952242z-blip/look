@@ -294,6 +294,29 @@ export async function saveCanvas(
   if (!response.ok) return handleErrorResponse(response);
 }
 
+/**
+ * 把画布当前内容存成一个版本快照。
+ *
+ * 与「分享面板发布版本」调的是同一个接口，区别只在调用者意图：
+ * 那是用户手动发的里程碑，这是本地自动兜底。label 会告诉用户是哪种。
+ */
+export async function publishCanvasVersion(
+  accessToken: string,
+  canvasId: string,
+  label: string,
+): Promise<{ id: string; label: string; createdAt: string }> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/versions`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      body: JSON.stringify({ label }),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as { id: string; label: string; createdAt: string };
+}
+
 export async function uploadThumbnail(
   accessToken: string,
   projectId: string,

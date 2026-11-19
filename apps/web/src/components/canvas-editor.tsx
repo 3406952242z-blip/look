@@ -10,11 +10,19 @@ import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { WebSocketHandle } from "../hooks/use-websocket";
+import {
+  autobackupLabel,
+  createAutobackupState,
+  markBackedUp,
+  shouldBackup,
+} from "../lib/canvas-autobackup";
 import { type CanvasHistory, createHistory } from "../lib/canvas-history";
 import { isVideoUrl } from "../lib/canvas-elements";
 import { normalizeCanvasElements } from "../lib/canvas-normalize";
 import { getServerBaseUrl } from "../lib/env";
-import { saveCanvas, uploadThumbnail } from "../lib/server-api";
+import { saveCanvas, uploadThumbnail,
+  publishCanvasVersion,
+} from "../lib/server-api";
 import { CanvasAIToolbar } from "./canvas-ai-toolbar";
 import { CanvasToolMenu } from "./canvas-tool-menu";
 import { CanvasLineOverlay } from "./canvas/canvas-line-overlay";
@@ -153,6 +161,12 @@ export function CanvasEditor({
   const ownApplyingRef = useRef(false);
   const applyingHistoryRef = applyingHistoryRefProp ?? ownApplyingRef;
   const lastSnapshotAtRef = useRef(0);
+  /**
+   * 自动备份计数器。canvas_versions 原本只在分享面板手动发布时才写入，
+   * 用户自己画几小时误删图层就再也找不回来。这里在保存成功后判定，
+   * 步数或时间到位就静默存一版。
+   */
+  const autobackupRef = useRef(createAutobackupState());
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
   // Tracks whether the one-time normalization pass has already run
@@ -501,6 +515,21 @@ export function CanvasEditor({
             if (pendingSaveRef.current === content) {
               pendingSaveRef.current = null;
             }
+            // 自动版本备份。放在保存成功之后 —— 版本存的是服务端 canvases.content，
+            // 提前存会兜下一份旧内容，等于给用户一个假的"安全网"。
+            autobackupRef.current.steps += 1;
+            const now = Date.now();
+            if (!shouldBackup(autobackupRef.current, now)) return;
+            autobackupRef.current = markBackedUp(autobackupRef.current, now);
+            publishCanvasVersion(
+              accessTokenRef.current,
+              canvasId,
+              autobackupLabel(now),
+            ).catch((err) => {
+              // 备份失败不打扰用户：他此刻在画图，不是在看日志。
+              // 但留一条 warn，出问题时能查。
+              console.warn("[canvas-editor] auto backup failed:", err);
+            });
           })
           .catch((err) => console.error("[canvas-editor] save failed:", err));
       }, SAVE_DEBOUNCE_MS);
