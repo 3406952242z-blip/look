@@ -9,6 +9,7 @@ import { Copy, Ellipsis, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocale } from "@/lib/i18n";
+import type { ParsedGuidance } from "../../lib/parse-brand-guidance";
 import { cn } from "../../lib/utils";
 import { ColorSection } from "./color-section";
 import { FontSection } from "./font-section";
@@ -112,6 +113,31 @@ export function BrandKitEditor({
     [onUpdateAsset],
   );
 
+  // 品牌指引里写清楚的颜色和字体，一键落成真正的资产。
+  // 指引是自然语言，色板和字体表是两张表 —— 中间缺这一步，用户就得把同一个
+  // #C9A96E 手抄两遍，而生成时读的是表，不是那段文字。
+  const handleExtractFromGuidance = useCallback(
+    (parsed: ParsedGuidance) => {
+      for (const c of parsed.colors) {
+        onAddAsset("color", c.name, c.hex);
+      }
+      for (const f of parsed.fonts) {
+        // 「思源黑体 Bold」拆成 family + weight，跟字体选择器存的结构对齐
+        const m = f.name.match(/^(.+?)\s+(Bold|Regular|Medium|Semibold|Light|Black|Thin)$/i);
+        const family = m?.[1] ?? f.name;
+        const variant = (m?.[2] ?? "regular").toLowerCase();
+        const weight = variant === "regular" ? "400" : variant;
+        onAddAsset("font", `${family} ${variant === "regular" ? "Regular" : m?.[2] ?? variant}`, family, {
+          weight,
+          role: f.role,
+          category: "sans-serif",
+          source: "guidance",
+        });
+      }
+    },
+    [onAddAsset],
+  );
+
   // Logo/Image label handlers
   const handleUpdateLogoLabel = useCallback(
     (assetId: string, name: string) =>
@@ -182,6 +208,9 @@ export function BrandKitEditor({
           <GuidanceSection
             value={kit.guidance_text}
             onSave={handleGuidanceSave}
+            existingColorHexes={colors.map((c) => c.text_content ?? "")}
+            existingFontNames={fonts.map((f) => f.display_name)}
+            onExtract={handleExtractFromGuidance}
           />
 
           <LogoSection

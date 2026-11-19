@@ -1,4 +1,16 @@
 export const EN_DICT: Record<string, string> = {
+  "从品牌指引里读到的": "Read from your brand guidance",
+  "还没定气质": "No tone yet",
+  "还没写版式与留白": "No layout rules yet",
+  "还没上传图片": "No images yet",
+  "还没上传标志": "No logo yet",
+  "还没定字体": "No fonts yet",
+  "还没填颜色": "No colors yet",
+  "去编辑": "Edit",
+  "当前套件": "Active kit",
+  "建一个": "Create one",
+  "还没有品牌套件。": "No brand kit yet.",
+  "正在读品牌套件…": "Reading your brand kit…",
   Home: "Home",
   "项目数已达当前套餐上限，升级后可继续创建":
     "Project limit reached for your plan. Upgrade to create more.",
