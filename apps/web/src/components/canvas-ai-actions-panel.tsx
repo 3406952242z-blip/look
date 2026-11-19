@@ -144,7 +144,7 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
   }, [active, choices, excalidrawApi, accessToken, zh]);
 
   return (
-    <div className="absolute right-3 top-14 z-30 w-[320px] rounded-xl border border-border/80 bg-card p-3 shadow-[0_8px_28px_-6px_rgba(0,0,0,0.18),0_2px_8px_-2px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.03]">
+    <div className="absolute right-3 top-14 z-30 w-[320px] rounded-xl border border-border bg-card p-3 shadow-[0_10px_32px_-8px_rgba(0,0,0,0.22),0_2px_8px_-2px_rgba(0,0,0,0.08)]">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-medium">
           <Sparkles className="size-4 text-brand" />
@@ -174,7 +174,7 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
               } ${
                 activeId === action.id
                   ? "border-brand/50 bg-brand-soft font-medium text-foreground"
-                  : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                  : "border-border bg-background text-foreground/75 hover:bg-muted hover:text-foreground"
               }`}
             >
               {zh ? action.zh : action.en}

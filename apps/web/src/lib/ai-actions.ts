@@ -85,7 +85,7 @@ export const AI_ACTIONS: AiAction[] = [
     id: "angles",
     zh: "改视角",
     en: "Angles",
-    hintZh: "换机位重拍同一主体，保留光感和材质。属于「重画一遍」，不是精确旋转。",
+    hintZh: "换机位重拍同一主体，保留光感和材质。是重画一遍，不是精确旋转。",
     hintEn: "Re-shoot the subject from another camera angle. Re-renders rather than rotating pixels.",
     engine: "edit",
     params: [{ key: "angle", zh: "机位", en: "Camera angle", options: ANGLE_OPTIONS }],
@@ -103,7 +103,7 @@ export const AI_ACTIONS: AiAction[] = [
     id: "expand",
     zh: "扩图",
     en: "Expand",
-    hintZh: "先真扩画布再让模型补边。画幅是算出来的，不会歪。",
+    hintZh: "按比例撑开画布，空白区交给模型补。画幅是算出来的，不会歪。",
     hintEn: "Extends the real canvas first, then lets the model fill the new area.",
     engine: "canvas",
     params: [
