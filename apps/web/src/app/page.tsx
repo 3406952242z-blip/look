@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
 import { FloatingNav } from "@/components/landing/floating-nav";
 import { HeroSection } from "@/components/landing/hero-section";
 import { TrustBar } from "@/components/landing/trust-bar";
@@ -53,6 +56,23 @@ const LandingFooter = dynamic(
 );
 
 export default function LandingPage() {
+  // 离线安装版没有账号、也没有「要不要买」这个问题：装完点图标就该在工作区里。
+  // 落到营销页会让人以为这还是个网站、还得注册 —— 直接送去 /home。
+  // 网页版不设 NEXT_PUBLIC_LOOK_LOCAL，营销页保持原样。
+  const router = useRouter();
+  const isLocalInstall = process.env.NEXT_PUBLIC_LOOK_LOCAL === "1";
+  useEffect(() => {
+    if (isLocalInstall) router.replace("/home");
+  }, [isLocalInstall]);
+
+  if (isLocalInstall) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <span className="text-sm text-muted-foreground">正在打开工作区…</span>
+      </div>
+    );
+  }
+
   return (
     <div className="relative overflow-x-clip">
       <FloatingNav />
