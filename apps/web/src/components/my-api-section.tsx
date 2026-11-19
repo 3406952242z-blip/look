@@ -338,6 +338,15 @@ function ChannelsCard({
   const [apiKey, setApiKey] = useState("");
   const [models, setModels] = useState("");
   const [adding, setAdding] = useState(false);
+  // 渠道用途 / 鉴权方式 / 调用协议。默认值对齐老行为（图片 + Bearer + OpenAI），
+  // 所以升级前配好的渠道行为完全不变。
+  const [kind, setKind] = useState<"image" | "video">("image");
+  const [authStyle, setAuthStyle] = useState<
+    "bearer" | "token" | "key-pair" | "header" | "query"
+  >("bearer");
+  const [protocol, setProtocol] = useState<
+    "openai" | "openai-chat" | "replicate" | "raw"
+  >("openai");
 
   const parseModels = (raw: string) =>
     raw
@@ -376,6 +385,9 @@ function ChannelsCard({
         baseUrl: baseUrl.trim(),
         apiKey: apiKey.trim(),
         models: parseModels(models),
+        kind,
+        authStyle,
+        protocol,
       });
       if (created) {
         setItems((prev) => [...prev, created]);
@@ -383,6 +395,9 @@ function ChannelsCard({
         setBaseUrl("");
         setApiKey("");
         setModels("");
+        setKind("image");
+        setAuthStyle("bearer");
+        setProtocol("openai");
         setAdding(false);
         setMessage({ ok: true, text: zh ? "渠道已保存" : "Channel saved" });
       }
@@ -461,6 +476,15 @@ function ChannelsCard({
               className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2"
             >
               <span className="text-sm font-medium">{item.label}</span>
+              <span
+                className={
+                  item.kind === "video"
+                    ? "rounded bg-foreground/10 px-1.5 py-0.5 text-[11px] text-foreground/70"
+                    : "rounded bg-brand-soft px-1.5 py-0.5 text-[11px] text-foreground/70"
+                }
+              >
+                {item.kind === "video" ? (zh ? "视频" : "Video") : zh ? "图片" : "Image"}
+              </span>
               <span className="max-w-[240px] truncate text-xs text-muted-foreground">
                 {item.baseUrl}
               </span>
@@ -529,6 +553,77 @@ function ChannelsCard({
             placeholder="sk-..."
             type="password"
           />
+          {/* 用途 + 鉴权 + 协议：决定这个渠道能不能真的被调通。
+              OpenAI 兼容站填「Bearer + OpenAI 图像」就行，Replicate 要选
+              「Token + Replicate」，Higgsfield 那种是「Key:Secret」。 */}
+          <div className="grid gap-1.5">
+            <span className="text-xs font-medium text-foreground/70">
+              {zh ? "用途" : "Used for"}
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setKind("image")}
+                className={
+                  kind === "image"
+                    ? "h-8 rounded-md bg-brand px-3 text-xs font-medium text-brand-foreground"
+                    : "h-8 rounded-md border border-border px-3 text-xs text-muted-foreground hover:text-foreground"
+                }
+              >
+                {zh ? "图片" : "Image"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setKind("video")}
+                className={
+                  kind === "video"
+                    ? "h-8 rounded-md bg-brand px-3 text-xs font-medium text-brand-foreground"
+                    : "h-8 rounded-md border border-border px-3 text-xs text-muted-foreground hover:text-foreground"
+                }
+              >
+                {zh ? "视频" : "Video"}
+              </button>
+            </div>
+          </div>
+          <label className="grid gap-1.5">
+            <span className="text-xs font-medium text-foreground/70">
+              {zh ? "鉴权方式" : "Auth style"}
+            </span>
+            <select
+              value={authStyle}
+              onChange={(e) => setAuthStyle(e.target.value as typeof authStyle)}
+              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+            >
+              <option value="bearer">Bearer sk-...（OpenAI 系）</option>
+              <option value="token">Token r8_...（Replicate）</option>
+              <option value="key-pair">Key id:secret（Higgsfield）</option>
+              <option value="header">自定义头 X-Api-Key</option>
+              <option value="query">URL 参数 ?api_key=</option>
+            </select>
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-xs font-medium text-foreground/70">
+              {zh ? "调用协议" : "Protocol"}
+            </span>
+            <select
+              value={protocol}
+              onChange={(e) => setProtocol(e.target.value as typeof protocol)}
+              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+            >
+              <option value="openai">
+                {zh ? "OpenAI 图像（/images/generations）" : "OpenAI images"}
+              </option>
+              <option value="openai-chat">
+                {zh ? "OpenAI Chat（从回复里取图）" : "OpenAI chat"}
+              </option>
+              <option value="replicate">
+                {zh ? "Replicate（异步轮询）" : "Replicate"}
+              </option>
+              <option value="raw">
+                {zh ? "原样 JSON（私有协议）" : "Raw JSON"}
+              </option>
+            </select>
+          </label>
           <Field
             label={zh ? "模型名（逗号分隔，可留空）" : "Models (comma separated)"}
             value={models}

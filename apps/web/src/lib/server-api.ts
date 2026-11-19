@@ -627,12 +627,36 @@ export type ImageModelInfo = {
   minTier?: string;
 };
 
+/** 渠道用途。图和视的模型名会撞，所以必须分开存。 */
+export type EndpointKind = "image" | "video";
+
+/** 鉴权方式 —— 决定 key 往哪个头里放、带什么前缀。 */
+export type EndpointAuthStyle =
+  | "bearer"
+  | "token"
+  | "key-pair"
+  | "header"
+  | "query";
+
+/** 调用协议 —— 决定请求体长什么样、要不要轮询。 */
+export type EndpointProtocol =
+  | "openai"
+  | "openai-chat"
+  | "replicate"
+  | "raw";
+
 export type UserApiEndpoint = {
   id: string;
   label: string;
   baseUrl: string;
   keyMasked: string;
   models: string[];
+  kind: EndpointKind;
+  authStyle: EndpointAuthStyle;
+  authHeader: string;
+  protocol: EndpointProtocol;
+  extraHeaders: Record<string, string>;
+  extraBody: Record<string, unknown>;
   createdAt: string;
 };
 
@@ -649,7 +673,18 @@ export async function listUserApiEndpoints(
 
 export async function createUserApiEndpoint(
   accessToken: string,
-  payload: { label: string; baseUrl: string; apiKey: string; models: string[] },
+  payload: {
+    label: string;
+    baseUrl: string;
+    apiKey: string;
+    models: string[];
+    kind?: EndpointKind;
+    authStyle?: EndpointAuthStyle;
+    authHeader?: string;
+    protocol?: EndpointProtocol;
+    extraHeaders?: Record<string, string>;
+    extraBody?: Record<string, unknown>;
+  },
 ): Promise<UserApiEndpoint | null> {
   const response = await fetch(`${getServerBaseUrl()}/api/user-api-endpoints`, {
     method: "POST",

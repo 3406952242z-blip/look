@@ -4,10 +4,13 @@ import { z } from "zod";
 
 import {
   type ImageQualityLevel,
+  type Json,
   type VideoResolution,
   applicationErrorResponseSchema,
   unauthenticatedErrorResponseSchema,
 } from "@loomic/shared";
+import type { CustomEndpointConfig } from "../generation/custom-endpoint.js";
+import { generateWithCustomEndpoint } from "../generation/custom-image.js";
 
 import { loadServerEnv } from "../config/env.js";
 import type { ViewerService } from "../features/bootstrap/ensure-user-foundation.js";
@@ -61,6 +64,45 @@ export async function registerGenerateRoutes(
 ) {
   // BYO API: per-user image provider override (own endpoint + key)
   const createUserClient = createUserSupabaseClientFactory(loadServerEnv());
+
+  /** 视频渠道同理：命中 kind='video' 的渠道就把配置塞进 job payload。 */
+  async function fetchVideoOverride(
+    user: { id: string; accessToken: string },
+    model: string,
+  ): Promise<CustomEndpointConfig | null> {
+    try {
+      const client = createUserClient(user.accessToken);
+      const { data: endpoints } = await client
+        .from("user_api_endpoints")
+        .select(
+          "base_url, api_key, models, auth_style, auth_header, protocol, extra_headers, extra_body",
+        )
+        .eq("user_id", user.id)
+        .eq("kind", "video");
+      const hit = (endpoints ?? []).find(
+        (row) =>
+          Array.isArray(row.models) &&
+          (row.models as string[]).includes(model) &&
+          Boolean(row.api_key),
+      );
+      if (!hit?.base_url) return null;
+      return {
+        baseUrl: hit.base_url as string,
+        apiKey: hit.api_key as string,
+        authStyle: ((hit.auth_style as string) ??
+          "bearer") as CustomEndpointConfig["authStyle"],
+        authHeader: (hit.auth_header as string) ?? "Authorization",
+        protocol: ((hit.protocol as string) ??
+          "openai") as CustomEndpointConfig["protocol"],
+        extraHeaders: (hit.extra_headers as Record<string, string>) ?? {},
+        extraBody: (hit.extra_body as Record<string, unknown>) ?? {},
+      };
+    } catch (err) {
+      // 查不到就当没配，走官方 provider；不要因为渠道表读失败而阻断生成
+      console.warn("[generate] video endpoint lookup failed:", err);
+      return null;
+    }
+  }
   async function fetchImageOverride(
     user: { id: string; accessToken: string },
     model?: string,
@@ -73,8 +115,13 @@ export async function registerGenerateRoutes(
       if (model) {
         const { data: endpoints } = await client
           .from("user_api_endpoints")
-          .select("label, base_url, api_key, models")
-          .eq("user_id", user.id);
+          .select(
+            "label, base_url, api_key, models, kind, auth_style, auth_header, protocol, extra_headers, extra_body",
+          )
+          .eq("user_id", user.id)
+          // 图片只认 image 渠道。图、视渠道的模型名会撞（都叫 seedance 之类），
+          // 不过滤就会把视频渠道拿去生成图。
+          .eq("kind", "image");
         const hit = (endpoints ?? []).find(
           (row) =>
             Array.isArray(row.models) &&
@@ -82,9 +129,30 @@ export async function registerGenerateRoutes(
             Boolean(row.api_key),
         );
         if (hit) {
+          const protocol = (hit.protocol as string) ?? "openai";
+          const authStyle = (hit.auth_style as string) ?? "bearer";
+          // 标准 OpenAI 兼容 + Bearer：沿用原来的轻路径，不绕自定义执行器
+          if (protocol === "openai" && authStyle === "bearer") {
+            return {
+              apiKey: hit.api_key as string,
+              ...(hit.base_url ? { baseURL: hit.base_url as string } : {}),
+            };
+          }
+          // 其余组合交给自定义执行器（Replicate / Higgsfield / 自定义 header…）
           return {
             apiKey: hit.api_key as string,
             ...(hit.base_url ? { baseURL: hit.base_url as string } : {}),
+            custom: {
+              baseUrl: hit.base_url as string,
+              apiKey: hit.api_key as string,
+              authStyle: authStyle as CustomEndpointConfig["authStyle"],
+              authHeader: (hit.auth_header as string) ?? "Authorization",
+              protocol: protocol as CustomEndpointConfig["protocol"],
+              extraHeaders:
+                (hit.extra_headers as Record<string, string>) ?? {},
+              extraBody:
+                (hit.extra_body as Record<string, unknown>) ?? {},
+            } satisfies CustomEndpointConfig,
           };
         }
       }
@@ -331,6 +399,16 @@ export async function registerGenerateRoutes(
     baseUrl: z.string().trim().url(),
     apiKey: z.string().trim().min(1),
     models: z.array(z.string().trim().min(1)).max(200).default([]),
+    // 渠道是给图用还是给视频用。图片渠道和视频渠道的模型名可能撞（都叫
+    // seedance 之类），不分 kind 的话「哪家接哪个模型」会串。
+    kind: z.enum(["image", "video"]).default("image"),
+    // 鉴权方式：bearer=OpenAI 风格，token=Replicate，key-pair=Higgsfield
+    // （`Key <id>:<secret>`），header=自定义头，query=放 URL 参数
+    authStyle: z.enum(["bearer", "token", "key-pair", "header", "query"]).default("bearer"),
+    authHeader: z.string().trim().max(60).default("Authorization"),
+    protocol: z.enum(["openai", "openai-chat", "replicate", "raw"]).default("openai"),
+    extraHeaders: z.record(z.string(), z.string()).default({}),
+    extraBody: z.record(z.string(), z.unknown()).default({}),
   });
 
   const maskKey = (key: string) =>
@@ -346,7 +424,9 @@ export async function registerGenerateRoutes(
     const client = createUserClient(user.accessToken);
     const { data, error } = await client
       .from("user_api_endpoints")
-      .select("id, label, base_url, api_key, models, created_at")
+      .select(
+        "id, label, base_url, api_key, models, kind, auth_style, auth_header, protocol, extra_headers, extra_body, created_at",
+      )
       .eq("user_id", user.id)
       .order("created_at", { ascending: true });
     if (error) {
@@ -362,6 +442,12 @@ export async function registerGenerateRoutes(
         baseUrl: row.base_url as string,
         keyMasked: maskKey(row.api_key as string),
         models: (row.models as string[]) ?? [],
+        kind: (row.kind as string) ?? "image",
+        authStyle: (row.auth_style as string) ?? "bearer",
+        authHeader: (row.auth_header as string) ?? "Authorization",
+        protocol: (row.protocol as string) ?? "openai",
+        extraHeaders: (row.extra_headers as Record<string, string>) ?? {},
+        extraBody: (row.extra_body as Record<string, unknown>) ?? {},
         createdAt: row.created_at as string,
       })),
     });
@@ -393,8 +479,16 @@ export async function registerGenerateRoutes(
         base_url: body.baseUrl,
         api_key: body.apiKey,
         models: body.models,
+        kind: body.kind,
+        auth_style: body.authStyle,
+        auth_header: body.authHeader,
+        protocol: body.protocol,
+        extra_headers: body.extraHeaders as Json,
+        extra_body: body.extraBody as Json,
       })
-      .select("id, label, base_url, api_key, models, created_at")
+      .select(
+        "id, label, base_url, api_key, models, kind, auth_style, auth_header, protocol, extra_headers, extra_body, created_at",
+      )
       .maybeSingle();
     if (error) {
       return reply.code(500).send({
@@ -409,6 +503,12 @@ export async function registerGenerateRoutes(
             baseUrl: data.base_url as string,
             keyMasked: maskKey(data.api_key as string),
             models: (data.models as string[]) ?? [],
+            kind: (data.kind as string) ?? "image",
+            authStyle: (data.auth_style as string) ?? "bearer",
+            authHeader: (data.auth_header as string) ?? "Authorization",
+            protocol: (data.protocol as string) ?? "openai",
+            extraHeaders: (data.extra_headers as Record<string, string>) ?? {},
+            extraBody: (data.extra_body as Record<string, unknown>) ?? {},
             createdAt: data.created_at as string,
           }
         : null,
@@ -548,32 +648,60 @@ export async function registerGenerateRoutes(
         }
       }
 
-      const providerName = resolveImageProviderName(model);
-      // 上游生图实测 30-40 秒；卡住时这个 promise 永不 settle，请求就一直挂着
-      // （前端只能看到转圈，直到代理超时 ECONNRESET）。给一条明确的上限，
-      // 超时回可读错误，让用户知道该重试，而不是以为产品死了。
+      // 自定义端点走自己的执行器。它不经过 registry ——那个注册表只认代码里
+      // 写死的 9 家供应商，用户随手填的模型名在里面查不到，会直接被判
+      // 「No provider registered」。所以命中自定义渠道时先在这里分出去。
       const GENERATE_TIMEOUT_MS = 180_000;
-      const result = await Promise.race([
-        generateImage(
-          providerName,
-          {
-            prompt: payload.prompt,
-            model,
-            aspectRatio: payload.aspectRatio ?? "1:1",
-            ...(payload.quality ? { quality: payload.quality } : {}),
-            ...(payload.inputImages?.length
-              ? { inputImages: payload.inputImages }
-              : {}),
-          },
-          userOverride,
-        ),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error(`生成超时（${GENERATE_TIMEOUT_MS / 1000} 秒未返回），请重试`)),
-            GENERATE_TIMEOUT_MS,
-          ),
-        ),
-      ]);
+      const result =
+        userOverride && "custom" in userOverride
+          ? await Promise.race([
+            generateWithCustomEndpoint(userOverride.custom, {
+              prompt: payload.prompt,
+              model,
+              aspectRatio: payload.aspectRatio ?? "1:1",
+              ...(payload.quality ? { quality: payload.quality } : {}),
+              ...(payload.inputImages?.length
+                ? { inputImages: payload.inputImages }
+                : {}),
+            }),
+            new Promise<never>((_, reject) =>
+              setTimeout(
+                () =>
+                  reject(
+                    new Error(
+                      `生成超时（${GENERATE_TIMEOUT_MS / 1000} 秒未返回），请重试`,
+                    ),
+                  ),
+                GENERATE_TIMEOUT_MS,
+              ),
+            ),
+          ])
+        : await Promise.race([
+            generateImage(
+              resolveImageProviderName(model),
+              {
+                prompt: payload.prompt,
+                model,
+                aspectRatio: payload.aspectRatio ?? "1:1",
+                ...(payload.quality ? { quality: payload.quality } : {}),
+                ...(payload.inputImages?.length
+                  ? { inputImages: payload.inputImages }
+                  : {}),
+              },
+              userOverride,
+            ),
+            new Promise<never>((_, reject) =>
+              setTimeout(
+                () =>
+                  reject(
+                    new Error(
+                      `生成超时（${GENERATE_TIMEOUT_MS / 1000} 秒未返回），请重试`,
+                    ),
+                  ),
+                GENERATE_TIMEOUT_MS,
+              ),
+            ),
+          ]);
 
       // Download and persist to Supabase Storage
       const { signedUrl, assetId } = await downloadAndUpload(
@@ -675,6 +803,9 @@ export async function registerGenerateRoutes(
     }
 
     const model = payload.model ?? "google-official/veo-3.1-generate-preview";
+    // 视频也能走用户自己的渠道。命中就把配置塞进 job payload —— worker 在
+    // 另一个进程/时机执行，拿不到请求里的 user token，所以必须提前查好。
+    const videoOverride = await fetchVideoOverride(user, model);
 
     try {
       // ── Tier guard + credit checks ──
@@ -682,7 +813,9 @@ export async function registerGenerateRoutes(
       const workspaceId = viewer.workspace.id;
       let creditsCost = 0;
 
-      if (options.creditService && options.tierGuard) {
+      // BYO API：用户烧自己的 key，不占我方额度，也就不适合再卡套餐白名单
+      // （自定义模型本来就不在任何 plan 的名单里，卡了必然报 not_allowed）
+      if (options.creditService && options.tierGuard && !videoOverride) {
         const sub = await options.creditService.getSubscription(workspaceId);
         options.tierGuard.checkModelAccess(sub.plan, model);
         if (payload.resolution) {
@@ -711,6 +844,7 @@ export async function registerGenerateRoutes(
         payload: {
           prompt: payload.prompt,
           model,
+          ...(videoOverride ? { custom_endpoint: videoOverride } : {}),
           ...(payload.duration != null ? { duration: payload.duration } : {}),
           ...(payload.resolution ? { resolution: payload.resolution } : {}),
           ...(payload.aspectRatio ? { aspect_ratio: payload.aspectRatio } : {}),

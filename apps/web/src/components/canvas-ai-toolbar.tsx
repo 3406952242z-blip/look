@@ -8,6 +8,7 @@ import {
 
 import { useLocale } from "@/lib/i18n";
 import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
+import { CanvasAiActionsPanel } from "./canvas-ai-actions-panel";
 import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
 import { saveTemplateFromSelection } from "./canvas/canvas-templates";
 
@@ -23,7 +24,7 @@ export function CanvasAIToolbar({
   excalidrawApi,
 }: CanvasAIToolbarProps) {
   const { t } = useLocale();
-  const [activePanel, setActivePanel] = useState<"image" | null>(null);
+  const [activePanel, setActivePanel] = useState<"image" | "actions" | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [templateToast, setTemplateToast] = useState<string | null>(null);
@@ -187,6 +188,25 @@ export function CanvasAIToolbar({
         <button
           type="button"
           onClick={() =>
+            setActivePanel(activePanel === "actions" ? null : "actions")
+          }
+          className={`flex items-center justify-center h-9 w-8 rounded-[10px] transition-colors cursor-pointer ${
+            activePanel === "actions"
+              ? "bg-brand-soft text-foreground"
+              : "text-foreground/60 hover:bg-muted hover:text-foreground"
+          }`}
+          title="AI Actions"
+        >
+          <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none">
+            <path
+              fill="currentColor"
+              d="M12 2.5a1 1 0 0 1 .953.696l1.09 3.28a3 3 0 0 0 1.48 1.48l3.28 1.09a1 1 0 0 1 0 1.908l-3.28 1.09a3 3 0 0 0-1.48 1.48l-1.09 3.28a1 1 0 0 1-1.906 0l-1.09-3.28a3 3 0 0 0-1.48-1.48l-3.28-1.09a1 1 0 0 1 0-1.908l3.28-1.09a3 3 0 0 0 1.48-1.48l1.09-3.28A1 1 0 0 1 12 2.5m7 12.5a.75.75 0 0 1 .72.54l.42 1.32a1.5 1.5 0 0 0 .98.98l1.32.42a.75.75 0 0 1 0 1.44l-1.32.42a1.5 1.5 0 0 0-.98.98l-.42 1.32a.75.75 0 0 1-1.44 0l-.42-1.32a1.5 1.5 0 0 0-.98-.98l-1.32-.42a.75.75 0 0 1 0-1.44l1.32-.42a1.5 1.5 0 0 0 .98-.98l.42-1.32A.75.75 0 0 1 19 15"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
             setActivePanel(activePanel === "image" ? null : "image")
           }
           className={`flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer ${
@@ -317,6 +337,13 @@ export function CanvasAIToolbar({
       )}
 
       {/* Floating panels — anchored below the AI toolbar */}
+      {activePanel === "actions" && (
+        <CanvasAiActionsPanel
+          excalidrawApi={excalidrawApi}
+          accessToken={accessToken}
+          onClose={() => setActivePanel(null)}
+        />
+      )}
       {activePanel === "image" && (
         <div className="absolute top-14 right-3 z-50">
           <CanvasImageGenPanel

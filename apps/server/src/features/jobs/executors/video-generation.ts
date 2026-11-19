@@ -1,4 +1,6 @@
 import { resolveVideoProviderName } from "../../../generation/providers/registry.js";
+import { generateVideoWithCustomEndpoint } from "../../../generation/custom-video.js";
+import type { CustomEndpointConfig } from "../../../generation/custom-endpoint.js";
 import { generateVideo } from "../../../generation/video-generation.js";
 import {
   WORKSPACE_ASSETS_BUCKET,
@@ -28,16 +30,17 @@ registerExecutor(
       console.log(`${tag} ${label} +${Date.now() - t0}ms`);
     lap("db_fetch");
 
-    const payload = (jobRow.payload ?? {}) as {
-      prompt: string;
-      model?: string;
-      duration?: number;
-      resolution?: string;
-      aspect_ratio?: string;
-      input_images?: string[];
-      input_video?: string;
-      enable_audio?: boolean;
-    };
+    const payload = (jobRow.payload ?? {}) as unknown as {
+          prompt: string;
+          model?: string;
+          duration?: number;
+          resolution?: string;
+          aspect_ratio?: string;
+          input_images?: string[];
+          input_video?: string;
+          enable_audio?: boolean;
+          custom_endpoint?: CustomEndpointConfig;
+        };
 
     if (!payload.prompt)
       throw new Error(`Job ${jobId} has no prompt in payload`);
@@ -46,7 +49,6 @@ registerExecutor(
     const workspaceId: string = jobRow.workspace_id ?? jobId;
 
     const model = payload.model ?? "wan-video/wan-2.6";
-    const providerName = resolveVideoProviderName(model);
 
     // Renew VT every 120s (roughly half of the 300s video queue VT) to prevent
     // the message from becoming visible during long video generation.
@@ -57,7 +59,20 @@ registerExecutor(
 
     try {
       lap("replicate_call_start");
-      const generated = await generateVideo(providerName, {
+      const generated = payload.custom_endpoint
+        ? await generateVideoWithCustomEndpoint(payload.custom_endpoint, {
+            prompt: payload.prompt,
+            model,
+            ...(payload.duration != null ? { duration: payload.duration } : {}),
+            ...(payload.resolution
+              ? { resolution: payload.resolution as "480p" | "720p" | "1080p" }
+              : {}),
+            ...(payload.aspect_ratio ? { aspectRatio: payload.aspect_ratio } : {}),
+            ...(payload.input_images?.length
+              ? { inputImages: payload.input_images }
+              : {}),
+          })
+        : await generateVideo(resolveVideoProviderName(model), {
         prompt: payload.prompt,
         model,
         ...(payload.duration != null ? { duration: payload.duration } : {}),

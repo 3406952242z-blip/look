@@ -464,31 +464,49 @@ export type Database = {
       user_api_endpoints: {
         Row: {
           api_key: string;
+          auth_header: string;
+          auth_style: string;
           base_url: string;
           created_at: string;
+          extra_body: Json;
+          extra_headers: Json;
           id: string;
+          kind: string;
           label: string;
           models: string[];
+          protocol: string;
           updated_at: string;
           user_id: string;
         };
         Insert: {
           api_key: string;
+          auth_header?: string;
+          auth_style?: string;
           base_url: string;
           created_at?: string;
+          extra_body?: Json;
+          extra_headers?: Json;
           id?: string;
+          kind?: string;
           label: string;
           models?: string[];
+          protocol?: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           api_key?: string;
+          auth_header?: string;
+          auth_style?: string;
           base_url?: string;
           created_at?: string;
+          extra_body?: Json;
+          extra_headers?: Json;
           id?: string;
+          kind?: string;
           label?: string;
           models?: string[];
+          protocol?: string;
           updated_at?: string;
           user_id?: string;
         };

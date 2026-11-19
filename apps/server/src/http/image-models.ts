@@ -72,8 +72,10 @@ export async function registerImageModelRoutes(
               );
               return await client
                 .from("user_api_endpoints")
-                .select("label, models")
-                .eq("user_id", user.id);
+                .select("label, models, kind")
+                .eq("user_id", user.id)
+                // 图片模型清单只取 image 渠道；视频渠道的模型不该出现在生图下拉里
+                .eq("kind", "image");
             } catch {
               return { data: null } as const;
             }
