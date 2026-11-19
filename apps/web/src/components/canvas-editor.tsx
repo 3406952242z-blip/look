@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { WebSocketHandle } from "../hooks/use-websocket";
+import { type CanvasHistory, createHistory } from "../lib/canvas-history";
 import { isVideoUrl } from "../lib/canvas-elements";
 import { normalizeCanvasElements } from "../lib/canvas-normalize";
 import { getServerBaseUrl } from "../lib/env";
@@ -72,6 +73,12 @@ type CanvasEditorProps = {
   onSelectionChange?: (elements: CanvasSelectedElement[]) => void;
   /** 本地发生编辑（用于抑制"版本变化→整场景覆盖"把用户正在改的内容冲掉） */
   onLocalEdit?: () => void;
+  /** 快照栈由 page 持有：底栏的撤销/重做按钮要读同一份，不能各建一个 */
+  history?: CanvasHistory;
+  /** 栈发生变化（入栈/撤销/重做）时通知 page 刷新按钮状态 */
+  onHistoryChange?: () => void;
+  /** page 侧写回快照时要置 true，否则这次 updateScene 会被当成新编辑再入栈 */
+  applyingHistoryRef?: { current: boolean };
 };
 
 const SAVE_DEBOUNCE_MS = 1500;
@@ -88,6 +95,9 @@ export function CanvasEditor({
   leftPanelOpen,
   onSelectionChange,
   onLocalEdit,
+  history: historyProp,
+  onHistoryChange,
+  applyingHistoryRef: applyingHistoryRefProp,
 }: CanvasEditorProps) {
   const { locale } = useLocale();
   const { resolvedTheme } = useTheme();
@@ -134,6 +144,15 @@ export function CanvasEditor({
     text: string;
   } | null>(null);
   const prevSelectedIdsRef = useRef<string>("");
+  // 撤销 / 重做 / 版本历史共用这一份快照栈。Excalidraw 0.18 的 API 只给了
+  // history.clear，没有 undo/redo，所以按钮和版本列表只能自己维护。
+  const fallbackHistoryRef = useRef(createHistory({ max: 60 }));
+  const historyRef = useRef<CanvasHistory>(historyProp ?? fallbackHistoryRef.current);
+  if (historyProp) historyRef.current = historyProp;
+  /** 正在把历史快照写回画布 —— 此时触发的 onChange 不能再入栈，否则死循环 */
+  const ownApplyingRef = useRef(false);
+  const applyingHistoryRef = applyingHistoryRefProp ?? ownApplyingRef;
+  const lastSnapshotAtRef = useRef(0);
   const onSelectionChangeRef = useRef(onSelectionChange);
   onSelectionChangeRef.current = onSelectionChange;
   // Tracks whether the one-time normalization pass has already run
@@ -301,6 +320,17 @@ export function CanvasEditor({
     // 所以给一个与 idle 并行的定时器：无论 normalize 是否跑成功，1.2s 后允许保存。
     const hydrateFallback = window.setTimeout(() => {
       hydratedRef.current = true;
+      try {
+        if (historyRef.current.size === 0) {
+          historyRef.current.push(
+            excalidrawApi.getSceneElements?.() ?? [],
+            "打开时",
+          );
+          onHistoryChange?.();
+        }
+      } catch {
+        /* scene 未就绪时忽略 */
+      }
     }, 1200);
 
     // Run normalization after Excalidraw has loaded fonts.
@@ -352,12 +382,24 @@ export function CanvasEditor({
       // during Excalidraw's internal initialization, which would cause a
       // FULL REPLACE with empty content and silently wipe existing data.
       hydratedRef.current = true;
+
+      // 把打开时的画面记成第 0 格。没有这一格，历史面板一开始是空的，
+      // 用户改完第一笔就撤不回原样（栈里只有改动后那一格）。
+      try {
+        const baseline = excalidrawApi.getSceneElements?.() ?? [];
+        if (historyRef.current.size === 0) {
+          historyRef.current.push(baseline, "打开时");
+          onHistoryChange?.();
+        }
+      } catch {
+        /* scene 还没就绪时忽略，第一次编辑会补上 */
+      }
     });
     return () => {
       cic(idleHandle);
       window.clearTimeout(hydrateFallback);
     };
-  }, [excalidrawApi]);
+  }, [excalidrawApi, onHistoryChange]);
 
   const handleChange = useCallback(
     (elements: readonly any[], appState: any) => {
@@ -365,6 +407,24 @@ export function CanvasEditor({
       // During initialization, onChange may fire with empty/partial elements
       // which would wipe the persisted canvas via FULL REPLACE.
       if (!hydratedRef.current) return;
+
+      // 快照节流：拖动元素时 onChange 每帧都来，不节流的话 60 格几秒就填满，
+      // 撤销一次只退一像素。真正的"最后一格"由下面的保存回调补。
+      if (!applyingHistoryRef.current) {
+        const now = Date.now();
+        if (now - lastSnapshotAtRef.current > 900) {
+          lastSnapshotAtRef.current = now;
+          const isFirstSnapshot = historyRef.current.size === 0;
+          if (
+            historyRef.current.push(
+              elements,
+              isFirstSnapshot ? "打开时" : "自动",
+            )
+          ) {
+            onHistoryChange?.();
+          }
+        }
+      }
       onLocalEdit?.();
       setSceneVersion((v) => v + 1);
       // Track the last non-empty selection (never overwrite with empty),

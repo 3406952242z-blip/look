@@ -14,6 +14,8 @@ import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
 import type { CanvasSelectedElement } from "../../components/canvas-editor";
 
 import { CanvasEditor } from "../../components/canvas-editor";
+import { CanvasHistoryPanel } from "../../components/canvas/canvas-history-panel";
+import { type CanvasHistory, createHistory } from "../../lib/canvas-history";
 
 import { CanvasEmptyHint } from "../../components/canvas-empty-hint";
 
@@ -214,6 +216,38 @@ function CanvasPageContent() {
   const excalidrawApiRef = useRef<any>(null);
 
   const [excalidrawApi, setExcalidrawApi] = useState<any>(null);
+
+  // 撤销 / 重做 / 版本历史共用一份快照栈（与 CanvasEditor 里 push 的是同一个实例）
+  const canvasHistoryRef = useRef<CanvasHistory>(createHistory({ max: 60 }));
+  const [, setHistoryTick] = useState(0);
+  const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
+  const applyingHistoryRef = useRef(false);
+  const bumpHistory = useCallback(() => setHistoryTick((n) => n + 1), []);
+  /** 把某一格快照写回画布。applyingHistoryRef 在 editor 那侧防回环。 */
+
+  const applyHistorySnapshot = useCallback(
+    (snapshot: { elements: readonly unknown[] } | null) => {
+      if (!snapshot || !excalidrawApi?.updateScene) return;
+      // 置位期间 editor 的 onChange 不入栈，否则一次撤销会立刻被当成新编辑压回去
+      applyingHistoryRef.current = true;
+      excalidrawApi.updateScene({
+        elements: snapshot.elements as never,
+        captureUpdate: "IMMEDIATELY",
+      });
+      // updateScene 派发的 onChange 是异步的，下一帧再放开
+      requestAnimationFrame(() => {
+        applyingHistoryRef.current = false;
+      });
+      bumpHistory();
+    },
+    [excalidrawApi, bumpHistory],
+  );
+  const handleUndo = useCallback(() => {
+    applyHistorySnapshot(canvasHistoryRef.current.undo());
+  }, [applyHistorySnapshot]);
+  const handleRedo = useCallback(() => {
+    applyHistorySnapshot(canvasHistoryRef.current.redo());
+  }, [applyHistorySnapshot]);
 
   const [reviewOpen, setReviewOpen] = useState(false);
 
@@ -1755,6 +1789,9 @@ function CanvasPageContent() {
             ws={ws}
             leftPanelOpen={layersOpen || filesOpen}
             onSelectionChange={setSelectedCanvasElements}
+            history={canvasHistoryRef.current}
+            onHistoryChange={bumpHistory}
+            applyingHistoryRef={applyingHistoryRef}
           />
 
           <CanvasEmptyHint
@@ -1769,6 +1806,22 @@ function CanvasPageContent() {
             filesOpen={filesOpen}
             onToggleFiles={handleToggleFiles}
             leftPanelOpen={layersOpen || filesOpen}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            canUndo={canvasHistoryRef.current.canUndo}
+            canRedo={canvasHistoryRef.current.canRedo}
+            historySize={canvasHistoryRef.current.size}
+            historyIndex={canvasHistoryRef.current.index}
+            onOpenHistory={() => setHistoryPanelOpen(true)}
+          />
+
+          <CanvasHistoryPanel
+            open={historyPanelOpen}
+            onClose={() => setHistoryPanelOpen(false)}
+            history={canvasHistoryRef.current}
+            onRestore={(index) => {
+              applyHistorySnapshot(canvasHistoryRef.current.goto(index));
+            }}
           />
 
           <CanvasLayersPanel

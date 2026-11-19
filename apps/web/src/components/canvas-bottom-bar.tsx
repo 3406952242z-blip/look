@@ -29,6 +29,25 @@ const nextZoom = (cur: number, dir: 1 | -1) => {
   return [...ZOOM_LEVELS].reverse().find((z) => z < cur - eps) ?? ZOOM_MIN;
 };
 
+const UndoIcon = ({ className }: { className?: string }) => (
+  <Ico className={className}>
+    <path d="M6 4.5H4.5V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M4.7 4.6a4.6 4.6 0 1 1-1 4.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+  </Ico>
+);
+const RedoIcon = ({ className }: { className?: string }) => (
+  <Ico className={className}>
+    <path d="M10 4.5h1.5V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M11.3 4.6a4.6 4.6 0 1 0 1 4.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+  </Ico>
+);
+const HistoryIcon = ({ className }: { className?: string }) => (
+  <Ico className={className}>
+    <circle cx="8" cy="8" r="5.4" stroke="currentColor" strokeWidth="1.3" fill="none" />
+    <path d="M8 5v3.2l2.1 1.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+  </Ico>
+);
+
 /* ── Types ── */
 interface CanvasBottomBarProps {
   // biome-ignore lint/suspicious/noExplicitAny: Excalidraw API has no public type definition
@@ -39,6 +58,14 @@ interface CanvasBottomBarProps {
   onToggleFiles: () => void;
   /** Whether any left panel (layers/files) is open — shifts the bar right */
   leftPanelOpen: boolean;
+  /** 撤销 / 重做 / 版本历史（快照栈由 page 持有，这里只发指令） */
+  onUndo?: (() => void) | undefined;
+  onRedo?: (() => void) | undefined;
+  canUndo?: boolean | undefined;
+  canRedo?: boolean | undefined;
+  historySize?: number | undefined;
+  historyIndex?: number | undefined;
+  onOpenHistory?: (() => void) | undefined;
 }
 
 /* ── Inline SVG icons ── */
@@ -249,6 +276,13 @@ export function CanvasBottomBar({
   filesOpen,
   onToggleFiles,
   leftPanelOpen,
+  onUndo,
+  onRedo,
+  canUndo = false,
+  canRedo = false,
+  historySize = 0,
+  historyIndex = -1,
+  onOpenHistory,
 }: CanvasBottomBarProps) {
   const { t } = useLocale();
   /* ── Zoom state ── */
@@ -394,6 +428,47 @@ export function CanvasBottomBar({
             />
           )}
         </button>
+
+        {/* ── Undo / Redo ── */}
+        <button
+          type="button"
+          className={`${btnClass} ${canUndo ? "" : "opacity-35 cursor-not-allowed"}`}
+          onClick={canUndo ? onUndo : undefined}
+          aria-label="Undo"
+          title="撤销"
+          disabled={!canUndo}
+        >
+          <UndoIcon className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className={`${btnClass} ${canRedo ? "" : "opacity-35 cursor-not-allowed"}`}
+          onClick={canRedo ? onRedo : undefined}
+          aria-label="Redo"
+          title="重做"
+          disabled={!canRedo}
+        >
+          <RedoIcon className="h-4 w-4" />
+        </button>
+        {onOpenHistory ? (
+          <button
+            type="button"
+            className={btnClass}
+            onClick={onOpenHistory}
+            aria-label="History"
+            title={`历史记录 ${historySize > 0 ? `${historyIndex + 1}/${historySize}` : ""}`.trim()}
+          >
+            <HistoryIcon className="h-4 w-4" />
+            {historySize > 1 ? (
+              <span className="ml-0.5 text-[10px] tabular-nums text-muted-foreground">
+                {historySize}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+
+        {/* ── Divider ── */}
+        <span className="mx-1 h-3 w-px bg-border" />
 
         {/* ── Layers button ── */}
         <button
