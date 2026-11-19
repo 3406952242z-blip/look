@@ -1457,7 +1457,10 @@ function CanvasPageContent() {
           用户连着两轮反馈"工具栏挡住作品"——浮层这个形态本身就是错的，改成占位后
           画布自己让出高度，任何位置都不会再被挡。 */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/80 px-3 py-2 backdrop-blur">
+        <div className="z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/80 py-2 pl-3 pr-[86px] backdrop-blur sm:pr-3">
+          {/* pr-[86px] 是给 ChatSidebar 那个 absolute right-3 的「对话」按钮让位：
+              390 宽下它占了 x=310~378，而 header 的「工具」按钮排在 293~341，
+              两者重叠 31px，"工具"点不到。加右内边距让 flex 提前换行。 */}
           {/* 画布是全屏路由，之前没有任何常规返回入口：只有「读取失败」的错误态
               才给了一个按钮。第一次进来的人只能靠浏览器后退，所以补在顶栏最前。 */}
           <button

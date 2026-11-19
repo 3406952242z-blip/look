@@ -133,8 +133,10 @@ export function CanvasMinimap({ api, version }: CanvasMinimapProps) {
   );
 
   return (
+    // 窄屏隐藏：390 宽下这块 168x116 的缩略图占掉 43% 屏宽，还被底栏压住一角，
+    // 两者叠在一起谁都点不准。桌面端保留，手机上先不显示。
     <div
-      className="absolute bottom-4 right-4 z-[6] overflow-hidden rounded-xl border bg-card/80 shadow-lg backdrop-blur"
+      className="absolute bottom-4 right-4 z-[6] hidden overflow-hidden rounded-xl border bg-card/80 shadow-lg backdrop-blur sm:block"
       style={
         {
           "--mm-fg": "color-mix(in oklab, var(--foreground) 45%, transparent)",
