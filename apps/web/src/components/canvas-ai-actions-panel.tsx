@@ -144,7 +144,7 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
   }, [active, choices, excalidrawApi, accessToken, zh]);
 
   return (
-    <div className="absolute right-3 top-14 z-30 w-[320px] rounded-xl border border-border bg-card p-3 shadow-card">
+    <div className="absolute right-3 top-14 z-30 w-[320px] rounded-xl border border-border/80 bg-card p-3 shadow-[0_8px_28px_-6px_rgba(0,0,0,0.18),0_2px_8px_-2px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.03]">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-medium">
           <Sparkles className="size-4 text-brand" />
@@ -161,20 +161,26 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">
-        {AI_ACTIONS.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            onClick={() => selectAction(action)}
-            className={
-              activeId === action.id
-                ? "rounded-lg border border-brand/40 bg-brand-soft px-2 py-2 text-left text-xs font-medium text-foreground"
-                : "rounded-lg border border-border px-2 py-2 text-left text-xs text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground"
-            }
-          >
-            {zh ? action.zh : action.en}
-          </button>
-        ))}
+        {AI_ACTIONS.map((action, index) => {
+          // 五个按钮排 2 列会剩一个空格，视觉上像个洞。让最后一个占满整行收口。
+          const isLonely = index === AI_ACTIONS.length - 1 && AI_ACTIONS.length % 2 === 1;
+          return (
+            <button
+              key={action.id}
+              type="button"
+              onClick={() => selectAction(action)}
+              className={`rounded-lg border px-2 py-2 text-left text-xs transition-colors ${
+                isLonely ? "col-span-2" : ""
+              } ${
+                activeId === action.id
+                  ? "border-brand/50 bg-brand-soft font-medium text-foreground"
+                  : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {zh ? action.zh : action.en}
+            </button>
+          );
+        })}
       </div>
 
       {active && (

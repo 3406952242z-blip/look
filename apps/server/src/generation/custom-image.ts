@@ -45,27 +45,39 @@ function sizeFor(aspectRatio: string | undefined): string {
 /** 从各种奇怪的返回体里挖出图片地址或 base64。 */
 function harvestImageUrls(body: unknown): string[] {
   const urls: string[] = [];
-  const walk = (node: unknown): void => {
+  const walk = (node: unknown, keyHint = ""): void => {
     if (!node) return;
     if (typeof node === "string") {
+      // OpenAI 官方的返回是 { data: [{ b64_json: "..." }] } —— 纯 base64，没有
+      // data: 前缀，也不是 URL。只认 URL 的解析器在这里会全军覆没，
+      // 而恰恰上游越「标准」越容易踩这个坑。
+      if (/^(b64_json|b64|base64|imageBase64|image)$/i.test(keyHint) && node.length > 64) {
+        urls.push(`data:image/png;base64,${node}`);
+        return;
+      }
       if (/^https?:\/\//.test(node) || node.startsWith("data:image/")) {
         urls.push(node);
       }
       return;
     }
     if (Array.isArray(node)) {
-      for (const item of node) walk(item);
+      for (const item of node) walk(item, keyHint);
       return;
     }
     if (typeof node === "object") {
-      for (const value of Object.values(node as Record<string, unknown>)) {
-        walk(value);
+      for (const [k, value] of Object.entries(node as Record<string, unknown>)) {
+        walk(value, k);
       }
     }
   };
   walk(body);
   // 只要图片，别把请求里回显的提示词 URL 也算进来
-  return urls.filter((u) => u.startsWith("data:image/") || /\.(png|jpe?g|webp)(\?|$)/i.test(u) || /\/image/i.test(u));
+  return urls.filter(
+    (u) =>
+      u.startsWith("data:image/") ||
+      /\.(png|jpe?g|webp)(\?|$)/i.test(u) ||
+      /\/image/i.test(u),
+  );
 }
 
 async function toGeneratedImage(url: string): Promise<GeneratedImage> {
