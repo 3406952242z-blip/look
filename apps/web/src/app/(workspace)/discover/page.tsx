@@ -347,7 +347,7 @@ export default function DiscoverPage() {
 
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
 
-          {t("灵感")}
+          {t("发现")}
 
         </h1>
 

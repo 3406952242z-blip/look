@@ -1,4 +1,5 @@
 export const EN_DICT: Record<string, string> = {
+  "发现": "Discover",
   "从品牌指引里读到的": "Read from your brand guidance",
   "还没定气质": "No tone yet",
   "还没写版式与留白": "No layout rules yet",

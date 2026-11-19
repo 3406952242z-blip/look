@@ -47,7 +47,7 @@ export const TOP_NAV_ITEMS: NavItem[] = [
   },
 {
     href: "/discover",
-    label: "灵感",
+    label: "发现",
     description: "技能、灵感与品牌素材都在这里，挑一个直接开工",
     descriptionEn: "Skills, references and brand assets — pick one to start",
     viewBox: 20,
