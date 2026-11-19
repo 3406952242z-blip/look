@@ -51,7 +51,10 @@ const nextConfig: NextConfig = {
     ];
   },
   typescript: {
-    ignoreBuildErrors: true,
+    // 之前是 true：构建会吞掉所有 TS 错误，"构建成功"因此不代表代码正确 ——
+    // 实测一次 i18n 字典出现重复 key（TS1117）构建照样绿灯。
+    // 现在 typecheck 全绿了，把闸门关上：以后 TS 报错会直接挡住构建。
+    ignoreBuildErrors: false,
   },
   env: {
     NEXT_PUBLIC_SERVER_BASE_URL: process.env.NEXT_PUBLIC_SERVER_BASE_URL,
