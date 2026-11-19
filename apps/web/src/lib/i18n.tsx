@@ -91,6 +91,10 @@ const TEMPLATE_PATTERNS: Array<{ re: RegExp; key: string }> = [
   { re: /^([\d,.]+) 积分$/, key: "{n} 积分" },
   { re: /^([\d,.]+) 积分\/天$/, key: "{n} 积分/天" },
   { re: /^视频 (\S+)$/, key: "视频 {n}" },
+  // 画布模板的导入导出回执
+  { re: /^已导入 ([\d]+) 个模板$/, key: "已导入 {n} 个模板" },
+  { re: /^已导出 ([\d]+) 个模板$/, key: "已导出 {n} 个模板" },
+  { re: /^跳过 ([\d]+) 个重复或无效的$/, key: "跳过 {n} 个重复或无效的" },
 ];
 
 export function tTemplate(text: string, t: (zh: string) => string): string {
