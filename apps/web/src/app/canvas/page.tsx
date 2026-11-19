@@ -15,6 +15,7 @@ import type { CanvasSelectedElement } from "../../components/canvas-editor";
 
 import { CanvasEditor } from "../../components/canvas-editor";
 import { CanvasCommentsPanel } from "../../components/canvas/canvas-comments-panel";
+import { CanvasPublishButton } from "../../components/canvas/canvas-publish-button";
 import { CanvasHistoryPanel } from "../../components/canvas/canvas-history-panel";
 import { type CanvasHistory, createHistory } from "../../lib/canvas-history";
 
@@ -1881,6 +1882,11 @@ function CanvasPageContent() {
             loading={commentsLoading}
             onAdd={handleAddComment}
             onResolve={handleResolveComment}
+          />
+
+          <CanvasPublishButton
+            excalidrawApi={excalidrawApi}
+            canvasName={projectName}
           />
 
           <CanvasHistoryPanel

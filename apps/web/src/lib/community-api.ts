@@ -65,6 +65,13 @@ export const createWork = (
     headers: auth(token, true),
     body: JSON.stringify(data),
   }) as Promise<{ work: PublicWork }>;
+/** 封面上传：前端把画布导出的 PNG 变成 data URL 递进来，服务端落公开桶后回 URL。 */
+export const uploadWorkCover = (token: string, dataUrl: string) =>
+  request("/api/community/works/upload", {
+    method: "POST",
+    headers: auth(token, true),
+    body: JSON.stringify({ dataUrl }),
+  }) as Promise<{ url: string }>;
 export const deleteWork = (token: string, id: string) =>
   request(`/api/community/works/${id}`, {
     method: "DELETE",

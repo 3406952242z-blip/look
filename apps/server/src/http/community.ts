@@ -198,6 +198,79 @@ export async function registerCommunityRoutes(
     return reply.send({ works: (data ?? []).map(mapWork) });
   });
 
+  // 作品封面：前端从画布导出 PNG，走这里落到公开桶 `canvases`。
+  // 放公开桶是因为 public_works.image_url 要能直出（私有桶的签名 URL 会过期，
+  // 一年后别人的作品集全变裂图）。bodyLimit 放宽到 12MB：2× 导出的 PNG 能到
+  // 3.7MB，base64 之后 5MB 上下，默认 1MB 一定接不住。
+  app.post(
+    "/api/community/works/upload",
+    { bodyLimit: 12 * 1024 * 1024 },
+    async (request, reply) => {
+      const user = await options.auth.authenticate(request);
+      if (!user) return unauthorized(reply);
+
+      const { dataUrl } = (request.body ?? {}) as { dataUrl?: unknown };
+      if (typeof dataUrl !== "string")
+        return reply.code(400).send({
+          error: { code: "invalid_body", message: "dataUrl is required." },
+        });
+
+      const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(
+        dataUrl,
+      );
+      if (!match)
+        return reply.code(400).send({
+          error: {
+            code: "unsupported_image",
+            message: "Only PNG, JPEG or WebP data URLs are accepted.",
+          },
+        });
+
+      const [, rawFormat, b64] = match as unknown as [string, string, string];
+      const bytes = Buffer.from(b64, "base64");
+      if (bytes.byteLength > 10 * 1024 * 1024)
+        return reply.code(400).send({
+          error: { code: "image_too_large", message: "Image exceeds 10MB." },
+        });
+
+      const ext = rawFormat === "jpeg" ? "jpg" : rawFormat;
+      const objectPath = `${user.id}/works/${crypto.randomUUID()}.${ext}`;
+      const storage = (
+        options.createUserClient(user.accessToken) as unknown as {
+          storage: {
+            from: (bucket: string) => {
+              upload: (
+                path: string,
+                body: Buffer,
+                opts: { contentType: string; upsert: boolean },
+              ) => Promise<{ error: { message: string } | null }>;
+              getPublicUrl: (path: string) => {
+                data: { publicUrl: string };
+              };
+            };
+          };
+        }
+      ).storage.from("canvases");
+
+      const { error: uploadError } = await storage.upload(
+        objectPath,
+        bytes,
+        { contentType: `image/${rawFormat}`, upsert: false },
+      );
+      if (uploadError)
+        return reply.code(500).send({
+          error: {
+            code: "upload_failed",
+            message: "Unable to store the cover image.",
+          },
+        });
+
+      return reply
+        .code(201)
+        .send({ url: storage.getPublicUrl(objectPath).data.publicUrl });
+    },
+  );
+
   app.post("/api/community/works", async (request, reply) => {
     const user = await options.auth.authenticate(request);
     if (!user) return unauthorized(reply);
