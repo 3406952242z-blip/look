@@ -153,6 +153,38 @@ export async function registerShareRoutes(
     }
   });
 
+  app.post("/api/canvases/:id/comments", async (request, reply) => {
+    const user = await options.auth.authenticate(request);
+    if (!user)
+      return reply
+        .code(401)
+        .send({ error: { code: "unauthorized", message: "Missing token." } });
+    const { id } = request.params as { id: string };
+    const payload = (request.body ?? {}) as {
+      body?: unknown;
+      x?: unknown;
+      y?: unknown;
+      elementId?: unknown;
+    };
+    if (typeof payload.body !== "string") {
+      return reply.code(400).send({
+        error: { code: "invalid_body", message: "body 必须是字符串。" },
+      });
+    }
+    try {
+      const comment = await options.shares.createOwnerComment(user, id, {
+        body: payload.body,
+        x: typeof payload.x === "number" ? payload.x : null,
+        y: typeof payload.y === "number" ? payload.y : null,
+        elementId:
+          typeof payload.elementId === "string" ? payload.elementId : null,
+      });
+      return reply.code(201).send(comment);
+    } catch (error) {
+      return fail(error, reply);
+    }
+  });
+
   app.post(
     "/api/canvases/:id/comments/:commentId/resolve",
     async (request, reply) => {

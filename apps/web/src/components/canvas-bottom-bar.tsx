@@ -41,6 +41,21 @@ const RedoIcon = ({ className }: { className?: string }) => (
     <path d="M11.3 4.6a4.6 4.6 0 1 0 1 4.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" fill="none" />
   </Ico>
 );
+const CommentIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.7 8.7 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
+  </svg>
+);
+
 const HistoryIcon = ({ className }: { className?: string }) => (
   <Ico className={className}>
     <circle cx="8" cy="8" r="5.4" stroke="currentColor" strokeWidth="1.3" fill="none" />
@@ -64,6 +79,10 @@ interface CanvasBottomBarProps {
   canUndo?: boolean | undefined;
   canRedo?: boolean | undefined;
   historySize?: number | undefined;
+  /** 未处理批注数，>0 时在按钮上显示 */
+  openCommentCount?: number | undefined;
+  commentsOpen?: boolean | undefined;
+  onOpenComments?: (() => void) | undefined;
   historyIndex?: number | undefined;
   onOpenHistory?: (() => void) | undefined;
 }
@@ -283,6 +302,9 @@ export function CanvasBottomBar({
   historySize = 0,
   historyIndex = -1,
   onOpenHistory,
+  openCommentCount = 0,
+  commentsOpen = false,
+  onOpenComments,
 }: CanvasBottomBarProps) {
   const { t } = useLocale();
   /* ── Zoom state ── */
@@ -462,6 +484,26 @@ export function CanvasBottomBar({
             {historySize > 1 ? (
               <span className="ml-0.5 text-[10px] tabular-nums text-muted-foreground">
                 {historySize}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+        {onOpenComments ? (
+          <button
+            type="button"
+            className={`${btnClass} ${commentsOpen ? "bg-muted text-foreground" : ""}`}
+            onClick={onOpenComments}
+            aria-label="Comments"
+            title={
+              openCommentCount > 0
+                ? `批注（${openCommentCount} 条未处理）`
+                : "批注"
+            }
+          >
+            <CommentIcon className="h-4 w-4" />
+            {openCommentCount > 0 ? (
+              <span className="ml-0.5 text-[10px] tabular-nums text-muted-foreground">
+                {openCommentCount}
               </span>
             ) : null}
           </button>

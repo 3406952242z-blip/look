@@ -133,13 +133,19 @@ export function CanvasSharePanel({
 
   const resolve = useCallback(
     async (commentId: string) => {
-      await fetch(
+      const response = await fetch(
         `${serverBase()}/api/canvases/${canvasId}/comments/${commentId}/resolve`,
         {
           method: "POST",
           headers: auth,
+          // 空 body + application/json 会被 Fastify 400 掉，必须发个 {}
+          body: JSON.stringify({}),
         },
       );
+      // 原来不检查结果：失败也把界面标成已处理，用户以为改完了其实没有
+      if (!response.ok) {
+        throw new Error(`标记处理失败 (${response.status})`);
+      }
       setComments((prev) =>
         prev.map((c) => (c.id === commentId ? { ...c, resolved: true } : c)),
       );
@@ -414,7 +420,11 @@ export function CanvasSharePanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => void resolve(comment.id)}
+                        onClick={() => {
+                          void resolve(comment.id).catch((e) => {
+                            console.error("[share] resolve failed:", e);
+                          });
+                        }}
                         className="rounded px-1 hover:text-foreground"
                       >
                         {t("已处理")}

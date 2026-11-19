@@ -317,6 +317,66 @@ export async function publishCanvasVersion(
   return (await response.json()) as { id: string; label: string; createdAt: string };
 }
 
+export type CanvasComment = {
+  id: string;
+  elementId: string | null;
+  x: number | null;
+  y: number | null;
+  authorName: string;
+  body: string;
+  resolved: boolean;
+  createdAt: string;
+};
+
+/** 画布上的自用批注（给自己留话，不是给甲方的评审） */
+export async function listCanvasComments(
+  accessToken: string,
+  canvasId: string,
+): Promise<CanvasComment[]> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/comments`,
+    { headers: authJsonHeaders(accessToken) },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  const data = (await response.json()) as { comments: CanvasComment[] };
+  return data.comments ?? [];
+}
+
+export async function createCanvasComment(
+  accessToken: string,
+  canvasId: string,
+  input: { body: string; x?: number | null; y?: number | null },
+): Promise<CanvasComment> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/comments`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  return (await response.json()) as CanvasComment;
+}
+
+export async function resolveCanvasComment(
+  accessToken: string,
+  canvasId: string,
+  commentId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/canvases/${canvasId}/comments/${commentId}/resolve`,
+    {
+      method: "POST",
+      headers: authJsonHeaders(accessToken),
+      // 必须带个 body：authJsonHeaders 声明了 application/json，
+      // Fastify 见「JSON 类型 + 空 body」直接 400 (FST_ERR_CTP_EMPTY_JSON_BODY)。
+      body: JSON.stringify({}),
+    },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+}
+
 export async function uploadThumbnail(
   accessToken: string,
   projectId: string,

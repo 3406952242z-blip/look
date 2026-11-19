@@ -443,6 +443,74 @@ export function createShareService(options: {
     },
 
     /** Owner-side list (same rows, but without needing the token). */
+    /**
+     * 所有者自己往画布上留批注。
+     *
+     * 原来只有访客通过分享链接才能写 canvas_comments，所有者自己想说
+     * 「这块配色要再压一压」反而没地方写 —— 只能记在别的笔记软件里，
+     * 下次打开画布早忘了指的是哪块。这张表因此一直是 0 行。
+     *
+     * 定位是可选的：想到什么随手记一条也合法，绑到画布坐标上就是定点批注。
+     */
+    async createOwnerComment(
+      user: AuthenticatedUser,
+      canvasId: string,
+      input: {
+        body: string;
+        x?: number | null | undefined;
+        y?: number | null | undefined;
+        elementId?: string | null | undefined;
+      },
+    ): Promise<PublicComment> {
+      const body = input.body.trim();
+      if (body.length === 0) {
+        throw new ShareError("comment_empty", "批注内容不能为空。", 400);
+      }
+      if (body.length > 2000) {
+        throw new ShareError("comment_too_long", "批注最多 2000 字。", 400);
+      }
+      const client = options.createUserClient(
+        user.accessToken,
+      ) as unknown as AdminClient;
+      const { data, error } = await client
+        .from("canvas_comments")
+        .insert({
+          canvas_id: canvasId,
+          element_id: input.elementId ?? null,
+          x: input.x ?? null,
+          y: input.y ?? null,
+          // 自用批注不需要访客那套"填个名字"，直接标成本人
+          author_name: "我",
+          body,
+          share_id: null,
+        })
+        .select("id, element_id, x, y, author_name, body, resolved, created_at")
+        .single();
+      if (error) {
+        throw new ShareError("comment_create_failed", "写入批注失败。", 500);
+      }
+      const row = data as {
+        id: string;
+        element_id: string | null;
+        x: number | null;
+        y: number | null;
+        author_name: string;
+        body: string;
+        resolved: boolean;
+        created_at: string;
+      };
+      return {
+        id: row.id,
+        elementId: row.element_id,
+        x: row.x,
+        y: row.y,
+        authorName: row.author_name,
+        body: row.body,
+        resolved: row.resolved,
+        createdAt: row.created_at,
+      };
+    },
+
     async listComments(
       user: AuthenticatedUser,
       canvasId: string,

@@ -14,6 +14,7 @@ import { CanvasBottomBar } from "../../components/canvas-bottom-bar";
 import type { CanvasSelectedElement } from "../../components/canvas-editor";
 
 import { CanvasEditor } from "../../components/canvas-editor";
+import { CanvasCommentsPanel } from "../../components/canvas/canvas-comments-panel";
 import { CanvasHistoryPanel } from "../../components/canvas/canvas-history-panel";
 import { type CanvasHistory, createHistory } from "../../lib/canvas-history";
 
@@ -58,9 +59,13 @@ import {
 import { exportCanvasAsPdf } from "../../lib/pdf-export";
 import {
   ApiAuthError,
+  type CanvasComment,
+  createCanvasComment,
   fetchCanvas,
   fetchProject,
+  listCanvasComments,
   ocrCanvasElement,
+  resolveCanvasComment,
   warmOcrLanguage,
 } from "../../lib/server-api";
 
@@ -221,6 +226,10 @@ function CanvasPageContent() {
   const canvasHistoryRef = useRef<CanvasHistory>(createHistory({ max: 60 }));
   const [, setHistoryTick] = useState(0);
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
+  // 批注：自用视角的"给自己留话"，和分享面板的团队评审无关
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<CanvasComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
   const applyingHistoryRef = useRef(false);
   const bumpHistory = useCallback(() => setHistoryTick((n) => n + 1), []);
   /** 把某一格快照写回画布。applyingHistoryRef 在 editor 那侧防回环。 */
@@ -296,6 +305,50 @@ function CanvasPageContent() {
   accessTokenRef.current = accessToken;
 
   const getToken = useCallback(() => accessTokenRef.current ?? null, []);
+
+  /**
+   * 批注是"打开面板才拉"的：一个人用画布时绝大多数时间不看批注，
+   * 每次进画布都请求一次纯属浪费。放进 effect 里按需加载。
+   */
+  const loadComments = useCallback(async () => {
+    const token = accessTokenRef.current;
+    if (!token || !canvasId) return;
+    setCommentsLoading(true);
+    try {
+      setComments(await listCanvasComments(token, canvasId));
+    } catch (error) {
+      console.error("[canvas] load comments failed:", error);
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, [canvasId]);
+
+  const handleAddComment = useCallback(
+    async (body: string) => {
+      const token = accessTokenRef.current;
+      if (!token || !canvasId) return;
+      // 先用返回值做乐观插入，再以服务端为准 —— 失败时把这条撤掉
+      const created = await createCanvasComment(token, canvasId, { body });
+      setComments((prev) => [...prev, created]);
+    },
+    [canvasId],
+  );
+
+  const handleResolveComment = useCallback(
+    async (commentId: string) => {
+      const token = accessTokenRef.current;
+      if (!token || !canvasId) return;
+      await resolveCanvasComment(token, canvasId, commentId);
+      setComments((prev) =>
+        prev.map((c) => (c.id === commentId ? { ...c, resolved: true } : c)),
+      );
+    },
+    [canvasId],
+  );
+
+  useEffect(() => {
+    if (commentsOpen) void loadComments();
+  }, [commentsOpen, loadComments]);
 
   // The auth context can flip loading=false a tick before the session token is
 
@@ -1816,6 +1869,18 @@ function CanvasPageContent() {
             historySize={canvasHistoryRef.current.size}
             historyIndex={canvasHistoryRef.current.index}
             onOpenHistory={() => setHistoryPanelOpen(true)}
+            commentsOpen={commentsOpen}
+            openCommentCount={comments.filter((c) => !c.resolved).length}
+            onOpenComments={() => setCommentsOpen((v) => !v)}
+          />
+
+          <CanvasCommentsPanel
+            open={commentsOpen}
+            onClose={() => setCommentsOpen(false)}
+            comments={comments}
+            loading={commentsLoading}
+            onAdd={handleAddComment}
+            onResolve={handleResolveComment}
           />
 
           <CanvasHistoryPanel
