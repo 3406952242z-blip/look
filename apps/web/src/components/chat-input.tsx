@@ -454,6 +454,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                 />
               </div>
             </div>
+            {/* 发送是这一页唯一的「生成」动作，用品牌色；停止状态反过来用实心深色，
+                因为它代表中断而不是前进。手机上 40px 才够点到，桌面上收回到 32px。 */}
             <button
               type="button"
               onClick={handleSubmit}
@@ -462,7 +464,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               }
               aria-label={t(isResponding ? "停止生成" : "发送")}
               title={t(isResponding ? "停止生成" : "发送")}
-              className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/80 active:bg-primary/90 disabled:opacity-20 disabled:cursor-not-allowed"
+              className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-20 disabled:cursor-not-allowed sm:size-8 ${
+                isResponding
+                  ? "bg-foreground text-background hover:bg-foreground/80"
+                  : "bg-brand text-brand-foreground hover:bg-brand/85 active:bg-brand/90"
+              }`}
             >
               {isResponding ? (
                 <svg

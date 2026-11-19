@@ -81,9 +81,11 @@ export default function WorksPage() {
       )}
 
       {works.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/40 px-6 py-20 text-center">
-          <Images className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="mt-4 text-[15px] font-medium text-foreground">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-20 text-center shadow-[0_1px_2px_rgba(31,26,10,0.04),0_8px_24px_-12px_rgba(31,26,10,0.10)]">
+          <span className="flex size-14 items-center justify-center rounded-full bg-brand-soft">
+            <Images className="size-6 text-brand" aria-hidden="true" />
+          </span>
+          <p className="mt-5 text-[15px] font-medium text-foreground">
             {t("还没有作品")}
           </p>
           <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
@@ -93,7 +95,7 @@ export default function WorksPage() {
           </p>
           <a
             href="/projects"
-            className="mt-6 inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
+            className="mt-6 inline-flex h-10 items-center rounded-full bg-brand px-5 text-[13px] font-medium text-brand-foreground transition-colors hover:bg-brand/85"
           >
             {t("去选一张画布")}
           </a>
