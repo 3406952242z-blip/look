@@ -272,8 +272,19 @@ export function SkillsBrowser({ embedded = false }: { embedded?: boolean }) {
       const current = skills.find((s) => s.id === skillId);
       const next = !current?.favorited;
 
+      // 星要立刻变色，旁边的收藏数也要立刻跟着动。
+      // 只改 favorited 的话，星亮了但数字还是旧的 —— 用户会觉得"没点上"，
+      // 而数据库那边其实已经加过了。两个字段必须同一次状态更新里一起写。
+      // 注意别用辅助函数回包 `...s`：那样写反顺序会把 favorited 覆盖回原值，
+      // 表现是星不亮、数字一直涨。
+      const applyFavorite = (s: (typeof skills)[number], on: boolean) => ({
+        ...s,
+        favorited: on,
+        favoriteCount: Math.max(0, (s.favoriteCount ?? 0) + (on ? 1 : -1)),
+      });
+
       setSkills((prev) =>
-        prev.map((s) => (s.id === skillId ? { ...s, favorited: next } : s)),
+        prev.map((s) => (s.id === skillId ? applyFavorite(s, next) : s)),
       );
 
       try {
@@ -281,7 +292,7 @@ export function SkillsBrowser({ embedded = false }: { embedded?: boolean }) {
       } catch (err) {
         if (err instanceof ApiAuthError) return;
         setSkills((prev) =>
-          prev.map((s) => (s.id === skillId ? { ...s, favorited: !next } : s)),
+          prev.map((s) => (s.id === skillId ? applyFavorite(s, !next) : s)),
         );
         console.error("Failed to toggle favorite:", err);
       }
