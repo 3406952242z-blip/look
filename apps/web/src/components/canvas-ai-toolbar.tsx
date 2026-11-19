@@ -11,6 +11,8 @@ import { createVideoGeneratorElement } from "../lib/canvas-video-generator";
 import { CanvasImageGenPanel } from "./canvas-image-gen-panel";
 import { saveTemplateFromSelection } from "./canvas/canvas-templates";
 
+export type ExportFormat = "png" | "jpg" | "svg";
+
 type CanvasAIToolbarProps = {
   accessToken: string;
   excalidrawApi: any;
@@ -22,11 +24,13 @@ export function CanvasAIToolbar({
 }: CanvasAIToolbarProps) {
   const { t } = useLocale();
   const [activePanel, setActivePanel] = useState<"image" | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exporting, setExporting] = useState<string | null>(null);
   const [templateToast, setTemplateToast] = useState<string | null>(null);
 
   // Download: selected elements as PNG, or the whole canvas when nothing
   // is selected. This is the "save my work" path for canvas outputs.
-  const handleDownload = useCallback(async () => {
+  const handleExport = useCallback(async (format: ExportFormat, withBackground: boolean, scale = 2) => {
     if (!excalidrawApi) return;
     const all = excalidrawApi.getSceneElements();
     if (!all.length) {
@@ -44,7 +48,7 @@ export function CanvasAIToolbar({
     try {
       // 白板模块只能在浏览器里动态引入：静态引入会进 SSR 预渲染包，构建期就报
       // "window is not defined"。但动态引入也要有超时兜底，不能点完永远转圈。
-      const { exportToBlob } = await Promise.race([
+      const { exportToBlob, exportToSvg } = await Promise.race([
         import("@excalidraw/excalidraw"),
         new Promise<never>((_, reject) =>
           window.setTimeout(() => reject(new Error("导出组件加载超时")), 8000),
@@ -92,25 +96,52 @@ export function CanvasAIToolbar({
           }
         }),
       );
-      const blob = await Promise.race([
-        exportToBlob({
-          elements: selected,
-          appState: { exportBackground: true, viewBackgroundColor: "#ffffff" },
-          files,
-          mimeType: "image/png",
-          exportPadding: 16,
-        }),
-        new Promise<never>((_, reject) =>
-          window.setTimeout(() => reject(new Error("导出超时，请重试")), 20000),
-        ),
-      ]);
+      // SVG 是矢量，倍率对它无意义；PNG/JPG 走位图，倍率决定清晰度。
+      const appState = {
+        exportBackground: withBackground,
+        viewBackgroundColor: withBackground ? "#ffffff" : "transparent",
+      };
+      let blob: Blob;
+      if (format === "svg") {
+        const svg = await Promise.race([
+          exportToSvg({ elements: selected, appState, files, exportPadding: 16 }),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error("导出超时，请重试")), 20000),
+          ),
+        ]);
+        const markup = new XMLSerializer().serializeToString(svg);
+        blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
+      } else {
+        blob = await Promise.race([
+          exportToBlob({
+            elements: selected,
+            appState,
+            files,
+            mimeType: format === "jpg" ? "image/jpeg" : "image/png",
+            ...(format === "jpg" ? { quality: 0.92 } : {}),
+            exportPadding: 16,
+            ...(scale > 1 ? { getDimensions: (w: number, h: number) => ({ width: w * scale, height: h * scale, scale }) } : {}),
+          }),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error("导出超时，请重试")), 25000),
+          ),
+        ]);
+      }
+      const stamp = new Date();
+      // 精确到秒：只到分钟的话，同一分钟内导两次同名文件会被浏览器静默覆盖，
+      // 用户以为导出了两份，实际只剩一份。
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const name = `look-${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}-${pad(stamp.getHours())}${pad(stamp.getMinutes())}${pad(stamp.getSeconds())}`;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `look-canvas-${Date.now()}.png`;
+      a.download = `${name}.${format}`;
       a.click();
       URL.revokeObjectURL(a.href);
+      const sizeText = blob.size > 1024 * 1024
+        ? `${(blob.size / 1024 / 1024).toFixed(1)}MB`
+        : `${Math.max(1, Math.round(blob.size / 1024))}KB`;
       setTemplateToast(
-        `${selectedIds.length ? `已下载选中的 ${selected.length} 个元素` : "已下载整张画布"}${skipped ? `（${skipped} 张图读取失败，已略过）` : ""}`,
+        `${format.toUpperCase()} 已下载（${sizeText}）${selectedIds.length ? ` · 选中的 ${selected.length} 个元素` : " · 整张画布"}${skipped ? ` · ${skipped} 张图读取失败已略过` : ""}`,
       );
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
@@ -221,26 +252,63 @@ export function CanvasAIToolbar({
         </button>
         <button
           type="button"
-          onClick={handleDownload}
-          className="flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer text-foreground/60 hover:bg-muted hover:text-foreground"
-          title={t("下载：选中则导出选中元素，未选中导出整张画布 (PNG)")}
+          onClick={() => setExportMenuOpen((v) => !v)}
+          className={`flex items-center justify-center h-9 w-8 rounded-[10px] text-sm transition-colors cursor-pointer hover:bg-muted hover:text-foreground ${exportMenuOpen ? "bg-muted text-foreground" : "text-foreground/60"}`}
+          title={t("导出：选中则导出选中元素，未选中导出整张画布")}
         >
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 3v12" />
-            <path d="m7 11 5 5 5-5" />
-            <path d="M4 21h16" />
-          </svg>
+          {exporting ? (
+            <svg aria-hidden="true" className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.2" />
+              <path d="M20 12a8 8 0 0 0-8-8" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
+            </svg>
+          ) : (
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M4 21h16" />
+            </svg>
+          )}
         </button>
       </div>
+
+      {exportMenuOpen && (
+        <div className="absolute top-14 right-3 z-[60] w-[228px] overflow-hidden rounded-2xl border bg-card p-1.5 shadow-2xl">
+          <p className="px-2.5 pb-1.5 pt-1 text-[11px] font-medium text-muted-foreground">
+            {t("导出格式")}
+          </p>
+          {[
+            { f: "png" as const, bg: false, label: t("PNG · 透明底"), hint: t("2× 高清，可直接叠图") },
+            { f: "png" as const, bg: true, label: t("PNG · 白底"), hint: t("2× 高清") },
+            { f: "jpg" as const, bg: true, label: t("JPG · 白底"), hint: t("2× 高清，体积小，发客户") },
+            { f: "svg" as const, bg: false, label: t("SVG · 矢量"), hint: t("可再编辑，打印级") },
+          ].map((item) => (
+            <button
+              key={`${item.f}-${item.bg}`}
+              type="button"
+              disabled={exporting !== null}
+              onClick={async () => {
+                setExportMenuOpen(false);
+                setExporting(item.label);
+                await handleExport(item.f, item.bg, 2);
+                setExporting(null);
+              }}
+              className="flex w-full flex-col items-start gap-0.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted disabled:opacity-50"
+            >
+              <span className="text-[13px] font-medium">{item.label}</span>
+              <span className="text-[11px] text-muted-foreground">{item.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {templateToast && (
         <div className="absolute top-14 right-3 z-[60] rounded-xl border bg-card px-3.5 py-2.5 text-xs shadow-2xl">
