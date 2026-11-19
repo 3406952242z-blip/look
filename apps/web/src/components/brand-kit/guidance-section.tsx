@@ -90,13 +90,13 @@ export function GuidanceSection({
 
   return (
       <section>
-        <SectionHeader title="品牌指引" />
+        <SectionHeader title={t("品牌指引")} />
         <textarea
           ref={textareaRef}
           value={draft}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="写下主色、底色、文字色、字体和气质。写清楚了，下面一键就能变成色板和字体卡。"
+          placeholder={t("写下主色、底色、文字色、字体和气质。写清楚了，下面一键就能变成色板和字体卡。")}
           rows={4}
           className="w-full resize-none rounded-xl border bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/60 transition-colors"
         />
@@ -113,7 +113,7 @@ export function GuidanceSection({
               onClick={() => onExtract(pending)}
               className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:border-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              提取为资产
+              {t("提取为资产")}
             </button>
           </div>
         ) : null}

@@ -51,7 +51,7 @@ export function LogoSection({
             onUpdateLabel={onUpdateLabel}
           />
         ))}
-        <AddAssetCard label="上传" onClick={handleClick} />
+        <AddAssetCard label={t("上传")} onClick={handleClick} />
         <input
           ref={inputRef}
           type="file"

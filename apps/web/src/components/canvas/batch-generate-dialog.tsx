@@ -190,7 +190,7 @@ export function BatchGenerateDialog({
         </div>
 
         <div className="mb-2 text-xs text-muted-foreground">
-          将生成：
+          {t("将生成：")}
           {channel.sizes.map((s) => s.label).join(" + ")}（共{" "}
           {channel.sizes.length} 张，标准质量）
         </div>

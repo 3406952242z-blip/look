@@ -135,16 +135,14 @@ export function SubjectLibraryDialog({
             onClick={() => !loading && onClose()}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
           >
-            关闭
+            {t("关闭")}
           </button>
         </div>
 
         {!active ? (
           <>
             <p className="mb-3 text-xs text-muted-foreground">
-              选一个主体开始生成：AI
-              会锁定它的外观，只换场景。在画布上选中图片点
-              「存为主体」即可加入。
+              {t("选一个主体开始生成：AI 会锁定它的外观，只换场景。在画布上选中图片点「存为主体」即可加入。")}
             </p>
             {error && (
               <div className="mb-2 rounded-lg bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
@@ -154,11 +152,11 @@ export function SubjectLibraryDialog({
             <div className="max-h-[380px] overflow-y-auto">
               {subjects === null ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  加载中…
+                  {t("加载中…")}
                 </div>
               ) : subjects.length === 0 ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  还没有主体。在画布上选中一张图片，点下方的「存为主体」。
+                  {t("还没有主体。在画布上选中一张图片，点下方的「存为主体」。")}
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2">
@@ -195,14 +193,14 @@ export function SubjectLibraryDialog({
                           }}
                           className="flex-1 rounded bg-accent px-1 py-0.5 text-xs font-medium text-accent-foreground"
                         >
-                          用它生成
+                          {t("用它生成")}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDelete(s.id)}
                           className="rounded bg-black/50 px-1.5 py-0.5 text-xs text-white"
                         >
-                          删
+                          {t("删")}
                         </button>
                       </div>
                     </div>

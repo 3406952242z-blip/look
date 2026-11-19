@@ -460,8 +460,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               disabled={
                 !isResponding && (disabled || !hasContent || isUploading)
               }
-              aria-label={isResponding ? "停止生成" : "发送"}
-              title={isResponding ? "停止生成" : "发送"}
+              aria-label={t(isResponding ? "停止生成" : "发送")}
+              title={t(isResponding ? "停止生成" : "发送")}
               className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/80 active:bg-primary/90 disabled:opacity-20 disabled:cursor-not-allowed"
             >
               {isResponding ? (

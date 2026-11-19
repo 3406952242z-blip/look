@@ -161,7 +161,7 @@ function HeroMockup() {
             <MockupCursor />
             <Image
               src="/images/showcase/showcase-12.jpg"
-              alt="Look 生成的设计作品"
+              alt={t("Look 生成的设计作品")}
               width={1200}
               height={1200}
               priority

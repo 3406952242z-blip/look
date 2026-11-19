@@ -82,7 +82,7 @@ export function QuestionsCard({
         >
           <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 12.2A5.2 5.2 0 1 1 8 2.8a5.2 5.2 0 0 1 0 10.4zM7.25 5h1.5v1.5h-1.5V5zm0 3h1.5v3h-1.5V8z" />
         </svg>
-        生成前先确认几个问题
+        {t("生成前先确认几个问题")}
         {context ? ` · ${context}` : ""}
         <span className="ml-auto text-xs font-normal text-muted-foreground/80">
           {answered}/{questions.length} · 答完自动发送
@@ -114,7 +114,9 @@ export function QuestionsCard({
                             : "border-border text-foreground hover:border-accent hover:text-accent-foreground cursor-pointer"
                       }`}
                     >
-                      {opt}
+                      {/* 服务端 AI 返回的选项文案是中文原文；字典里有就翻，
+                          没有就原样返回。发给服务端的仍是 opt 原文。 */}
+                      {t(opt)}
                     </button>
                   );
                 })}
@@ -131,7 +133,7 @@ export function QuestionsCard({
                         : "cursor-pointer border-border text-muted-foreground hover:border-accent hover:text-accent-foreground"
                     }`}
                   >
-                    {isCustom ? "收起" : "自定义…"}
+                    {isCustom ? t("收起") : t("自定义…")}
                   </button>
                 )}
               </div>

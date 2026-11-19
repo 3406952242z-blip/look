@@ -13,7 +13,8 @@
     "test:packages": "turbo run test",
     "test": "pnpm run test:workspace && pnpm run test:agent-sync && pnpm run test:packages",
     "seed": "node scripts/seed-test-accounts.mjs",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "check:i18n": "node scripts/scan-i18n.mjs && node scripts/scan-jsx-zh.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

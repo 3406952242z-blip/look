@@ -457,7 +457,7 @@ export function CanvasBottomBar({
           className={`${btnClass} ${canUndo ? "" : "opacity-35 cursor-not-allowed"}`}
           onClick={canUndo ? onUndo : undefined}
           aria-label="Undo"
-          title="撤销"
+          title={t("撤销")}
           disabled={!canUndo}
         >
           <UndoIcon className="h-4 w-4" />
@@ -467,7 +467,7 @@ export function CanvasBottomBar({
           className={`${btnClass} ${canRedo ? "" : "opacity-35 cursor-not-allowed"}`}
           onClick={canRedo ? onRedo : undefined}
           aria-label="Redo"
-          title="重做"
+          title={t("重做")}
           disabled={!canRedo}
         >
           <RedoIcon className="h-4 w-4" />
@@ -478,7 +478,7 @@ export function CanvasBottomBar({
             className={btnClass}
             onClick={onOpenHistory}
             aria-label="History"
-            title={`历史记录 ${historySize > 0 ? `${historyIndex + 1}/${historySize}` : ""}`.trim()}
+            title={`${t("历史记录")} ${historySize > 0 ? `${historyIndex + 1}/${historySize}` : ""}`.trim()}
           >
             <HistoryIcon className="h-4 w-4" />
             {historySize > 1 ? (
@@ -496,8 +496,8 @@ export function CanvasBottomBar({
             aria-label="Comments"
             title={
               openCommentCount > 0
-                ? `批注（${openCommentCount} 条未处理）`
-                : "批注"
+                ? `${t("批注")} · ${openCommentCount} ${t("条未处理")}`
+                : t("批注")
             }
           >
             <CommentIcon className="h-4 w-4" />

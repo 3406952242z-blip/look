@@ -181,7 +181,7 @@ export function ImageLightbox({
       {/* 点空白处关闭：交给一个真正的按钮，而不是给容器挂 onClick */}
       <button
         type="button"
-        aria-label="关闭"
+        aria-label={t("关闭")}
         onClick={onClose}
         className="absolute inset-0 z-0 cursor-zoom-out bg-transparent"
       />

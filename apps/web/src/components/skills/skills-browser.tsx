@@ -512,7 +512,7 @@ export function SkillsBrowser({ embedded = false }: { embedded?: boolean }) {
                     className="min-h-[44px] sm:min-h-0"
                   >
                     <ListFilter className="size-3.5" />
-                    筛选
+                    {t("筛选")}
                     {selectedCategories.size > 0 && (
                       <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background">
                         {selectedCategories.size}
@@ -621,10 +621,10 @@ export function SkillsBrowser({ embedded = false }: { embedded?: boolean }) {
                 <Search className="size-5 text-muted-foreground" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                {hasActiveFilters ? "未找到匹配的技能" : emptyCopy.title}
+                {hasActiveFilters ? t("未找到匹配的技能") : emptyCopy.title}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {hasActiveFilters ? "尝试调整搜索或筛选条件" : emptyCopy.hint}
+                {hasActiveFilters ? t("尝试调整搜索或筛选条件") : emptyCopy.hint}
               </p>
             </motion.div>
           ) : (

@@ -86,14 +86,14 @@ export default function PricingPage() {
               href="/home"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              去兑换额度
+              {t("去兑换额度")}
             </Link>
             <button
               type="button"
               onClick={() => setCheckoutNotice(null)}
               className="text-muted-foreground hover:text-foreground"
             >
-              关闭
+              {t("关闭")}
             </button>
           </div>
         </div>

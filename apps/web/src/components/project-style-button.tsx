@@ -93,15 +93,14 @@ export function ProjectStyleButton({
               onClick={(e) => e.stopPropagation()}
             >
               <h3 className="mb-1 text-sm font-semibold text-foreground">
-                项目风格文件
+                {t("项目风格文件")}
               </h3>
               <p className="mb-3 text-xs text-muted-foreground">
-                描述这个项目统一的色调、字体、材质与氛围。写好后， Agent
-                每次生成图片/设计都会自动遵守，跨会话保持。
+                {t("描述这个项目统一的色调、字体、材质与氛围。写好后，Agent 会照着它出图。")}
               </p>
               {loading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  加载中…
+                  {t("加载中…")}
                 </div>
               ) : (
                 <textarea
@@ -122,7 +121,7 @@ export function ProjectStyleButton({
                     onClick={() => setStyle("")}
                     className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
                   >
-                    清空
+                    {t("清空")}
                   </button>
                 )}
                 <div className="ml-auto flex gap-2">
@@ -132,7 +131,7 @@ export function ProjectStyleButton({
                     onClick={() => setOpen(false)}
                     className="rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
                   >
-                    取消
+                    {t("取消")}
                   </button>
                   <button
                     type="button"

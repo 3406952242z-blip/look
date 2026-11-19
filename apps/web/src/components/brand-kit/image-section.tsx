@@ -40,7 +40,7 @@ export function ImageSection({
 
   return (
     <section>
-      <SectionHeader title="图片" count={images.length} />
+      <SectionHeader title={t("图片")} count={images.length} />
       <div className="flex flex-wrap gap-3">
         {images.map((image) => (
           <AssetCard
@@ -50,7 +50,7 @@ export function ImageSection({
             onUpdateLabel={onUpdateLabel}
           />
         ))}
-        <AddAssetCard label="上传" onClick={handleClick} />
+        <AddAssetCard label={t("上传")} onClick={handleClick} />
         <input
           ref={inputRef}
           type="file"

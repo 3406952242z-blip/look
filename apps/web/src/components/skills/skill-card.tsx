@@ -71,6 +71,7 @@ function ToggleSwitch({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const { t } = useLocale();
   return (
     // 轨道视觉是 44x24，但触控区必须 44x44 —— 外面套一层 size-11，
     // 否则手机上这个开关只有 24px 高，点不中。
@@ -78,7 +79,7 @@ function ToggleSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={checked ? "停用技能" : "启用技能"}
+      aria-label={t(checked ? "停用技能" : "启用技能")}
       onClick={(e) => {
         e.stopPropagation();
         onChange(!checked);
