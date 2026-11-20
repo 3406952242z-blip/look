@@ -18,6 +18,7 @@ import {
   type AiAction,
   type AiActionId,
 } from "../lib/ai-actions";
+import { MockupStudio } from "./mockup-studio";
 import { renderExpandedImage } from "../lib/canvas-expand";
 import { insertImageOnCanvas } from "../lib/canvas-elements";
 import { generateImageDirect } from "../lib/server-api";
@@ -58,6 +59,8 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
   const [activeId, setActiveId] = useState<AiActionId | null>(null);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // 样机不走 AI 生图：它是确定性合成，贴图由程序算，画面不会被模型重画
+  const [mockupSrc, setMockupSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -83,6 +86,11 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
     const picked = pickSelectedImageSrc(excalidrawApi);
     if (!picked) {
       setError(zh ? "先在画布上选中一张图片" : "Select an image on the canvas first");
+      return;
+    }
+
+    if (active.id === "mockup") {
+      setMockupSrc(picked.src);
       return;
     }
 
@@ -246,9 +254,13 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
               ? zh
                 ? "处理中…"
                 : "Working…"
-              : zh
-                ? "执行"
-                : "Run"}
+              : active.id === "mockup"
+                ? zh
+                  ? "打开样机工作室"
+                  : "Open mockup studio"
+                : zh
+                  ? "执行"
+                  : "Run"}
           </button>
         </div>
       )}
@@ -261,6 +273,19 @@ export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Pr
       {note && (
         <p className="mt-2 text-[11px] text-green-600">{note}</p>
       )}
+
+      {mockupSrc ? (
+        <MockupStudio
+          productUrl={mockupSrc}
+          locale={zh ? "zh" : "en"}
+          onClose={() => setMockupSrc(null)}
+          onResult={(res) => {
+            void insertImageOnCanvas(excalidrawApi!, res.dataUrl as any);
+            setMockupSrc(null);
+            setNote(zh ? "样机已放到画布" : "Mockup added to canvas");
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -204,7 +204,21 @@ export async function renderMockup(
 ): Promise<RenderMockupResult> {
   const template = findMockupTemplate(templateId);
   if (!template) throw new Error(`没有这个样机模板: ${templateId}`);
+  return renderMockupWithTemplate(product, template, options);
+}
 
+/**
+ * 用运行时给定的模板渲染 —— 用户上传的实拍照片走这条路。
+ *
+ * 内置模板只有在 MOCKUP_TEMPLATES 里才能按 id 查到，而用户自己点的四角
+ * 是运行时才有的。所以把「取素材」和「贴图」拆开：
+ * renderMockup(按 id) → renderMockupWithTemplate(按对象)。
+ */
+export async function renderMockupWithTemplate(
+  product: HTMLImageElement | HTMLCanvasElement,
+  template: MockupTemplate,
+  options: RenderMockupOptions = {},
+): Promise<RenderMockupResult> {
   const backdrop = await loadTemplateImage(template);
 
   const canvas = document.createElement("canvas");
