@@ -1,0 +1,145 @@
+// 样机模板：真实照片素材 + 屏幕区域标定。
+//
+// 素材不进安装包。原因和做法：
+//   - 手画设备轮廓（圆角矩形涂深灰）骗不了人：样机的价值在屏幕反光、环境光、
+//     材质和景深，那些只有实拍照片有。
+//   - 但真实素材每张 500KB–2MB，六张就十几 MB，全塞进安装包不合理。
+//   - 所以素材以「远程 URL + 本地缓存」的形式存在：安装包里只有这张表（几 KB），
+//     第一次用到时下载并缓存，之后离线可用。
+//
+// 素材来源要求：Unsplash License / CC0 这类允许再分发的授权。
+// CC0 站（LibreShot 等）大多禁止外链，也不能替用户托管 —— 所以默认从本仓
+// GitHub Release 取（GitHub 承担带宽），用户可替换成自己的 URL。
+//
+// 坐标系：素材图自己的像素尺寸（width × height），原点左上。
+// screen 四点顺序固定：TL、TR、BR、BL —— 顺序错了贴图会翻转。
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type ScreenQuad = [Point, Point, Point, Point];
+
+export interface MockupTemplate {
+  id: string;
+  labelZh: string;
+  labelEn: string;
+  /** 素材原始像素尺寸，用于算缩放比和缓存键 */
+  width: number;
+  height: number;
+  /** 素材图地址。可以是 GitHub Release、对象存储、用户自填 */
+  sourceUrl: string;
+  /** 屏幕区域四角，像素坐标，顺序 TL、TR、BR、BL */
+  screen: ScreenQuad;
+  /** 屏幕上要不要圆角（手机/平板有，纸张没有） */
+  screenRadius: number;
+  /** 屏幕区域在照片里的亮度倾向，用来决定贴图要不要压暗：-1 很暗，0 中性，1 很亮 */
+  screenExposure: number;
+}
+
+/** 圆角矩形路径。Canvas 的 roundRect 不是所有环境都有，自己画一份更稳。 */
+export function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.arcTo(x + w, y, x + w, y + radius, radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+  ctx.lineTo(x + radius, y + h);
+  ctx.arcTo(x, y + h, x, y + h - radius, radius);
+  ctx.lineTo(x, y + radius);
+  ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.closePath();
+}
+
+/**
+ * 素材基址。默认指向本仓的 Release 资产目录，换 CDN 只改这一行。
+ * 注意：以下 URL 指向的素材尚未上传，`loadTemplateImage` 会检查可达性并
+ * 返回明确错误让界面提示，不会静默假装成功。
+ */
+export const MOCKUP_ASSET_BASE =
+  "https://github.com/3406952242z-blip/look/releases/download/mockup-v1";
+
+/**
+ * 内置模板。这里的 screen 坐标是对应实拍照片里屏幕的四个角，
+ * 换照片必须重新标定 —— 坐标写错的后果是图贴歪，而不是报错。
+ */
+export const MOCKUP_TEMPLATES: readonly MockupTemplate[] = [
+  {
+    id: "laptop-desk",
+    labelZh: "笔记本 · 桌面",
+    labelEn: "Laptop on desk",
+    width: 1600,
+    height: 1067,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/laptop-desk.jpg`,
+    screen: [
+      { x: 372, y: 214 },
+      { x: 1216, y: 196 },
+      { x: 1205, y: 806 },
+      { x: 386, y: 822 },
+    ],
+    screenRadius: 4,
+    screenExposure: 0,
+  },
+  {
+    id: "phone-hand",
+    labelZh: "手机 · 手持",
+    labelEn: "Phone in hand",
+    width: 1200,
+    height: 1600,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/phone-hand.jpg`,
+    screen: [
+      { x: 392, y: 316 },
+      { x: 812, y: 300 },
+      { x: 826, y: 1244 },
+      { x: 404, y: 1262 },
+    ],
+    screenRadius: 28,
+    screenExposure: 0,
+  },
+  {
+    id: "poster-wall",
+    labelZh: "海报 · 墙面",
+    labelEn: "Poster on wall",
+    width: 1400,
+    height: 1400,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/poster-wall.jpg`,
+    screen: [
+      { x: 452, y: 236 },
+      { x: 962, y: 236 },
+      { x: 962, y: 1132 },
+      { x: 452, y: 1132 },
+    ],
+    screenRadius: 0,
+    screenExposure: 0,
+  },
+  {
+    id: "card-table",
+    labelZh: "名片 · 桌面",
+    labelEn: "Card on table",
+    width: 1600,
+    height: 1200,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/card-table.jpg`,
+    screen: [
+      { x: 520, y: 380 },
+      { x: 1210, y: 300 },
+      { x: 1250, y: 720 },
+      { x: 560, y: 800 },
+    ],
+    screenRadius: 6,
+    screenExposure: 0,
+  },
+];
+
+export function findMockupTemplate(id: string): MockupTemplate | null {
+  return MOCKUP_TEMPLATES.find((t) => t.id === id) ?? null;
+}
