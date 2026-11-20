@@ -36,7 +36,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** 从选中的元素里翻出图片的 dataURL。只认第一批选中项里的图。 */
+/** 从选中的元素里翻出图片的可加载地址。只认第一批选中项里的图。 */
 function pickSelectedImageSrc(api: ExcalidrawApi): {
   src: string;
   count: number;
@@ -44,15 +44,28 @@ function pickSelectedImageSrc(api: ExcalidrawApi): {
   const state = api.getAppState();
   const selected = state?.selectedElementIds ?? {};
   const elements = api.getSceneElements();
-  const files = state?.files ?? {};
+  // Excalidraw 新版把 files 从 appState 移到了 api.getFiles()：state.files 恒为空对象。
+  // 只读 state.files 会让「明明选中了图片」也报「先在画布上选中一张图片」。
+  const stateFiles = ((state as unknown as { files?: Record<string, unknown> })
+    ?.files ?? {}) as Record<string, any>;
+  const apiFiles =
+    typeof (api as unknown as { getFiles?: () => Record<string, unknown> })
+      .getFiles === "function"
+      ? ((api as unknown as { getFiles: () => Record<string, any> }).getFiles())
+      : {};
+  const files: Record<string, any> = { ...stateFiles, ...apiFiles };
   const picked = elements.filter((el: any) => selected[el.id]);
   const images = picked.filter((el: any) => el.type === "image" && el.fileId);
   if (images.length === 0) return null;
   const first = images[0];
   const file = files[first.fileId];
-  const src = file?.dataURL as string | undefined;
-  if (!src) return null;
-  return { src, count: images.length };
+  // storage-first 画布里 dataURL 是 oss://bucket/path，浏览器加载不了；
+  // 水合时它会签成 storageUrl。优先 storageUrl，回落 base64 dataURL。
+  const raw =
+    (file?.storageUrl as string | undefined) ??
+    (file?.dataURL as string | undefined);
+  if (!raw || raw.startsWith("oss://")) return null;
+  return { src: raw, count: images.length };
 }
 
 export function CanvasAiActionsPanel({ excalidrawApi, accessToken, onClose }: Props) {
