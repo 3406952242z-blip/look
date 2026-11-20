@@ -77,6 +77,36 @@ export function applyHomography(h: Homography, u: number, v: number): Point {
   };
 }
 
+/**
+ * 3×3 单应矩阵求逆（末位用 1 表示，返回同样 8 个数）。
+ *
+ * 贴图必须用逆矩阵：正向 h 把单位方形的 (u,v) 送到目标四边形，
+ * 而逐像素渲染是反过来的 —— 对每个目标像素，我们要问「你对应源图的哪个
+ * 位置」。方向搞反就是全黑或全错位，PIL 的 Image.PERSPECTIVE 也是这个约定。
+ */
+export function invertHomography(h: Homography): Homography {
+  const [a, b, c, d, e, f, g, i] = h;
+  // 完整 3×3：[[a,b,c],[d,e,f],[g,i,1]]
+  const A = e * 1 - f * i;
+  const B = -(d * 1 - f * g);
+  const C = d * i - e * g;
+  const det = a * A + b * B + c * C;
+  if (Math.abs(det) < 1e-12) throw new Error("单应矩阵退化，四点共线");
+  const inv = [
+    A / det, -(b * 1 - c * i) / det, (b * f - c * e) / det,
+    B / det, (a * 1 - c * g) / det, -(a * f - c * d) / det,
+    C / det, -(a * i - b * g) / det, (a * e - b * d) / det,
+  ];
+  // 归一化到末位 = 1
+  const w = inv[8]!;
+  return [
+    inv[0]! / w, inv[1]! / w, inv[2]! / w,
+    inv[3]! / w, inv[4]! / w, inv[5]! / w,
+    inv[6]! / w, inv[7]! / w,
+  ];
+}
+
+
 // ---------------------------------------------------------------- 素材加载与缓存
 
 const CACHE_NAME = "look-mockup-v1";
@@ -253,7 +283,7 @@ export async function renderMockupWithTemplate(
       ? roundCorners(product, template.screenRadius / screenW)
       : product;
   const h = homographyFromUnitSquare(template.screen);
-  paintPerspective(ctx, src, h, options.grid ?? 24);
+  paintPerspective(ctx, src, h, template);
 
   // 4. 曝光对齐：屏幕本身在照片里有明暗，贴一张纯白图进去会「发光」。
   //    压一层半透明黑/白，让产品图落在同一个亮度层级上。
@@ -505,39 +535,106 @@ function roundCorners(
   return out;
 }
 
-/** 细分网格 + 逐格仿射，把源图按单应矩阵铺进目标区域 */
+/**
+ * 把源图按单应矩阵铺到屏幕四边形里 —— 逐像素反向映射，等价于
+ * Photoshop 的「智能对象」/ PIL 的 Image.PERSPECTIVE。
+ *
+ * 为什么不用「网格拆三角形 + 仿射变换」：
+ *   那是 canvas 2D 能做透视的常见偏方，但每个三角形都有自己的抗锯齿边。
+ *   24×24 网格 = 1152 个三角形，边界处叠加出来的锯齿肉眼可见：底边会变成
+ *   一排向下扎的尖刺，扎进下巴边框里。用户原话「图片透出电脑了」。
+ *   而且三角形缝隙还会让底图从网格线里透出来。
+ *
+ * 反向映射一次到位：对目标区域每个像素，用逆单应问「你来自源图哪里」，
+ * 双线性采样取色。没有网格、没有缝隙，边界只经过一次抗锯齿。
+ */
 function paintPerspective(
   ctx: CanvasRenderingContext2D,
   source: HTMLImageElement | HTMLCanvasElement,
   h: Homography,
-  grid: number,
+  template: MockupTemplate,
 ): void {
   const srcW = "naturalWidth" in source ? source.naturalWidth : source.width;
   const srcH = "naturalHeight" in source ? source.naturalHeight : source.height;
   if (srcW === 0 || srcH === 0) throw new Error("源图尺寸为 0");
 
-  const n = Math.max(2, Math.floor(grid));
-  for (let iy = 0; iy < n; iy += 1) {
-    for (let ix = 0; ix < n; ix += 1) {
-      const u0 = ix / n;
-      const u1 = (ix + 1) / n;
-      const v0 = iy / n;
-      const v1 = (iy + 1) / n;
+  const sc = document.createElement("canvas");
+  sc.width = srcW;
+  sc.height = srcH;
+  const sg = sc.getContext("2d", { willReadFrequently: true });
+  if (!sg) throw new Error("拿不到源上下文");
+  sg.drawImage(source, 0, 0, srcW, srcH);
+  const srcData = sg.getImageData(0, 0, srcW, srcH).data;
 
-      const t00 = applyHomography(h, u0, v0);
-      const t10 = applyHomography(h, u1, v0);
-      const t11 = applyHomography(h, u1, v1);
-      const t01 = applyHomography(h, u0, v1);
+  const xs = template.screen.map((p) => p.x);
+  const ys = template.screen.map((p) => p.y);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+  const x1 = Math.min(template.width, Math.ceil(Math.max(...xs)));
+  const y1 = Math.min(template.height, Math.ceil(Math.max(...ys)));
+  const bw = x1 - x0;
+  const bh = y1 - y0;
+  if (bw < 1 || bh < 1) return;
 
-      const s00 = { x: u0 * srcW, y: v0 * srcH };
-      const s10 = { x: u1 * srcW, y: v0 * srcH };
-      const s11 = { x: u1 * srcW, y: v1 * srcH };
-      const s01 = { x: u0 * srcW, y: v1 * srcH };
+  const layer = document.createElement("canvas");
+  layer.width = bw;
+  layer.height = bh;
+  const lg = layer.getContext("2d");
+  if (!lg) throw new Error("拿不到图层上下文");
+  const img = lg.createImageData(bw, bh);
+  const outData = img.data;
 
-      drawTriangle(ctx, source, s00, s10, s11, t00, t10, t11);
-      drawTriangle(ctx, source, s00, s11, s01, t00, t11, t01);
+  const [a, b, c, d, e, f, g, i] = invertHomography(h);
+
+  for (let py = 0; py < bh; py += 1) {
+    const Y = y0 + py + 0.5;
+    for (let px = 0; px < bw; px += 1) {
+      const X = x0 + px + 0.5;
+      const w = g * X + i * Y + 1;
+      const u = (a * X + b * Y + c) / w;
+      const v = (d * X + e * Y + f) / w;
+      const o = (py * bw + px) * 4;
+      if (u < 0 || u > 1 || v < 0 || v > 1) {
+        outData[o + 3] = 0;
+        continue;
+      }
+      const fx = u * srcW - 0.5;
+      const fy = v * srcH - 0.5;
+      const bx = Math.floor(fx);
+      const by = Math.floor(fy);
+      const tx = fx - bx;
+      const ty = fy - by;
+      const cx0 = Math.min(srcW - 1, Math.max(0, bx));
+      const cy0 = Math.min(srcH - 1, Math.max(0, by));
+      const cx1 = Math.min(srcW - 1, Math.max(0, bx + 1));
+      const cy1 = Math.min(srcH - 1, Math.max(0, by + 1));
+      const i00 = (cy0 * srcW + cx0) * 4;
+      const i10 = (cy0 * srcW + cx1) * 4;
+      const i01 = (cy1 * srcW + cx0) * 4;
+      const i11 = (cy1 * srcW + cx1) * 4;
+      const w00 = (1 - tx) * (1 - ty);
+      const w10 = tx * (1 - ty);
+      const w01 = (1 - tx) * ty;
+      const w11 = tx * ty;
+      outData[o] =
+        srcData[i00]! * w00 + srcData[i10]! * w10 +
+        srcData[i01]! * w01 + srcData[i11]! * w11;
+      outData[o + 1] =
+        srcData[i00 + 1]! * w00 + srcData[i10 + 1]! * w10 +
+        srcData[i01 + 1]! * w01 + srcData[i11 + 1]! * w11;
+      outData[o + 2] =
+        srcData[i00 + 2]! * w00 + srcData[i10 + 2]! * w10 +
+        srcData[i01 + 2]! * w01 + srcData[i11 + 2]! * w11;
+      outData[o + 3] =
+        srcData[i00 + 3]! * w00 + srcData[i10 + 3]! * w10 +
+        srcData[i01 + 3]! * w01 + srcData[i11 + 3]! * w11;
     }
   }
+  lg.putImageData(img, 0, 0);
+
+  // 用 drawImage 而不是 putImageData：putImageData 无视裁剪区，
+  // 会把 bbox 的四个角直接盖到屏幕外。
+  ctx.drawImage(layer, x0, y0);
 }
 
 function drawTriangle(
