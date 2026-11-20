@@ -14,6 +14,8 @@
 // 加载失败要明确报错，不能静默返回一张空白图 —— 那看起来像功能坏了。
 
 import {
+  MOCKUP_ASSET_BASE,
+  MOCKUP_ASSET_FALLBACK_BASE,
   MOCKUP_TEMPLATES,
   type MockupTemplate,
   type Point,
@@ -161,11 +163,30 @@ export async function loadTemplateImage(
     }
   }
 
-  const res = await fetch(template.sourceUrl, { mode: "cors" });
-  if (!res.ok) {
-    throw new Error(
-      `样机素材下载失败（HTTP ${res.status}）：${template.sourceUrl}`,
+  // 主源失联就回落到备用源。两个都挂才报错 —— 之前这里只打了 Release 地址，
+  // 而 Release 根本没发布过，四个模板全部 404，功能等于不存在。
+  const urls = [template.sourceUrl];
+  if (template.sourceUrl.startsWith(MOCKUP_ASSET_BASE)) {
+    urls.push(
+      template.sourceUrl.replace(MOCKUP_ASSET_BASE, MOCKUP_ASSET_FALLBACK_BASE),
     );
+  }
+  let res: Response | null = null;
+  let lastErr = "";
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { mode: "cors" });
+      if (r.ok) {
+        res = r;
+        break;
+      }
+      lastErr = `HTTP ${r.status}`;
+    } catch (e) {
+      lastErr = e instanceof Error ? e.message : String(e);
+    }
+  }
+  if (!res) {
+    throw new Error(`样机素材下载失败（${lastErr}）：${template.sourceUrl}`);
   }
   const blob = await res.blob();
   if (hasCache) {

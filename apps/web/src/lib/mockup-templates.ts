@@ -67,7 +67,14 @@ export function roundRect(
  * 返回明确错误让界面提示，不会静默假装成功。
  */
 export const MOCKUP_ASSET_BASE =
-  "https://github.com/3406952242z-blip/look/releases/download/mockup-v1";
+  "https://cdn.jsdelivr.net/gh/3406952242z-blip/look@main/assets/mockup";
+
+/**
+ * 备用源。jsDelivr 在国内时好时坏，失联时回落到 raw。
+ * 两个都失败才算失败，界面会给明确错误而不是静默假成功。
+ */
+export const MOCKUP_ASSET_FALLBACK_BASE =
+  "https://raw.githubusercontent.com/3406952242z-blip/look/main/assets/mockup";
 
 /**
  * 内置模板。这里的 screen 坐标是对应实拍照片里屏幕的四个角，
@@ -78,46 +85,48 @@ export const MOCKUP_TEMPLATES: readonly MockupTemplate[] = [
     id: "laptop-desk",
     labelZh: "笔记本 · 桌面",
     labelEn: "Laptop on desk",
-    width: 1600,
-    height: 1067,
-    sourceUrl: `${MOCKUP_ASSET_BASE}/laptop-desk.jpg`,
+    width: 1536,
+    height: 1024,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/laptop.jpg`,
+    // 梯度法逐边标定：垂直于每条边扫亮度跳变最大的位置，拟合四条直线求交点。
+    // 绝对阈值法在这里会失效 —— 屏幕左下角有暗角，会被误判成边框。
     screen: [
-      { x: 372, y: 214 },
-      { x: 1216, y: 196 },
-      { x: 1205, y: 806 },
-      { x: 386, y: 822 },
+      { x: 556, y: 96 },
+      { x: 1232, y: 135 },
+      { x: 1162, y: 658 },
+      { x: 493, y: 549 },
     ],
-    screenRadius: 4,
+    screenRadius: 3,
     screenExposure: 0,
   },
   {
     id: "phone-hand",
-    labelZh: "手机 · 手持",
-    labelEn: "Phone in hand",
-    width: 1200,
-    height: 1600,
-    sourceUrl: `${MOCKUP_ASSET_BASE}/phone-hand.jpg`,
+    labelZh: "手机 · 立置",
+    labelEn: "Phone standing",
+    width: 1024,
+    height: 1024,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/phone.jpg`,
     screen: [
-      { x: 392, y: 316 },
-      { x: 812, y: 300 },
-      { x: 826, y: 1244 },
-      { x: 404, y: 1262 },
+      { x: 366, y: 207 },
+      { x: 656, y: 207 },
+      { x: 656, y: 827 },
+      { x: 366, y: 827 },
     ],
-    screenRadius: 28,
+    screenRadius: 26,
     screenExposure: 0,
   },
   {
     id: "poster-wall",
     labelZh: "海报 · 墙面",
     labelEn: "Poster on wall",
-    width: 1400,
-    height: 1400,
-    sourceUrl: `${MOCKUP_ASSET_BASE}/poster-wall.jpg`,
+    width: 1024,
+    height: 1536,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/poster.jpg`,
     screen: [
-      { x: 452, y: 236 },
-      { x: 962, y: 236 },
-      { x: 962, y: 1132 },
-      { x: 452, y: 1132 },
+      { x: 248, y: 419 },
+      { x: 774, y: 419 },
+      { x: 774, y: 1133 },
+      { x: 248, y: 1133 },
     ],
     screenRadius: 0,
     screenExposure: 0,
@@ -126,16 +135,16 @@ export const MOCKUP_TEMPLATES: readonly MockupTemplate[] = [
     id: "card-table",
     labelZh: "名片 · 桌面",
     labelEn: "Card on table",
-    width: 1600,
-    height: 1200,
-    sourceUrl: `${MOCKUP_ASSET_BASE}/card-table.jpg`,
+    width: 1536,
+    height: 1024,
+    sourceUrl: `${MOCKUP_ASSET_BASE}/card.jpg`,
     screen: [
-      { x: 520, y: 380 },
-      { x: 1210, y: 300 },
-      { x: 1250, y: 720 },
-      { x: 560, y: 800 },
+      { x: 397, y: 267 },
+      { x: 1150, y: 268 },
+      { x: 1154, y: 738 },
+      { x: 395, y: 739 },
     ],
-    screenRadius: 6,
+    screenRadius: 4,
     screenExposure: 0,
   },
 ];
