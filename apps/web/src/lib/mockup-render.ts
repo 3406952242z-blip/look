@@ -258,14 +258,18 @@ export async function renderMockupWithTemplate(
     ctx.fillRect(0, 0, template.width, template.height);
   }
 
-  // 5. 真实反光：把底图屏幕区域原本拍到的环境反射，用 screen 混合叠回产品图上。
-  //    这一步是「贴纸」和「玻璃」的分界线。商业 PSD 样机里就是
-  //    Screen 图层 + Reflection 图层这一套，反光是真的，不是画出来的渐变。
+  // 5. 真实反光：只叠「底图屏幕区高于平均亮度的部分」。
+  //    不能直接把底图 screen 上去 —— 白屏底图上 screen(白, x) = 白，
+  //    设计图会被冲成一片白雾（实测对比度从 38 塌到 11，用户原话
+  //    「颜色和本来的质感都没了」）。增量层基线为黑，只留高光。
   if (options.reflection !== false) {
+    const inc = buildReflectionIncrement(
+      backdrop,
+      template,
+      options.reflectionStrength ?? 1.2,
+    );
     ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = options.reflectionStrength ?? 0.55;
-    ctx.drawImage(backdrop, 0, 0, template.width, template.height);
-    ctx.globalAlpha = 1;
+    ctx.drawImage(inc, 0, 0);
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -293,6 +297,103 @@ function clipScreenArea(ctx: CanvasRenderingContext2D, template: MockupTemplate)
   ctx.lineTo(d.x, d.y);
   ctx.closePath();
   ctx.clip();
+}
+
+/**
+ * 提取「反光增量」层：只保留高于屏幕平均亮度的部分，基线是黑。
+ *
+ * 为什么不能直接把底图 screen 上去 —— 这是踩过的坑，务必看懂再改：
+ *   底图屏幕若是白的（AI 生成的白屏素材基本都是），screen(白, x) = 白，
+ *   贴进去的设计图会被整块冲成一片白雾。实测对比度从 38 塌到 11（跌 71%），
+ *   用户原话是「颜色和本来的质感都没了」。
+ *   底图屏幕若是黑玻璃，整块暗背景也会被 screen 提成灰雾，同样发灰。
+ *
+ * 增量法两头都对：
+ *   白屏   → 每个像素都 ≈ 平均亮度 → 增量 ≈ 0 → 设计图原样保留
+ *   黑玻璃 → 暗背景 ≈ 平均，只有高光高于平均 → 只有高光叠上去 → 真反光
+ *
+ * 返回的层基线为黑，所以配 screen 混合等价于加法，不会再抬黑场。
+ */
+function buildReflectionIncrement(
+  backdrop: HTMLImageElement | HTMLCanvasElement,
+  template: MockupTemplate,
+  gain = 1,
+): HTMLCanvasElement {
+  const w = template.width;
+  const h = template.height;
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const c = out.getContext("2d", { willReadFrequently: true });
+  if (!c) return out;
+  c.drawImage(backdrop, 0, 0, w, h);
+
+  const xs = template.screen.map((p) => p.x);
+  const ys = template.screen.map((p) => p.y);
+  const minX = Math.max(0, Math.floor(Math.min(...xs)));
+  const maxX = Math.min(w, Math.ceil(Math.max(...xs)));
+  const minY = Math.max(0, Math.floor(Math.min(...ys)));
+  const maxY = Math.min(h, Math.ceil(Math.max(...ys)));
+  if (maxX - minX < 2 || maxY - minY < 2) return out;
+
+  const image = c.getImageData(minX, minY, maxX - minX, maxY - minY);
+  const data = image.data;
+  const bw = maxX - minX;
+
+  // 射线法：判断像素是否落在屏幕四边形内，只统计屏幕区的平均亮度
+  const inQuad = (px: number, py: number): boolean => {
+    let inside = false;
+    const q = template.screen;
+    for (let i = 0, j = 3; i < 4; j = i++) {
+      const xi = q[i]!.x;
+      const yi = q[i]!.y;
+      const xj = q[j]!.x;
+      const yj = q[j]!.y;
+      if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  };
+
+  let sr = 0;
+  let sg = 0;
+  let sb = 0;
+  let n = 0;
+  for (let y = 0; y < maxY - minY; y++) {
+    for (let x = 0; x < bw; x++) {
+      if (!inQuad(minX + x, minY + y)) continue;
+      const o = (y * bw + x) * 4;
+      sr += data[o]!;
+      sg += data[o + 1]!;
+      sb += data[o + 2]!;
+      n++;
+    }
+  }
+  if (n === 0) return out;
+  const ar = sr / n;
+  const ag = sg / n;
+  const ab = sb / n;
+
+  for (let y = 0; y < maxY - minY; y++) {
+    for (let x = 0; x < bw; x++) {
+      const o = (y * bw + x) * 4;
+      if (!inQuad(minX + x, minY + y)) {
+        data[o] = 0;
+        data[o + 1] = 0;
+        data[o + 2] = 0;
+        data[o + 3] = 255;
+        continue;
+      }
+      // 负偏离截到 0 —— 只有高光留下来
+      data[o] = Math.min(255, Math.max(0, (data[o]! - ar) * gain));
+      data[o + 1] = Math.min(255, Math.max(0, (data[o + 1]! - ag) * gain));
+      data[o + 2] = Math.min(255, Math.max(0, (data[o + 2]! - ab) * gain));
+      data[o + 3] = 255;
+    }
+  }
+  c.putImageData(image, minX, minY);
+  return out;
 }
 
 /**
