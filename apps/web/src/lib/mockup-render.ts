@@ -180,8 +180,16 @@ export interface RenderMockupOptions {
   exposure?: number;
   /** 是否叠真实反光。默认开 —— 关掉就是一张哑光贴纸，别关。 */
   reflection?: boolean;
-  /** 反光强度 0–1。0.5–0.6 接近真实玻璃；太大会把产品图洗白 */
+  /** 反光增量增益。1.0 = 原始高光，1.5 更亮。不是不透明度 */
   reflectionStrength?: number;
+  /** 玻璃吸收造成的整体压暗，0.05–0.08 接近真实面板 */
+  glassDim?: number;
+  /** 边缘内阴影强度，0.3–0.5。这是「被边框咬住」的观感来源 */
+  edgeShadow?: number;
+  /** 内阴影宽度（像素），按窄边框取 5–10 */
+  edgeWidth?: number;
+  /** 角部暗角强度，0.2–0.3 */
+  vignette?: number;
 }
 
 export interface RenderMockupResult {
@@ -272,6 +280,16 @@ export async function renderMockupWithTemplate(
     ctx.drawImage(inc, 0, 0);
     ctx.globalCompositeOperation = "source-over";
   }
+
+  // 6. 屏幕光学。少了这一步，四角对得再准也是一张纸盖在显示器前面。
+  applyScreenOptics(
+    ctx,
+    template,
+    options.glassDim ?? 0.07,
+    options.edgeShadow ?? 0.45,
+    options.edgeWidth ?? 8,
+    options.vignette ?? 0.28,
+  );
 
   ctx.restore();
 
@@ -394,6 +412,69 @@ function buildReflectionIncrement(
   }
   c.putImageData(image, minX, minY);
   return out;
+}
+
+/**
+ * 屏幕光学：让内容真正「陷进」屏幕里，而不是像一张纸盖在显示器前面。
+ *
+ * 缺了这三样，四角对得再准也是贴纸：
+ *   1. 玻璃吸收 —— 内容透过玻璃整体压暗一点
+ *   2. 边缘内阴影 —— 窄边框在内侧投一圈暗影，这是「被边框咬住」的观感来源
+ *   3. 角部暗角 —— 玻璃在四角的反射损失
+ *
+ * 内阴影为什么用「多次递减描边」而不是 blur：
+ *   canvas 没有形态学腐蚀，造不出「内缩的遮罩」。但当前上下文已经 clip 在
+ *   四边形内了，描边的一半会被裁掉，只剩内侧那半圈 —— 叠几层由宽到窄的
+ *   低透明度描边，就得到了向内衰减的渐变。比操作像素便宜得多。
+ */
+function applyScreenOptics(
+  ctx: CanvasRenderingContext2D,
+  template: MockupTemplate,
+  glassDim: number,
+  edgeShadow: number,
+  edgeWidth: number,
+  vignette: number,
+): void {
+  const [a, b, c, d] = template.screen;
+  const traceQuad = () => {
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.lineTo(d.x, d.y);
+    ctx.closePath();
+  };
+
+  // 1. 玻璃吸收
+  if (glassDim > 0) {
+    ctx.fillStyle = `rgba(0,0,0,${glassDim})`;
+    ctx.fillRect(0, 0, template.width, template.height);
+  }
+
+  // 2. 角部暗角
+  if (vignette > 0) {
+    const r = edgeWidth * 4;
+    for (const p of template.screen) {
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, `rgba(0,0,0,${vignette})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }
+  }
+
+  // 3. 边缘内阴影：由宽到窄叠几层，被 clip 裁掉外侧一半
+  if (edgeShadow > 0) {
+    const layers = 6;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      traceQuad();
+      ctx.lineWidth = edgeWidth * 2 * (1 - t);
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = `rgba(0,0,0,${(edgeShadow / layers) * 1.6})`;
+      ctx.stroke();
+    }
+  }
 }
 
 /**
