@@ -21,6 +21,9 @@ export type HomeDiscoverySelection = HomeDiscoveryCase & {
   categoryLabel: string;
 };
 
+// 示例封面/头像走本仓自托管（apps/web/public/home-seeds/**），
+// 不再指向任何外部 Supabase 项目的公开桶：外部桶一旦撤权限或改名，
+// 首页和发现页会整片裂图，开源分发后也会把别人的存储当依赖。
 function createCase(
   id: string,
   title: string,
@@ -63,9 +66,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "ji5ey5l",
       "The ART & Cultural Arts Center",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/branding-design/cover.webp",
+      "/home-seeds/discovery/branding-design/cover.webp",
       "Studio Arken",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/branding-design.svg",
+      "/home-seeds/discovery/avatars/branding-design.svg",
       549,
       7,
       "请基于 ART & Cultural Arts Center 这个灵感方向，为我做一套文化艺术中心品牌探索。输出品牌关键词、主视觉方向、海报延展和社交媒体视觉提案，整体气质要现代、文化感强、适合艺术活动传播。",
@@ -75,9 +78,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "n9d21de",
       "Vintage Car Poster",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/poster-and-ads/cover.webp",
+      "/home-seeds/discovery/poster-and-ads/cover.webp",
       "Retro Workshop",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/poster-and-ads.svg",
+      "/home-seeds/discovery/avatars/poster-and-ads.svg",
       359919,
       286,
       "围绕 Vintage Car Poster 这个方向，帮我设计一组复古汽车主题海报。需要包含主海报、社交媒体方图版本和标题排版建议，整体风格偏复古、胶片感、适合活动宣传。",
@@ -87,9 +90,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "bjde0nh",
       "Cat Tarot Cards",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/illustration/cover.webp",
+      "/home-seeds/discovery/illustration/cover.webp",
       "Mochi Art",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/illustration.svg",
+      "/home-seeds/discovery/avatars/illustration.svg",
       2054,
       116,
       "参考 Cat Tarot Cards 这个主题，帮我扩展一套猫咪塔罗风格插画系列。请给出角色设定、牌面视觉语言、配色建议和可延展的周边方向。",
@@ -99,9 +102,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "tl8zzk0",
       "Fallout-themed cake shop website.",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/ui-design/cover.webp",
+      "/home-seeds/discovery/ui-design/cover.webp",
       "Pixel Forge",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/ui-design.svg",
+      "/home-seeds/discovery/avatars/ui-design.svg",
       4338,
       192,
       "以 Fallout-themed cake shop website 为灵感，帮我设计一个末日废土风蛋糕店官网。输出首页信息架构、首屏视觉、商品卡片样式和核心配色建议。",
@@ -111,9 +114,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "fbn3mss",
       "My Creepy Clown Avatar in Abandoned Circus Park",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/character-design/cover.webp",
+      "/home-seeds/discovery/character-design/cover.webp",
       "Dark Carnival",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/character-design.svg",
+      "/home-seeds/discovery/avatars/character-design.svg",
       749,
       12,
       "请围绕 My Creepy Clown Avatar in Abandoned Circus Park 这个概念，帮我做一套诡异马戏团角色设计。包含角色设定、表情变化、服装元素和场景氛围建议。",
@@ -123,9 +126,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "ikqo02k",
       "Mixtapes Emotions !",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/storyboard-video/cover.webp",
+      "/home-seeds/discovery/storyboard-video/cover.webp",
       "Frame Studio",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/storyboard-video.svg",
+      "/home-seeds/discovery/avatars/storyboard-video.svg",
       3057,
       49,
       "基于 Mixtapes Emotions 这个方向，帮我做一组音乐情绪短片分镜。需要拆出镜头节奏、情绪转场、标题卡和视觉风格建议，适合做 15 到 30 秒的短视频。",
@@ -135,9 +138,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "a4ncmvb",
       "Product Visualization - Robot Hand ",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/product-design/cover.webp",
+      "/home-seeds/discovery/product-design/cover.webp",
       "Future Lab",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/product-design.svg",
+      "/home-seeds/discovery/avatars/product-design.svg",
       769,
       27,
       "围绕 Product Visualization - Robot Hand 这个概念，帮我设计一组未来感机械手产品视觉。请给出产品卖点表达、主视觉构图、材质方向和电商展示图思路。",
@@ -147,9 +150,9 @@ export const homeDiscoverySeedCategories: HomeDiscoveryCategory[] = [
     createCase(
       "ng716s0",
       "Building a new website and learning how to AI",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/architecture-design/cover.webp",
+      "/home-seeds/discovery/architecture-design/cover.webp",
       "Arc Design",
-      "https://jmcrxgenontlkxktpihl.supabase.co/storage/v1/object/public/project-assets/home-seeds/discovery/avatars/architecture-design.svg",
+      "/home-seeds/discovery/avatars/architecture-design.svg",
       1453,
       24,
       "请以 Building a new website and learning how to AI 为起点，帮我设计一个面向建筑工作室的网站概念。输出网站结构、首页视觉、项目展示模块和整体建筑感风格建议。",
