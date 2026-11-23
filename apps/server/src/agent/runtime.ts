@@ -43,7 +43,8 @@ import {
 import {
   WORKSPACE_ASSETS_BUCKET,
   signedWorkspaceAssetUrl,
-} from "../features/storage/workspace-assets.js";
+  } from "../features/storage/workspace-assets.js";
+  import { optimizeImageForStorage } from "../features/storage/image-optimize.js";
 import { isKnownAgentModel } from "../http/models.js";
 import type {
   AuthenticatedUser,
@@ -1320,8 +1321,12 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               const response = await fetch(sourceUrl);
               if (!response.ok)
                 throw new Error(`Download failed: ${response.status}`);
-              const buffer = Buffer.from(await response.arrayBuffer());
-              const ext = mimeType === "image/webp" ? "webp" : "png";
+              const rawBuffer = Buffer.from(await response.arrayBuffer());
+              // 生图多是 1–3MB 的 PNG；压成 WebP 通常只剩三成，
+              // 免得一张测试图就把 1GB 免费额度吃掉。
+              const optimized = await optimizeImageForStorage(rawBuffer, mimeType);
+              const buffer = optimized.buffer;
+              const ext = optimized.ext;
               const slug = prompt
                 .slice(0, 40)
                 .replace(/[^a-zA-Z0-9]+/g, "-")
@@ -1340,7 +1345,7 @@ export function createAgentRunService(options: CreateAgentRuntimeOptions) {
               const { error: uploadError } = await client.storage
                 .from(WORKSPACE_ASSETS_BUCKET)
                 .upload(objectPath, buffer, {
-                  contentType: mimeType,
+                  contentType: optimized.contentType,
                   upsert: false,
                 });
               if (uploadError)
