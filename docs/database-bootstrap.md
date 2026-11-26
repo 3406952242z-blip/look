@@ -26,8 +26,9 @@ npx supabase link --project-ref <新项目 ref> --password <db 密码>
 # 2) 推迁移。42 条全部登记在案，重复执行是安全的
 npx supabase db push
 
-# 3) 种子数据（示例库、技能、品牌套件模板）
-pnpm seed
+# 3) 占位账号（可选，不是示例数据）。seed 只建 4 个跳过支付的测试账号，
+#    仅限本机使用，密码必须自己给，读不到 SEED_PASSWORD 就直接退出
+SEED_PASSWORD='<自定>' pnpm seed
 
 # 4) 验证
 npx tsx scripts/migration-audit.mts   # 期望：本地 42 条，线上 42 条，未记录 0

@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 /**
- * Seed test accounts for Loomic open-source deployment.
+ * Create four placeholder accounts on YOUR OWN instance, so you can click
+ * through paid-plan features without wiring up payments.
  *
- * Creates 4 test users across different plan tiers so you can immediately
- * explore the full product without setting up payments.
+ * What this is NOT: free credits. The numbers land in your own
+ * credit_balances table, and every generation bills the AI provider key in
+ * your .env.local. This project ships no keys and funds no quotas.
+ *
+ * Never run this against an instance reachable from the internet — the
+ * accounts bypass payment entirely.
  *
  * Usage:
- *   node scripts/seed-test-accounts.mjs
+ *   SEED_PASSWORD='...' node scripts/seed-test-accounts.mjs
  *
  * Requires .env.local (or env vars) with:
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ *   SEED_PASSWORD (required — see below)
  */
 
 import { readFile } from "node:fs/promises";
@@ -25,7 +31,6 @@ const TEST_ACCOUNTS = [
   { email: "ultra@test.loomic.com", plan: "ultra", credits: 15_000 },
 ];
 
-const PASSWORD = "opensourceloomic";
 
 // ── Load env ─────────────────────────────────────────────────────────
 
@@ -54,6 +59,17 @@ async function loadEnv() {
 async function main() {
   await loadEnv();
 
+  // 密码必须由部署者显式提供：留默认值等于给所有自部署实例发同一把钥匙，
+  // 而这份文件本身是公开的。读不到就退出，不造一个全世界都知道密码的账号。
+  const password = process.env.SEED_PASSWORD;
+  if (!password) {
+    console.error("Missing SEED_PASSWORD.");
+    console.error(
+      "These accounts skip payment entirely - a shared default password would be a public door.",
+    );
+    console.error("Example: SEED_PASSWORD='pick-something-long' pnpm seed");
+    process.exit(1);
+  }
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -85,7 +101,7 @@ async function main() {
     } else {
       const { data, error } = await admin.auth.admin.createUser({
         email: account.email,
-        password: PASSWORD,
+        password,
         email_confirm: true,
         user_metadata: {
           display_name:
@@ -181,7 +197,7 @@ async function main() {
   }
 
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log("Test accounts ready! Login with password: " + PASSWORD);
+  console.log("Test accounts ready! Login with password: " + password);
   console.log("");
   console.log("  Email                     │ Plan    │ Credits");
   console.log("  ──────────────────────────┼─────────┼────────");

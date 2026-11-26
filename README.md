@@ -281,26 +281,30 @@ Google sign-in needs separate OAuth credentials; `GOOGLE_API_KEY` is only for AI
 
 > **Note**: See [Environment Variables Reference](#environment-variables-reference) for the full list.
 
-### 4. Seed Test Accounts (optional)
+### 4. Local Development Accounts (optional)
 
-自部署后，跑一下种子脚本就能直接体验各套餐功能，不需要接支付：
+To click through paid-plan features on your own machine, create four placeholder accounts in **your own** Supabase instance. You supply the password — the script exits if you don't:
 
 ```bash
-pnpm seed
+SEED_PASSWORD='pick-something-long' pnpm seed
 ```
 
-脚本会在**你自己的 Supabase** 中创建 4 个测试账号：
+| Email | Plan | Ledger credits |
+|-------|------|----------------|
+| `free@test.loomic.com` | Free | 50 |
+| `starter@test.loomic.com` | Starter | 1,200 |
+| `pro@test.loomic.com` | Pro | 5,000 |
+| `ultra@test.loomic.com` | Ultra | 15,000 |
 
-| Email | Password | Plan | Credits |
-|-------|----------|------|---------|
-| `free@test.loomic.com` | `opensourceloomic` | Free | 50 |
-| `starter@test.loomic.com` | `opensourceloomic` | Starter | 1,200 |
-| `pro@test.loomic.com` | `opensourceloomic` | Pro | 5,000 |
-| `ultra@test.loomic.com` | `opensourceloomic` | Ultra | 15,000 |
+**These are not free credits from this project.** What the `Credits` column actually is:
 
-> These accounts are created in YOUR Supabase instance.
+- A row written into *your* `credit_balances` table with *your* service-role key. It is bookkeeping — nobody funded it.
+- Every generation those accounts run is billed to **the AI provider key you put in `.env.local`**. This repo ships no keys and never falls back to anyone else's account.
+- We do not run, host, or pay for your instance, and there is no official hosted demo to test against.
 
-Use **password sign-in** on `/login` for these accounts. The login-link option only works for an email account that already exists; use `/register` to create a new account.
+> ⚠️ **Do not run `pnpm seed` on an instance reachable from the internet.** These accounts skip payment entirely, and this file tells the world exactly which tiers they get. Keep it on `localhost`.
+
+Use **password sign-in** on `/login` with the password you chose. The login-link option only works for an email account that already exists; use `/register` to create a new account.
 
 ### 5. Start Development
 
