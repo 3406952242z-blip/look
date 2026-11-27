@@ -820,6 +820,8 @@ export type ImageJobSubmitInput = {
   inputImages?: string[];
   canvasId?: string;
   projectId?: string;
+  /** 幂等键：同一意图重发时复用，服务端返回原作业，不重复扣费。 */
+  clientOperationId?: string;
 };
 
 /**

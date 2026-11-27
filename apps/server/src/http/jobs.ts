@@ -121,36 +121,45 @@ export async function registerJobRoutes(
         );
       }
 
-      const job = await options.jobService.createJob(user, {
-        workspaceId: viewer.workspace.id,
-        ...(payload.project_id !== undefined
-          ? { projectId: payload.project_id }
-          : {}),
-        ...(payload.canvas_id !== undefined
-          ? { canvasId: payload.canvas_id }
-          : {}),
-        ...(payload.session_id !== undefined
-          ? { sessionId: payload.session_id }
-          : {}),
-        ...(payload.thread_id !== undefined
-          ? { threadId: payload.thread_id }
-          : {}),
-        jobType: "image_generation",
-        payload: {
-          prompt: payload.prompt,
-          ...(payload.model !== undefined ? { model: payload.model } : {}),
-          ...(payload.aspect_ratio !== undefined
-            ? { aspect_ratio: payload.aspect_ratio }
+      const { job, replayed } = await options.jobService.createOrReplayJob(
+        user,
+        {
+          workspaceId: viewer.workspace.id,
+          ...(payload.project_id !== undefined
+            ? { projectId: payload.project_id }
             : {}),
-          ...(payload.input_images?.length
-            ? { input_images: payload.input_images }
+          ...(payload.canvas_id !== undefined
+            ? { canvasId: payload.canvas_id }
             : {}),
-          quality,
+          ...(payload.session_id !== undefined
+            ? { sessionId: payload.session_id }
+            : {}),
+          ...(payload.thread_id !== undefined
+            ? { threadId: payload.thread_id }
+            : {}),
+          jobType: "image_generation",
+          ...(payload.client_operation_id
+            ? { clientOperationId: payload.client_operation_id }
+            : {}),
+          payload: {
+            prompt: payload.prompt,
+            ...(payload.client_operation_id
+              ? { client_operation_id: payload.client_operation_id }
+              : {}),
+            ...(payload.model !== undefined ? { model: payload.model } : {}),
+            ...(payload.aspect_ratio !== undefined
+              ? { aspect_ratio: payload.aspect_ratio }
+              : {}),
+            ...(payload.input_images?.length
+              ? { input_images: payload.input_images }
+              : {}),
+            quality,
+          },
         },
-      });
+      );
 
       // Deduct credits after job creation (we need the job ID for tracking)
-      if (options.creditService && creditsCost > 0) {
+      if (options.creditService && creditsCost > 0 && !replayed) {
         try {
           const txId = await options.creditService.deductCredits(
             viewer.workspace.id,
@@ -218,47 +227,56 @@ export async function registerJobRoutes(
         );
       }
 
-      const job = await options.jobService.createJob(user, {
-        workspaceId: viewer.workspace.id,
-        ...(payload.project_id !== undefined
-          ? { projectId: payload.project_id }
-          : {}),
-        ...(payload.canvas_id !== undefined
-          ? { canvasId: payload.canvas_id }
-          : {}),
-        ...(payload.session_id !== undefined
-          ? { sessionId: payload.session_id }
-          : {}),
-        ...(payload.thread_id !== undefined
-          ? { threadId: payload.thread_id }
-          : {}),
-        jobType: "video_generation",
-        payload: {
-          prompt: payload.prompt,
-          ...(payload.model !== undefined ? { model: payload.model } : {}),
-          ...(payload.duration !== undefined
-            ? { duration: payload.duration }
+      const { job, replayed } = await options.jobService.createOrReplayJob(
+        user,
+        {
+          workspaceId: viewer.workspace.id,
+          ...(payload.project_id !== undefined
+            ? { projectId: payload.project_id }
             : {}),
-          ...(payload.resolution !== undefined
-            ? { resolution: payload.resolution }
+          ...(payload.canvas_id !== undefined
+            ? { canvasId: payload.canvas_id }
             : {}),
-          ...(payload.aspect_ratio !== undefined
-            ? { aspect_ratio: payload.aspect_ratio }
+          ...(payload.session_id !== undefined
+            ? { sessionId: payload.session_id }
             : {}),
-          ...(payload.input_images !== undefined
-            ? { input_images: payload.input_images }
+          ...(payload.thread_id !== undefined
+            ? { threadId: payload.thread_id }
             : {}),
-          ...(payload.input_video !== undefined
-            ? { input_video: payload.input_video }
+          jobType: "video_generation",
+          ...(payload.client_operation_id
+            ? { clientOperationId: payload.client_operation_id }
             : {}),
-          ...(payload.enable_audio !== undefined
-            ? { enable_audio: payload.enable_audio }
-            : {}),
+          payload: {
+            prompt: payload.prompt,
+            ...(payload.client_operation_id
+              ? { client_operation_id: payload.client_operation_id }
+              : {}),
+            ...(payload.model !== undefined ? { model: payload.model } : {}),
+            ...(payload.duration !== undefined
+              ? { duration: payload.duration }
+              : {}),
+            ...(payload.resolution !== undefined
+              ? { resolution: payload.resolution }
+              : {}),
+            ...(payload.aspect_ratio !== undefined
+              ? { aspect_ratio: payload.aspect_ratio }
+              : {}),
+            ...(payload.input_images !== undefined
+              ? { input_images: payload.input_images }
+              : {}),
+            ...(payload.input_video !== undefined
+              ? { input_video: payload.input_video }
+              : {}),
+            ...(payload.enable_audio !== undefined
+              ? { enable_audio: payload.enable_audio }
+              : {}),
+          },
         },
-      });
+      );
 
       // Deduct credits after job creation
-      if (options.creditService && creditsCost > 0) {
+      if (options.creditService && creditsCost > 0 && !replayed) {
         try {
           const txId = await options.creditService.deductCredits(
             viewer.workspace.id,

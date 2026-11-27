@@ -18,6 +18,9 @@ const QUEUE_MAP: Record<BackgroundJobType, string> = {
   video_generation: "video_generation_jobs",
 };
 
+/** 幂等窗口：同一次用户操作的重发在这段时间内只会落一个作业。 */
+const IDEMPOTENCY_WINDOW_MS = 15 * 60 * 1000;
+
 export class JobServiceError extends Error {
   readonly statusCode: number;
   readonly code:
@@ -46,6 +49,14 @@ export type CreateJobInput = {
   threadId?: string;
   jobType: BackgroundJobType;
   payload: Record<string, unknown>;
+  /**
+   * 幂等键（前端生成，一次用户操作一个值）。
+   *
+   * 没有它的时候，双击生成、断网重发、超时补发都会各建一个作业——用户付了三次钱
+   * 拿到三张图，或者付了钱只看到一张。有了它，重发拿回同一个作业。
+   * 用户明确要「再生成一张」时必须换新值，这是刻意留给前端的判断。
+   */
+  clientOperationId?: string;
 };
 
 export type JobService = {
@@ -53,6 +64,16 @@ export type JobService = {
     user: AuthenticatedUser,
     input: CreateJobInput,
   ): Promise<BackgroundJob>;
+  /**
+   * 和 createJob 一样，但会告诉调用方这次是不是「幂等重放」。
+   *
+   * 扣费必须靠这个布尔值判断，不能靠时间戳猜——双击间隔可能只有 200ms，
+   * 任何「刚建的就算新建」的宽限期都会在这 200ms 里把重放当成新单，扣两次钱。
+   */
+  createOrReplayJob(
+    user: AuthenticatedUser,
+    input: CreateJobInput,
+  ): Promise<{ job: BackgroundJob; replayed: boolean }>;
   getJob(user: AuthenticatedUser, jobId: string): Promise<BackgroundJob>;
   listJobs(
     user: AuthenticatedUser,
@@ -119,10 +140,41 @@ export function createJobService(options: {
   const SELECT_COLS =
     "id, workspace_id, project_id, canvas_id, session_id, thread_id, queue_name, job_type, status, payload, result, error_code, error_message, attempt_count, max_attempts, created_by, created_at, updated_at, started_at, completed_at, failed_at, canceled_at";
 
-  return {
-    async createJob(user, input) {
+  const createJobInternal = async (
+    user: AuthenticatedUser,
+    input: CreateJobInput,
+  ): Promise<{ job: BackgroundJob; replayed: boolean }> => {
+    {
       const client = options.createUserClient(user.accessToken);
       const queueName = QUEUE_MAP[input.jobType];
+
+      // 幂等重放：同一个 client_operation_id 在窗口内已经建过作业，就直接把它交回去，
+      // 不再插入、不再入队、也不再走一遍扣费。
+      if (input.clientOperationId) {
+        const since = new Date(
+          Date.now() - IDEMPOTENCY_WINDOW_MS,
+        ).toISOString();
+        const { data: replay } = await (client as any)
+          .from("background_jobs")
+          .select(SELECT_COLS)
+          .eq("created_by", user.id)
+          .eq("job_type", input.jobType)
+          .filter(
+            "payload->>client_operation_id",
+            "eq",
+            input.clientOperationId,
+          )
+          .gte("created_at", since)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (replay) {
+          return {
+            job: mapJobRow(replay as unknown as Record<string, unknown>),
+            replayed: true,
+          };
+        }
+      }
 
       const { data: job, error } = await client
         .from("background_jobs")
@@ -167,7 +219,21 @@ export function createJobService(options: {
         );
       }
 
-      return mapJobRow(job as unknown as Record<string, unknown>);
+      return {
+        job: mapJobRow(job as unknown as Record<string, unknown>),
+        replayed: false,
+      };
+    }
+  };
+
+  return {
+    async createJob(user, input) {
+      const { job } = await createJobInternal(user, input);
+      return job;
+    },
+
+    createOrReplayJob(user, input) {
+      return createJobInternal(user, input);
     },
 
     async getJob(user, jobId) {

@@ -18,6 +18,8 @@ import {
 import type { ImageModelInfo } from "../../lib/server-api";
 import {
   fetchImageModels,
+  fetchJob,
+  imageResultFromJob,
   submitImageJob,
   waitImageJob,
 } from "../../lib/server-api";
@@ -45,6 +47,15 @@ function generateId(): string {
   ).slice(0, 20);
 }
 
+/** 幂等键：一次用户操作一个值。带时间前缀方便在日志里对上号。 */
+function newOperationId(): string {
+  const rand =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${generateId()}`;
+  return `gen-${Date.now().toString(36)}-${rand}`;
+}
+
 export function ImageGeneratorPanel({
   elementId,
   elementBounds,
@@ -61,6 +72,13 @@ export function ImageGeneratorPanel({
   const [quality, setQuality] = useState(data.quality);
   const [loading, setLoading] = useState(data.status === "generating");
   const [error, setError] = useState<string | null>(data.errorMessage ?? null);
+  // 提交请求没拿到回执（可能已经建单）。这种时候「重试」必须找回原作业，
+  // 而不是真的再生成一张——那会重复扣费。
+  const [submitUncertain, setSubmitUncertain] = useState(
+    data.submissionUnknown === true,
+  );
+  // 幂等键跟着这次操作走：重试提交复用，重新生成换新值。
+  const operationIdRef = useRef<string | undefined>(data.clientOperationId);
   const [models, setModels] = useState<ImageModelInfo[]>([]);
   // 服务端说它默认用哪个，就用哪个——客户端不猜
   const [serverDefaultModel, setServerDefaultModel] = useState<string | null>(
@@ -224,90 +242,118 @@ export function ImageGeneratorPanel({
     [excalidrawApi, elementId, elementBounds, prompt],
   );
 
-  const handleGenerate = useCallback(async () => {
-    if (!prompt.trim() || loading) return;
+  /**
+   * mode = "fresh"：用户要一张新的，换新幂等键。
+   * mode = "replay"：上一轮没拿到回执，用同一个幂等键重发——服务端会把原作业
+   *                   交回来，不会重复生成，也不会重复扣费。
+   */
+  const handleGenerate = useCallback(
+    async (mode: "fresh" | "replay" = "fresh") => {
+      if (!prompt.trim() || loading) return;
 
-    // Cancel any previous in-flight request
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
+      // Cancel any previous in-flight request
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    setLoading(true);
-    setError(null);
+      setLoading(true);
+      setError(null);
+      setSubmitUncertain(false);
 
-    // 先提交作业：作业在服务端排队，jobId 写进占位元素。
-    // 这样即使这次生成途中刷新页面，重进画布也能认领回同一个作业，
-    // 而不是留一个永远「生成中」的占位块。
-    let jobId: string;
-    try {
-      jobId = await submitImageJob(accessTokenRef.current, {
+      const clientOperationId =
+        mode === "replay" && operationIdRef.current
+          ? operationIdRef.current
+          : newOperationId();
+      operationIdRef.current = clientOperationId;
+
+      // 先提交作业：作业在服务端排队，jobId 写进占位元素。
+      // 这样即使这次生成途中刷新页面，重进画布也能认领回同一个作业，
+      // 而不是留一个永远「生成中」的占位块。
+      let jobId: string;
+      try {
+        jobId = await submitImageJob(accessTokenRef.current, {
+          prompt: prompt.trim(),
+          ...(model ? { model } : {}),
+          ...(aspectRatio ? { aspectRatio } : {}),
+          ...(quality ? { quality } : {}),
+          clientOperationId,
+        });
+      } catch (err) {
+        console.error("[image-gen] submit error:", err);
+        handleGenerationError(err);
+        setLoading(false);
+        // 提交失败不等于作业没建。保留幂等键，让「重新获取结果」用同一个键
+        // 去把可能已经存在的作业找回来。
+        setSubmitUncertain(true);
+        updateImageGeneratorElement(excalidrawApi, elementId, {
+          status: "error",
+          errorMessage: "提交没拿到回执",
+          submissionUnknown: true,
+          clientOperationId,
+        });
+        return;
+      }
+
+      updateImageGeneratorElement(excalidrawApi, elementId, {
+        status: "generating",
         prompt: prompt.trim(),
         ...(model ? { model } : {}),
-        ...(aspectRatio ? { aspectRatio } : {}),
-        ...(quality ? { quality } : {}),
+        aspectRatio,
+        quality,
+        jobId,
+        startedAt: Date.now(),
+        clientOperationId,
+        submissionUnknown: false,
       });
-    } catch (err) {
-      console.error("[image-gen] submit error:", err);
-      handleGenerationError(err);
-      setLoading(false);
-      updateImageGeneratorElement(excalidrawApi, elementId, {
-        status: "error",
-        errorMessage: "提交失败",
-      });
-      return;
-    }
 
-    updateImageGeneratorElement(excalidrawApi, elementId, {
-      status: "generating",
-      prompt: prompt.trim(),
-      ...(model ? { model } : {}),
+      try {
+        const result = await waitImageJob(accessTokenRef.current, jobId, {
+          shouldStop: () => controller.signal.aborted,
+        });
+
+        // Check if this generation was cancelled while awaiting
+        if (controller.signal.aborted) return;
+
+        await applyResult(result);
+        onClose();
+      } catch (err) {
+        // Ignore aborted requests (user cancelled or component unmounted)
+        if (controller.signal.aborted) return;
+
+        console.error("[image-gen] Generation error:", err);
+        const handled = handleGenerationError(err);
+        if (!handled) {
+          setError("图片生成失败，请重试或更换模型。");
+        }
+        setLoading(false);
+        setSubmitUncertain(false);
+        updateImageGeneratorElement(excalidrawApi, elementId, {
+          status: "error",
+          errorMessage: "生成失败",
+          submissionUnknown: false,
+          ...(operationIdRef.current
+            ? { clientOperationId: operationIdRef.current }
+            : {}),
+        });
+      }
+    },
+    [
+      prompt,
+      loading,
+      model,
       aspectRatio,
       quality,
-      jobId,
-      startedAt: Date.now(),
-    });
+      excalidrawApi,
+      elementId,
+      onClose,
+      handleGenerationError,
+      applyResult,
+    ],
+  );
 
-    try {
-      const result = await waitImageJob(accessTokenRef.current, jobId, {
-        shouldStop: () => controller.signal.aborted,
-      });
-
-      // Check if this generation was cancelled while awaiting
-      if (controller.signal.aborted) return;
-
-      await applyResult(result);
-      onClose();
-    } catch (err) {
-      // Ignore aborted requests (user cancelled or component unmounted)
-      if (controller.signal.aborted) return;
-
-      console.error("[image-gen] Generation error:", err);
-      const handled = handleGenerationError(err);
-      if (!handled) {
-        setError("图片生成失败，请重试或更换模型。");
-      }
-      setLoading(false);
-      updateImageGeneratorElement(excalidrawApi, elementId, {
-        status: "error",
-        errorMessage: "生成失败",
-      });
-    }
-  }, [
-    prompt,
-    loading,
-    model,
-    aspectRatio,
-    quality,
-    excalidrawApi,
-    elementId,
-    elementBounds,
-    onClose,
-    handleGenerationError,
-    applyResult,
-  ]);
-
-  // 打开画布时，如果这个占位元素还挂在「生成中」，说明上次没跑完：
-  // 作业还在服务端就接着等（超 15 分钟或没有 jobId 就判死，让用户重试）。
+  // 打开画布时，如果这个占位元素还挂在「生成中」，说明上次没跑完。
+  // 先问服务端真实状态：成了就补落图，还在跑就接着等，真死了才判失败。
+  // 以前这里按「躺了 15 分钟」直接判死——图其实已经出了，也被当成失败丢掉。
   const resumedRef = useRef(false);
   useEffect(() => {
     if (resumedRef.current) return;
@@ -320,31 +366,55 @@ export function ImageGeneratorPanel({
     if (!data || data.status !== "generating") return;
     resumedRef.current = true;
 
-    const startedAt = data.startedAt ?? 0;
-    const stale = !data.jobId || Date.now() - startedAt > 15 * 60 * 1000;
-    if (stale) {
+    if (!data.jobId) {
+      // 连作业编号都没有，无从查起：不能假装还在跑，也不能假装失败，
+      // 交给用户点「重新获取结果」用同一个幂等键把它找回来。
+      setError("上次生成没拿到作业编号");
+      setSubmitUncertain(true);
       updateImageGeneratorElement(excalidrawApi, elementId, {
         status: "error",
-        errorMessage: "上次生成已中断",
+        errorMessage: "上次生成没拿到作业编号",
+        submissionUnknown: true,
       });
       return;
     }
 
     setLoading(true);
+    const jobId = data.jobId as string;
     void (async () => {
       try {
-        const result = await waitImageJob(
-          accessTokenRef.current,
-          data.jobId as string,
-        );
+        // 先问一次真实状态。图已经出来了却还显示「生成中」，是这里以前最大的谎。
+        const { job } = await fetchJob(accessTokenRef.current, jobId);
+        if (job.status === "succeeded") {
+          await applyResult(imageResultFromJob(job));
+          onClose();
+          return;
+        }
+        if (
+          job.status === "failed" ||
+          job.status === "dead_letter" ||
+          job.status === "canceled"
+        ) {
+          setLoading(false);
+          setError(job.error_message || "上次生成没有成功");
+          updateImageGeneratorElement(excalidrawApi, elementId, {
+            status: "error",
+            errorMessage: "上次生成没有成功",
+            submissionUnknown: false,
+          });
+          return;
+        }
+        const result = await waitImageJob(accessTokenRef.current, jobId);
         await applyResult(result);
         onClose();
       } catch (err) {
         console.error("[image-gen] resume error:", err);
         setLoading(false);
+        setError("没查到上次生成的结果");
         updateImageGeneratorElement(excalidrawApi, elementId, {
           status: "error",
-          errorMessage: "上次生成已中断",
+          errorMessage: "没查到上次生成的结果",
+          submissionUnknown: true,
         });
       }
     })();
@@ -376,8 +446,25 @@ export function ImageGeneratorPanel({
       />
 
       {error && (
-        <div className="mb-2 rounded-lg bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
-          {error}
+        <div className="mb-2 flex items-start justify-between gap-2 rounded-lg bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
+          <span className="flex-1">
+            {error}
+            {submitUncertain && (
+              <span className="mt-0.5 block text-[11px] opacity-80">
+                重试会先找回原作业，不会重复扣费。
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() =>
+              void handleGenerate(submitUncertain ? "replay" : "fresh")
+            }
+            className="shrink-0 rounded-md border-[0.5px] border-destructive/40 px-2 py-0.5 text-[11px] font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+          >
+            {submitUncertain ? "重新获取结果" : "重试"}
+          </button>
         </div>
       )}
 
@@ -400,7 +487,9 @@ export function ImageGeneratorPanel({
                 />
               )}
               <span className="text-foreground">
-                {currentModel?.displayName ?? model?.split("/").pop() ?? t("默认模型")}
+                {currentModel?.displayName ??
+                  model?.split("/").pop() ??
+                  t("默认模型")}
               </span>
               <svg
                 aria-hidden="true"

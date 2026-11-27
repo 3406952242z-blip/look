@@ -29,6 +29,20 @@ export type ImageGeneratorData = {
   jobId?: string;
   /** 提交作业的时间戳，用来判定占位块是否已经「躺太久」。 */
   startedAt?: number;
+  /**
+   * 幂等键：一次用户操作一个值，跟着占位块一起落进画布。
+   *
+   * 断网、刷新、双击都可能把同一意图发两遍；带着这个值重发，服务端把原来
+   * 那个作业交回来，而不是再生成一张、再扣一次钱。
+   */
+  clientOperationId?: string;
+  /**
+   * 提交请求发出去了但没拿到回执（网络中断、网关超时）。
+   *
+   * 这种状态不能当失败处理：作业可能已经在跑。界面上只给「重新获取结果」，
+   * 不给「重新生成」——后者才是真的再花一次钱。
+   */
+  submissionUnknown?: boolean;
 };
 
 function generateId(): string {

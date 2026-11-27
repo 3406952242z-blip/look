@@ -22,12 +22,29 @@ export interface Placeholder {
   rectId: string;
   /** 服务端作业 id：占位框落地后刷新页面，靠它认领回同一次生成。 */
   jobId?: string;
+  /** 幂等键：作业编号没拿到时，靠它把可能已经建好的作业找回来。 */
+  clientOperationId?: string;
 }
+
+/** 占位框上要带着走的「重放所需信息」，让提交没回执的生成也能救回来。 */
+export type PlaceholderReplayInfo = {
+  /** 幂等键 */
+  clientOperationId?: string;
+  /** 原始提示词：重放时按原意重发 */
+  prompt?: string;
+  aspectRatio?: string;
+  model?: string;
+  /**
+   * 能不能安全重放。带参考图的请求重放会丢参考图，出来的就不是同一张，
+   * 所以那种情况不允许重放。
+   */
+  canReplay?: boolean;
+};
 
 /** 占位框上打的标记，用来在重新打开画布时找出「上次没跑完的生成」。 */
 export const GENERATING_MARKER = "lookGenerating";
 
-export interface PendingGeneration {
+export interface PendingGeneration extends PlaceholderReplayInfo {
   rectId: string;
   elementIds: string[];
   x: number;
@@ -44,7 +61,7 @@ export function insertGeneratingPlaceholder(
   api: ExcalidrawLike,
   point: { x: number; y: number },
   label: string,
-  options?: { jobId?: string },
+  options?: PlaceholderReplayInfo & { jobId?: string },
 ): Placeholder | null {
   try {
     const now = Date.now();
@@ -81,6 +98,13 @@ export function insertGeneratingPlaceholder(
         [GENERATING_MARKER]: true,
         startedAt: now,
         ...(options?.jobId ? { jobId: options.jobId } : {}),
+        ...(options?.clientOperationId
+          ? { clientOperationId: options.clientOperationId }
+          : {}),
+        ...(options?.prompt ? { prompt: options.prompt } : {}),
+        ...(options?.aspectRatio ? { aspectRatio: options.aspectRatio } : {}),
+        ...(options?.model ? { model: options.model } : {}),
+        ...(options?.canReplay === false ? { canReplay: false } : {}),
       },
     };
     const text = {
@@ -127,6 +151,9 @@ export function insertGeneratingPlaceholder(
       elementIds: [rectId, textId],
       rectId,
       ...(options?.jobId ? { jobId: options.jobId } : {}),
+      ...(options?.clientOperationId
+        ? { clientOperationId: options.clientOperationId }
+        : {}),
     };
   } catch {
     return null;
@@ -196,7 +223,9 @@ export function resolveSourceIds(
  * 变成用户看到的那句「正在生成图片...」的空壳。现在每个占位框自带 jobId 和时间戳，
  * 重新进入画布就能决定是接着等还是清掉。
  */
-export function listPendingGenerations(api: ExcalidrawLike): PendingGeneration[] {
+export function listPendingGenerations(
+  api: ExcalidrawLike,
+): PendingGeneration[] {
   try {
     const out: PendingGeneration[] = [];
     for (const el of api.getSceneElements()) {
@@ -205,6 +234,14 @@ export function listPendingGenerations(api: ExcalidrawLike): PendingGeneration[]
       if ((el as { isDeleted?: boolean }).isDeleted) continue;
       const rectId = String((el as { id: string }).id);
       const jobId = typeof data.jobId === "string" ? data.jobId : undefined;
+      const clientOperationId =
+        typeof data.clientOperationId === "string"
+          ? data.clientOperationId
+          : undefined;
+      const prompt = typeof data.prompt === "string" ? data.prompt : undefined;
+      const aspectRatio =
+        typeof data.aspectRatio === "string" ? data.aspectRatio : undefined;
+      const model = typeof data.model === "string" ? data.model : undefined;
       out.push({
         rectId,
         elementIds: [rectId, `${rectId}-t`],
@@ -212,6 +249,11 @@ export function listPendingGenerations(api: ExcalidrawLike): PendingGeneration[]
         y: Number((el as { y?: number }).y ?? 0),
         startedAt: Number(data.startedAt ?? 0),
         ...(jobId ? { jobId } : {}),
+        ...(clientOperationId ? { clientOperationId } : {}),
+        ...(prompt ? { prompt } : {}),
+        ...(aspectRatio ? { aspectRatio } : {}),
+        ...(model ? { model } : {}),
+        ...(data.canReplay === false ? { canReplay: false } : {}),
       });
     }
     return out;

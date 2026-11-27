@@ -59,6 +59,8 @@ export const createVideoJobRequestSchema = z.object({
   input_images: z.array(z.string()).optional(),
   input_video: z.string().optional(),
   enable_audio: z.boolean().optional(),
+  /** 同生图：一次用户操作的重发复用同一个值，服务端不会重复建单扣费。 */
+  client_operation_id: z.string().min(8).max(160).optional(),
 });
 export type CreateVideoJobRequest = z.infer<typeof createVideoJobRequestSchema>;
 
@@ -102,6 +104,11 @@ export const createImageJobRequestSchema = z.object({
   aspect_ratio: z.string().optional(),
   quality: z.enum(["standard", "hd", "ultra"]).optional(),
   input_images: z.array(z.string()).max(3).optional(),
+  /**
+   * 幂等键：同一次用户操作的重发（双击、断网重试、超时补发）复用它，
+   * 服务端返回同一个作业而不是再扣一次钱。用户想「再生成一张」必须换新值。
+   */
+  client_operation_id: z.string().min(8).max(160).optional(),
 });
 export type CreateImageJobRequest = z.infer<typeof createImageJobRequestSchema>;
 

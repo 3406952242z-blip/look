@@ -26,6 +26,15 @@ const ASPECT_OPTIONS = ["1:1", "16:9", "9:16"] as const;
 /** 带参考图时用的模型：qwen-image-3.0 系列不吃图，2.1-pro 吃。 */
 const REFERENCE_MODEL = "qwen-image-2.1-pro";
 
+/** 幂等键：一次用户意图一个值；同提示词 5 秒内重按回车复用同一个。 */
+function newOperationId(): string {
+  const rand =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : randomId();
+  return `gen-${Date.now().toString(36)}-${rand}`;
+}
+
 interface CanvasQuickAddProps {
   accessToken: string;
   /** Excalidraw viewport coords (screen space) of the double-click */
@@ -79,6 +88,12 @@ export function CanvasQuickAdd({
   const [aspect, setAspect] = useState<string>("1:1");
   const [view, setView] = useState<"main" | "templates">("main");
   const [busy, setBusy] = useState<"generate" | "upload" | null>(null);
+  // 上一笔提交的幂等键：同提示词连按回车不再生成第二张、不再扣第二次钱
+  const lastSubmitRef = useRef<{
+    prompt: string;
+    key: string;
+    at: number;
+  } | null>(null);
   const [status, setStatus] = useState<{
     kind: "busy" | "ok" | "error";
     text: string;
@@ -141,11 +156,27 @@ export function CanvasQuickAdd({
     // 先把作业提交到服务端拿到 jobId，再把 jobId 写进占位框。
     // 顺序很重要：先落占位框再提交的话，提交失败就留一个空壳；
     // 而且没有 jobId 的占位框，刷新后无法认领，只能被清理。
+    //
+    // 幂等键：回车连按两次、双击两下、网络重试，都是同一个意图——复用同一个键，
+    // 服务端只会建一个作业、扣一次费。5 秒内同提示词视为同一次操作。
+    const now = Date.now();
+    const previous = lastSubmitRef.current;
+    const clientOperationId =
+      previous && previous.prompt === trimmed && now - previous.at < 5_000
+        ? previous.key
+        : newOperationId();
+    lastSubmitRef.current = {
+      prompt: trimmed,
+      key: clientOperationId,
+      at: now,
+    };
+
     let jobId: string;
     try {
       jobId = await submitImageJob(accessToken, {
         prompt: trimmed,
         aspectRatio: aspect,
+        clientOperationId,
         // 有参考图就必须挑一个真的能读图的模型：默认的 qwen-image-3.0 系列
         // 是纯文本出图，带参考图会被拒（以前是悄悄丢掉参考图，出的图跟选中的图无关）。
         ...(references.length
@@ -172,7 +203,15 @@ export function CanvasQuickAdd({
       excalidrawApi,
       sceneCoords,
       baseText,
-      { jobId },
+      {
+        jobId,
+        clientOperationId,
+        prompt: trimmed,
+        aspectRatio: aspect,
+        // 带参考图的重放会丢图，出来的不是同一张，所以只允许纯提示词的重放
+        canReplay: references.length === 0,
+        ...(references.length ? { model: REFERENCE_MODEL } : {}),
+      },
     );
     report({ kind: "busy", text: baseText });
     // 上游生图要 30-40 秒，中间不给任何反馈时用户只会看到「卡死了」。
