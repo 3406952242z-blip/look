@@ -314,7 +314,11 @@ export async function publishCanvasVersion(
     },
   );
   if (!response.ok) return handleErrorResponse(response);
-  return (await response.json()) as { id: string; label: string; createdAt: string };
+  return (await response.json()) as {
+    id: string;
+    label: string;
+    createdAt: string;
+  };
 }
 
 export type CanvasComment = {
@@ -639,11 +643,7 @@ export type EndpointAuthStyle =
   | "query";
 
 /** 调用协议 —— 决定请求体长什么样、要不要轮询。 */
-export type EndpointProtocol =
-  | "openai"
-  | "openai-chat"
-  | "replicate"
-  | "raw";
+export type EndpointProtocol = "openai" | "openai-chat" | "replicate" | "raw";
 
 export type UserApiEndpoint = {
   id: string;
@@ -688,7 +688,10 @@ export async function createUserApiEndpoint(
 ): Promise<UserApiEndpoint | null> {
   const response = await fetch(`${getServerBaseUrl()}/api/user-api-endpoints`, {
     method: "POST",
-    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+    headers: {
+      ...authHeaders(accessToken),
+      "content-type": "application/json",
+    },
     body: JSON.stringify(payload),
   });
   if (!response.ok) return handleErrorResponse(response);
@@ -715,7 +718,10 @@ export async function testUserApiEndpoint(
     `${getServerBaseUrl()}/api/user-api-endpoints/test`,
     {
       method: "POST",
-      headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+      headers: {
+        ...authHeaders(accessToken),
+        "content-type": "application/json",
+      },
       body: JSON.stringify(payload),
     },
   );
@@ -739,11 +745,17 @@ export async function testUserApiConnection(
   accessToken: string,
   payload: { kind?: "image" | "agent"; baseUrl?: string; apiKey?: string },
 ): Promise<ApiConnectionTestResult> {
-  const response = await fetch(`${getServerBaseUrl()}/api/user-api-config/test`, {
-    method: "POST",
-    headers: { ...authHeaders(accessToken), "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/user-api-config/test`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(accessToken),
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as ApiConnectionTestResult;
 }
@@ -864,9 +876,10 @@ export async function submitImageJob(
 
 /** 从作业结果里取出生图返回值。执行器写的是 snake_case，前端要 camelCase。 */
 export function imageResultFromJob(job: unknown): GenerateImageResponse {
-  const result = ((job as { result?: Record<string, unknown> } | null)?.result ??
-    {}) as Record<string, unknown>;
-  const payload = (job as { payload?: Record<string, unknown> } | null)?.payload ?? {};
+  const result = ((job as { result?: Record<string, unknown> } | null)
+    ?.result ?? {}) as Record<string, unknown>;
+  const payload =
+    (job as { payload?: Record<string, unknown> } | null)?.payload ?? {};
   return {
     url: String(result.signed_url ?? result.url ?? ""),
     prompt: String(payload.prompt ?? ""),
@@ -1132,6 +1145,37 @@ export async function fetchJob(
   });
   if (!response.ok) return handleErrorResponse(response);
   return (await response.json()) as JobResponse;
+}
+
+/**
+ * 只重试「把已经生成好的图存下来」：不重新生成、不重建任务、不重新扣费。
+ *
+ * 用户点「重新生成」意味着再付一次钱去换同一张图；上游已经出图、只是没落盘时，
+ * 这条路径能把那张图直接取回来。
+ */
+export async function recoverImageJobMedia(
+  accessToken: string,
+  jobId: string,
+): Promise<{
+  result: GenerateImageResponse;
+  recovered: boolean;
+  reason?: string;
+}> {
+  const response = await fetch(
+    `${getServerBaseUrl()}/api/jobs/${jobId}/recover-media`,
+    { method: "POST", headers: authHeaders(accessToken) },
+  );
+  if (!response.ok) return handleErrorResponse(response);
+  const body = (await response.json()) as {
+    job: unknown;
+    recovered?: boolean;
+    reason?: string;
+  };
+  return {
+    result: imageResultFromJob(body.job),
+    recovered: Boolean(body.recovered),
+    ...(body.reason ? { reason: body.reason } : {}),
+  };
 }
 
 // --- Skills API ---

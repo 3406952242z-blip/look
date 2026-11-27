@@ -31,16 +31,16 @@ registerExecutor(
     lap("db_fetch");
 
     const payload = (jobRow.payload ?? {}) as unknown as {
-          prompt: string;
-          model?: string;
-          duration?: number;
-          resolution?: string;
-          aspect_ratio?: string;
-          input_images?: string[];
-          input_video?: string;
-          enable_audio?: boolean;
-          custom_endpoint?: CustomEndpointConfig;
-        };
+      prompt: string;
+      model?: string;
+      duration?: number;
+      resolution?: string;
+      aspect_ratio?: string;
+      input_images?: string[];
+      input_video?: string;
+      enable_audio?: boolean;
+      custom_endpoint?: CustomEndpointConfig;
+    };
 
     if (!payload.prompt)
       throw new Error(`Job ${jobId} has no prompt in payload`);
@@ -67,27 +67,31 @@ registerExecutor(
             ...(payload.resolution
               ? { resolution: payload.resolution as "480p" | "720p" | "1080p" }
               : {}),
-            ...(payload.aspect_ratio ? { aspectRatio: payload.aspect_ratio } : {}),
+            ...(payload.aspect_ratio
+              ? { aspectRatio: payload.aspect_ratio }
+              : {}),
             ...(payload.input_images?.length
               ? { inputImages: payload.input_images }
               : {}),
           })
         : await generateVideo(resolveVideoProviderName(model), {
-        prompt: payload.prompt,
-        model,
-        ...(payload.duration != null ? { duration: payload.duration } : {}),
-        ...(payload.resolution
-          ? { resolution: payload.resolution as "480p" | "720p" | "1080p" }
-          : {}),
-        ...(payload.aspect_ratio ? { aspectRatio: payload.aspect_ratio } : {}),
-        ...(payload.input_images?.length
-          ? { inputImages: payload.input_images }
-          : {}),
-        ...(payload.input_video ? { inputVideo: payload.input_video } : {}),
-        ...(payload.enable_audio != null
-          ? { enableAudio: payload.enable_audio }
-          : {}),
-      });
+            prompt: payload.prompt,
+            model,
+            ...(payload.duration != null ? { duration: payload.duration } : {}),
+            ...(payload.resolution
+              ? { resolution: payload.resolution as "480p" | "720p" | "1080p" }
+              : {}),
+            ...(payload.aspect_ratio
+              ? { aspectRatio: payload.aspect_ratio }
+              : {}),
+            ...(payload.input_images?.length
+              ? { inputImages: payload.input_images }
+              : {}),
+            ...(payload.input_video ? { inputVideo: payload.input_video } : {}),
+            ...(payload.enable_audio != null
+              ? { enableAudio: payload.enable_audio }
+              : {}),
+          });
       lap("replicate_call_done");
 
       // Vertex AI returns inline base64 data URIs; Developer API returns HTTP URLs.

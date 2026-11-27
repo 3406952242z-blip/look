@@ -6,6 +6,10 @@ import type {
 } from "@loomic/shared";
 
 import type { PgmqClient } from "../../queue/pgmq-client.js";
+import {
+  WORKSPACE_ASSETS_BUCKET,
+  signedWorkspaceAssetUrl,
+} from "../storage/workspace-assets.js";
 import type { AdminSupabaseClient } from "../../supabase/admin.js";
 import type {
   AuthenticatedUser,
@@ -27,7 +31,8 @@ export class JobServiceError extends Error {
     | "job_not_found"
     | "job_create_failed"
     | "job_query_failed"
-    | "job_cancel_failed";
+    | "job_cancel_failed"
+    | "job_recover_failed";
 
   constructor(
     code: JobServiceError["code"],
@@ -75,6 +80,17 @@ export type JobService = {
     input: CreateJobInput,
   ): Promise<{ job: BackgroundJob; replayed: boolean }>;
   getJob(user: AuthenticatedUser, jobId: string): Promise<BackgroundJob>;
+  /**
+   * 只重试「把已经生成好的图存下来」，不重新生成、不重新扣费。
+   *
+   * 上游出图了但上传存储失败时，钱已经花了、图还在上游 CDN 上，
+   * 让用户点「重新生成」等于再付一次钱去换同一张图。这条路径专治这种冤枉钱：
+   * 用当初记下的 recoverable 指针重传一次，最多 3 次、间隔至少 1 分钟。
+   */
+  recoverMedia(
+    user: AuthenticatedUser,
+    jobId: string,
+  ): Promise<{ job: BackgroundJob; recovered: boolean; reason?: string }>;
   listJobs(
     user: AuthenticatedUser,
     filters?: { status?: BackgroundJobStatus; jobType?: BackgroundJobType },
@@ -255,6 +271,171 @@ export function createJobService(options: {
         throw new JobServiceError("job_not_found", "Job not found.", 404);
       }
       return mapJobRow(job as unknown as Record<string, unknown>);
+    },
+
+    async recoverMedia(user, jobId) {
+      const admin = options.getAdminClient();
+      const { data: row, error } = await admin
+        .from("background_jobs")
+        .select(
+          "id, status, payload, result, error_code, created_by, workspace_id",
+        )
+        .eq("id", jobId)
+        .maybeSingle();
+
+      if (error || !row || row.created_by !== user.id) {
+        throw new JobServiceError("job_not_found", "Job not found.", 404);
+      }
+
+      const payload = (row.payload ?? {}) as Record<string, unknown>;
+      const result = (row.result ?? {}) as Record<string, unknown>;
+
+      // 已经存好了：幂等返回，不报错也不重复上传
+      if (result.asset_id) {
+        const job = await this.getJob(user, jobId);
+        return { job, recovered: false, reason: "already_saved" };
+      }
+
+      const recoverable = payload.recoverable as
+        | {
+            url?: string;
+            mimeType?: string;
+            width?: number;
+            height?: number;
+            objectPath?: string;
+          }
+        | undefined;
+
+      if (!recoverable?.url || !recoverable.objectPath) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          "这个任务没有可找回的产物，只能重新生成。",
+          409,
+        );
+      }
+
+      const recoverCount = Number(payload.recover_count ?? 0);
+      if (recoverCount >= 3) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          "已经重试取回 3 次，再试也不会成功，请重新生成。",
+          429,
+        );
+      }
+      const lastAt = payload.last_recover_at
+        ? Date.parse(String(payload.last_recover_at))
+        : 0;
+      if (Date.now() - lastAt < 60_000) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          "两次取回之间至少要隔一分钟。",
+          429,
+        );
+      }
+
+      const download = await fetch(recoverable.url);
+      if (!download.ok) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          "上游链接已经过期，这张图找不回来了，只能重新生成。",
+          409,
+        );
+      }
+      const buffer = Buffer.from(await download.arrayBuffer());
+      const mimeType = recoverable.mimeType ?? "image/png";
+
+      const upload = await admin.storage
+        .from(WORKSPACE_ASSETS_BUCKET)
+        .upload(recoverable.objectPath, buffer, {
+          contentType: mimeType,
+          upsert: true,
+        });
+      if (upload.error) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          `保存失败：${upload.error.message}`,
+          502,
+        );
+      }
+
+      // 资产行按 object_path 幂等：上次可能已经插过、只是签名 URL 没拿到
+      const existing = await admin
+        .from("asset_objects")
+        .select("id")
+        .eq("object_path", recoverable.objectPath)
+        .maybeSingle();
+
+      let assetId = (existing.data as { id: string } | null)?.id;
+      if (!assetId) {
+        const inserted = await admin
+          .from("asset_objects")
+          .insert({
+            workspace_id: row.workspace_id ?? user.id,
+            bucket: WORKSPACE_ASSETS_BUCKET,
+            object_path: recoverable.objectPath,
+            mime_type: mimeType,
+            byte_size: buffer.length,
+            name: `generated-${jobId.slice(0, 8)}.png`,
+            source: "generated",
+            tags: ["generated"],
+            width: recoverable.width ?? null,
+            height: recoverable.height ?? null,
+            metadata: { jobId, recovered: true },
+            created_by: user.id,
+          })
+          .select("id")
+          .single();
+        if (inserted.error || !inserted.data) {
+          throw new JobServiceError(
+            "job_recover_failed",
+            `登记素材失败：${inserted.error?.message ?? "unknown"}`,
+            502,
+          );
+        }
+        assetId = (inserted.data as { id: string }).id;
+      }
+
+      const signedUrl = await signedWorkspaceAssetUrl(
+        admin,
+        recoverable.objectPath,
+      );
+      const nextPayload = {
+        ...payload,
+        recover_count: recoverCount + 1,
+        last_recover_at: new Date().toISOString(),
+      };
+      const nextResult = {
+        asset_id: assetId,
+        signed_url: signedUrl,
+        object_path: recoverable.objectPath,
+        width: recoverable.width ?? null,
+        height: recoverable.height ?? null,
+        mime_type: mimeType,
+      };
+
+      const updated = await admin
+        .from("background_jobs")
+        .update({
+          status: "succeeded",
+          result: nextResult,
+          error_code: null,
+          error_message: null,
+          completed_at: new Date().toISOString(),
+          payload: nextPayload,
+        })
+        .eq("id", jobId)
+        .select(SELECT_COLS)
+        .single();
+
+      if (updated.error || !updated.data) {
+        throw new JobServiceError(
+          "job_recover_failed",
+          "图已经存好，但更新任务状态失败，请刷新看看。",
+          502,
+        );
+      }
+
+      return { job: updated.data as BackgroundJob, recovered: true };
     },
 
     async listJobs(user, filters) {

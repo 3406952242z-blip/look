@@ -15,7 +15,7 @@
 INSERT INTO public.skills
   (name, slug, description, author, version, license, category, icon_name, source, skill_content, metadata, is_featured)
 VALUES
-  ('界面设计判据', 'ui-design-criteria', '从零定一套能落地的界面规则：色板、字号阶梯、间距刻度、状态齐全，评审时拿这十条对表。', 'Look', '1.0', 'MIT', 'design', 'ruler', 'system',
+  ('界面设计判据', 'ui-design-criteria', '从零定一套能落地的界面规则：色板、字号阶梯、间距刻度、状态齐全，评审时拿这十条对表。', 'Look', '1.0', 'MIT', 'brand', 'ruler', 'system',
    '# 界面设计判据
 
 ## 什么时候用
@@ -36,7 +36,7 @@ VALUES
 - [ ] 字号、间距、圆角全部来自上面列出的刻度，没有临时值
 - [ ] 去掉颜色后，层级仍靠字号与留白分得开
 ', '{"builtin": true, "tags": ["design", "ui", "criteria"], "upstream": {"repo": "nextlevelbuilder/ui-ux-pro-max-skill", "stars": 150536, "license": "MIT"}}'::jsonb, true),
-  ('反AI味构建', 'anti-ai-slop-build', '从零做一个落地页时就把机器味挡住：围绕访客要做的事搭页面，用材质定调，删掉所有模板套路。', 'Look', '1.0', 'MIT', 'design', 'shield-check', 'system',
+  ('反AI味构建', 'anti-ai-slop-build', '从零做一个落地页时就把机器味挡住：围绕访客要做的事搭页面，用材质定调，删掉所有模板套路。', 'Look', '1.0', 'MIT', 'brand', 'shield-check', 'system',
    '# 反AI味构建
 
 ## 什么时候用
@@ -57,7 +57,7 @@ VALUES
 - [ ] 换一个没看过需求的人审一遍，说不出「这是模板」
 - [ ] 对比度、焦点环、减弱动效三项任一不达标就重做
 ', '{"builtin": true, "tags": ["design", "landing-page", "anti-slop"], "upstream": {"repo": "Nutlope/hallmark", "stars": 56276, "license": "MIT"}}'::jsonb, true),
-  ('中文设计交付', 'chinese-design-delivery', '面向国内客户的成套交付：先给六个方向挑三个，再出可编辑的网页、原型、演示稿与信息图。', 'Look', '1.0', 'MIT', 'design', 'presentation', 'system',
+  ('中文设计交付', 'chinese-design-delivery', '面向国内客户的成套交付：先给六个方向挑三个，再出可编辑的网页、原型、演示稿与信息图。', 'Look', '1.0', 'MIT', 'brand', 'presentation', 'system',
    '# 中文设计交付
 
 ## 什么时候用
@@ -78,7 +78,7 @@ VALUES
 - [ ] 三个方向的标题字体不重复，避免同一个外观用三次
 - [ ] 文件名带客户名、版本号与日期
 ', '{"builtin": true, "tags": ["design", "delivery", "deck"], "upstream": {"repo": "alchaincyf/huashu-design", "stars": 29672, "license": "MIT"}}'::jsonb, true),
-  ('分镜镜头语言', 'shot-language-storyboard', '短视频物料的分镜规范：一句话立意、镜头数量与时长、景别跳级、运动方向与节拍对齐。', 'Look', '1.0', 'Apache-2.0', 'generation', 'film', 'system',
+  ('分镜镜头语言', 'shot-language-storyboard', '短视频物料的分镜规范：一句话立意、镜头数量与时长、景别跳级、运动方向与节拍对齐。', 'Look', '1.0', 'Apache-2.0', 'image', 'film', 'system',
    '# 分镜镜头语言
 
 ## 什么时候用
@@ -99,7 +99,7 @@ VALUES
 - [ ] 逐帧看过接缝，没有跳帧、闪烁、黑帧
 - [ ] 静音看一遍仍然看得懂
 ', '{"builtin": true, "tags": ["video", "storyboard", "generation"], "upstream": {"repo": "Vincentwei1021/video-shotcraft", "stars": 20726, "license": "Apache-2.0"}}'::jsonb, true),
-  ('界面去AI味', 'unslop-ui', '已有界面改造成有性格的设计：先审出机器味，定一个方向，再按间距、颜色、图标、文案、字体的顺序逐轮修。', 'Look', '1.0', 'CC-BY-4.0', 'design', 'eraser', 'system',
+  ('界面去AI味', 'unslop-ui', '已有界面改造成有性格的设计：先审出机器味，定一个方向，再按间距、颜色、图标、文案、字体的顺序逐轮修。', 'Look', '1.0', 'CC-BY-4.0', 'brand', 'eraser', 'system',
    '# 界面去AI味
 
 ## 什么时候用
@@ -120,7 +120,7 @@ VALUES
 - [ ] 每句文案都能读成陈述，不是广告语
 - [ ] 界面本来就不差时只做微调，不推翻重做
 ', '{"builtin": true, "tags": ["design", "redesign", "anti-slop"], "upstream": {"repo": "heydamir/unslop", "stars": 17359, "license": "CC-BY-4.0"}}'::jsonb, true),
-  ('网页设计落地', 'web-design-implementation', '把内容做成能上线的网页：内容清单先行、三档栅格、正文行长、图片比例与最小交互。', 'Look', '1.0', 'MIT', 'code', 'monitor', 'system',
+  ('网页设计落地', 'web-design-implementation', '把内容做成能上线的网页：内容清单先行、三档栅格、正文行长、图片比例与最小交互。', 'Look', '1.0', 'MIT', 'tool', 'monitor', 'system',
    '# 网页设计落地
 
 ## 什么时候用
@@ -141,7 +141,7 @@ VALUES
 - [ ] 慢网模拟下三秒内出主体内容
 - [ ] 键盘能走完全部交互，焦点不丢
 ', '{"builtin": true, "tags": ["web", "frontend", "layout"], "upstream": {"repo": "ConardLi/garden-skills", "stars": 15320, "license": "MIT"}}'::jsonb, true),
-  ('设计转代码', 'design-to-code', '从视觉稿到可维护组件：先把令牌列成表，写一份设计说明，再按组件切、按状态补、按边界测。', 'Look', '1.0', 'Apache-2.0', 'code', 'code', 'system',
+  ('设计转代码', 'design-to-code', '从视觉稿到可维护组件：先把令牌列成表，写一份设计说明，再按组件切、按状态补、按边界测。', 'Look', '1.0', 'Apache-2.0', 'tool', 'code', 'system',
    '# 设计转代码
 
 ## 什么时候用
@@ -162,7 +162,7 @@ VALUES
 - [ ] 长文案、空数据、超长列表三种边界都试过
 - [ ] 删掉任一组件不影响其它组件
 ', '{"builtin": true, "tags": ["code", "components", "tokens"], "upstream": {"repo": "google-labs-code/stitch-skills", "stars": 9814, "license": "Apache-2.0"}}'::jsonb, true),
-  ('界面动效参数', 'ui-motion-params', '一套能直接抄的动效基准：时长三档、曲线三条、起点有来源、少动属性，外加减弱动效开关。', 'Look', '1.0', '自定义条款', 'design', 'activity', 'system',
+  ('界面动效参数', 'ui-motion-params', '一套能直接抄的动效基准：时长三档、曲线三条、起点有来源、少动属性，外加减弱动效开关。', 'Look', '1.0', '自定义条款', 'brand', 'activity', 'system',
    '# 界面动效参数
 
 ## 什么时候用
@@ -183,7 +183,7 @@ VALUES
 - [ ] 所有时长与曲线都来自上面三条基准，没有随手写的值
 - [ ] 性能面板看一遍，低端设备不掉帧
 ', '{"builtin": true, "tags": ["motion", "css", "micro-interaction"], "upstream": {"repo": "Jakubantalik/transitions.dev", "stars": 6362, "license": "custom"}}'::jsonb, true),
-  ('设计令牌规范', 'design-token-system', '三层令牌 + 按用途命名 + 无障碍阈值：颜色、间距、圆角、可点区域全部落成可检查的规则。', 'Look', '1.0', 'MIT', 'design', 'swatch-book', 'system',
+  ('设计令牌规范', 'design-token-system', '三层令牌 + 按用途命名 + 无障碍阈值：颜色、间距、圆角、可点区域全部落成可检查的规则。', 'Look', '1.0', 'MIT', 'brand', 'swatch-book', 'system',
    '# 设计令牌规范
 
 ## 什么时候用
@@ -204,7 +204,7 @@ VALUES
 - [ ] 320 像素宽不横向滚动，可点区域全部达标
 - [ ] 新增一个组件时不需要新增原始值
 ', '{"builtin": true, "tags": ["design-system", "tokens", "a11y"], "upstream": {"repo": "plugin87/ux-ui-agent-skills", "stars": 3184, "license": "MIT"}}'::jsonb, true),
-  ('设计系统主张', 'opinionated-design-system', '没有品牌资产也要给出有主张的一版：先问五个问题，自己拍板四个方向参数，拒绝四种默认套路。', 'Look', '1.0', 'MIT', 'design', 'book-open', 'system',
+  ('设计系统主张', 'opinionated-design-system', '没有品牌资产也要给出有主张的一版：先问五个问题，自己拍板四个方向参数，拒绝四种默认套路。', 'Look', '1.0', 'MIT', 'brand', 'book-open', 'system',
    '# 设计系统主张
 
 ## 什么时候用

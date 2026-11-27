@@ -318,6 +318,30 @@ export async function registerJobRoutes(
     }
   });
 
+  // POST /api/jobs/:jobId/recover-media — 只重试「把已生成的图存下来」
+  //
+  // 和「重新生成」是两件事：这条路径不调用图像模型、不建新单、不扣费，
+  // 只是拿当初记下的 recoverable 指针把图重新上传一次。
+  // 上游链接过期就老实说找不回来了，让用户自己决定要不要重新生成。
+  app.post("/api/jobs/:jobId/recover-media", async (request, reply) => {
+    try {
+      const user = await options.auth.authenticate(request);
+      if (!user) return sendUnauthenticated(reply);
+
+      const { jobId } = request.params as { jobId: string };
+      const { job, recovered, reason } = await options.jobService.recoverMedia(
+        user,
+        jobId,
+      );
+
+      return reply
+        .code(200)
+        .send({ job: jobResponseSchema.parse({ job }).job, recovered, reason });
+    } catch (error) {
+      return sendJobError(error, reply, "job_recover_failed");
+    }
+  });
+
   // GET /api/jobs — list jobs
   app.get("/api/jobs", async (request, reply) => {
     try {
@@ -370,7 +394,8 @@ type JobErrorFallbackCode =
   | "job_not_found"
   | "job_create_failed"
   | "job_query_failed"
-  | "job_cancel_failed";
+  | "job_cancel_failed"
+  | "job_recover_failed";
 
 function sendJobError(
   error: unknown,

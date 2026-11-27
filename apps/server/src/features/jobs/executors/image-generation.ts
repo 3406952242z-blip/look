@@ -56,8 +56,7 @@ registerExecutor(
     // 默认模型必须问部署自己（IMAGE_DEFAULT_MODEL / 第一个可用模型），不能写死云模型：
     // 本地栈只注册了千问图像模型，写死 flux 会让作业直接 failed。
     const model = payload.model ?? getDefaultImageModelId();
-    if (!model)
-      throw new Error("No image model is configured on this server.");
+    if (!model) throw new Error("No image model is configured on this server.");
     const providerName = resolveImageProviderName(model);
 
     // Renew VT every 60s (half of the 120s image queue VT) to prevent
@@ -138,52 +137,91 @@ registerExecutor(
       const timestamp = Date.now();
       const objectPath = `${workspaceId}/generated/${timestamp}-${jobId}.png`;
 
-      const { error: uploadError } = await admin.storage
-        .from(WORKSPACE_ASSETS_BUCKET)
-        .upload(objectPath, buffer, {
-          contentType: generated.mimeType ?? "image/png",
-          upsert: false,
-        });
-
-      if (uploadError) {
-        throw new Error(`Storage upload failed: ${uploadError.message}`);
-      }
-      lap("storage_upload_done");
-
-      // Insert asset_objects record — only include created_by if we have a valid user UUID
-      const { data: assetRow, error: assetError } = await admin
-        .from("asset_objects")
-        .insert({
-          workspace_id: workspaceId,
-          bucket: WORKSPACE_ASSETS_BUCKET,
-          object_path: objectPath,
-          mime_type: generated.mimeType ?? "image/png",
-          byte_size: buffer.length,
-          name: `generated-${jobId.slice(0, 8)}.png`,
-          source: "generated",
-          tags: ["generated"],
-          width: generated.width,
-          height: generated.height,
-          metadata: { jobId, model },
-          ...(createdBy ? { created_by: createdBy } : {}),
+      // 先把「图在哪」写进任务里，再去存。
+      //
+      // 选这个顺序是有代价意识的：上传可能失败（网络、配额、bucket 权限），
+      // 一旦失败，钱已经付给上游、图也已经生成好了，只差最后一步落盘。
+      // 没有这条指针，用户唯一的选择就是「重新生成」——再付一次钱换同一张图。
+      // 有了它，后端可以只重传、不重新生成，也就能拒绝重复扣费。
+      await admin
+        .from("background_jobs")
+        .update({
+          payload: {
+            ...payload,
+            recoverable: {
+              url: generated.url,
+              mimeType: generated.mimeType ?? "image/png",
+              width: generated.width,
+              height: generated.height,
+              objectPath,
+            },
+          },
         })
-        .select("id")
-        .single();
+        .eq("id", jobId);
 
-      if (assetError || !assetRow) {
-        throw new Error(
-          `Failed to create asset record: ${assetError?.message ?? "unknown error"}`,
+      let savedAssetId: string | null = null;
+
+      try {
+        const { error: uploadError } = await admin.storage
+          .from(WORKSPACE_ASSETS_BUCKET)
+          .upload(objectPath, buffer, {
+            contentType: generated.mimeType ?? "image/png",
+            upsert: false,
+          });
+
+        if (uploadError) {
+          throw new Error(`Storage upload failed: ${uploadError.message}`);
+        }
+        lap("storage_upload_done");
+
+        // Insert asset_objects record — only include created_by if we have a valid user UUID
+        const assetRowData = await admin
+          .from("asset_objects")
+          .insert({
+            workspace_id: workspaceId,
+            bucket: WORKSPACE_ASSETS_BUCKET,
+            object_path: objectPath,
+            mime_type: generated.mimeType ?? "image/png",
+            byte_size: buffer.length,
+            name: `generated-${jobId.slice(0, 8)}.png`,
+            source: "generated",
+            tags: ["generated"],
+            width: generated.width,
+            height: generated.height,
+            metadata: { jobId, model },
+            ...(createdBy ? { created_by: createdBy } : {}),
+          })
+          .select("id")
+          .single();
+        const assetRow = assetRowData.data;
+        const assetError = assetRowData.error;
+
+        if (assetError || !assetRow) {
+          throw new Error(
+            `Failed to create asset record: ${assetError?.message ?? "unknown error"}`,
+          );
+        }
+
+        lap("asset_record_done");
+        savedAssetId = (assetRow as { id: string }).id;
+      } catch (saveError) {
+        // 标记成「保存失败」而不是普通失败：前端据此显示「重新获取结果」，
+        // 走 /recover-media 只重传、不重新生成、不重新扣费。
+        const wrapped = new Error(
+          `产物保存失败（图已生成，可重试取回）：${
+            saveError instanceof Error ? saveError.message : String(saveError)
+          }`,
         );
+        (wrapped as Error & { code?: string }).code = "save_failed";
+        throw wrapped;
       }
-
-      lap("asset_record_done");
 
       // Signed URL for the result consumer (bucket is private).
       const signedUrl = await signedWorkspaceAssetUrl(admin, objectPath);
 
       lap("total");
       return {
-        asset_id: (assetRow as { id: string }).id,
+        asset_id: savedAssetId as string,
         signed_url: signedUrl,
         object_path: objectPath,
         width: generated.width,

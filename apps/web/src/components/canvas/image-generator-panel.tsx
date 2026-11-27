@@ -20,6 +20,7 @@ import {
   fetchImageModels,
   fetchJob,
   imageResultFromJob,
+  recoverImageJobMedia,
   submitImageJob,
   waitImageJob,
 } from "../../lib/server-api";
@@ -321,9 +322,34 @@ export function ImageGeneratorPanel({
         if (controller.signal.aborted) return;
 
         console.error("[image-gen] Generation error:", err);
+
+        // 图已经生成好了、只是没存下来（存储/配额/网络）：
+        // 先自动取回一次——这张图的钱已经付过，再让用户点「重新生成」等于重买一次。
+        const saveFailed = /保存失败|save_failed/.test(
+          err instanceof Error ? err.message : String(err),
+        );
+        if (saveFailed) {
+          try {
+            const { result } = await recoverImageJobMedia(
+              accessTokenRef.current,
+              jobId,
+            );
+            if (controller.signal.aborted) return;
+            await applyResult(result);
+            onClose();
+            return;
+          } catch (recoverErr) {
+            console.error("[image-gen] recover media failed:", recoverErr);
+          }
+        }
+
         const handled = handleGenerationError(err);
         if (!handled) {
-          setError("图片生成失败，请重试或更换模型。");
+          setError(
+            saveFailed
+              ? "图生成好了但没存下来，自动取回也失败——画布上点一下可以再试。"
+              : "图片生成失败，请重试或更换模型。",
+          );
         }
         setLoading(false);
         setSubmitUncertain(false);

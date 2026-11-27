@@ -3,7 +3,7 @@
 INSERT INTO public.skills
   (name, slug, description, author, version, license, category, icon_name, source, skill_content, metadata, is_featured)
 VALUES
-  ('海报版式', 'poster-layout', '从零搭一张极简海报：先定留白比例，再定信息层级，最后只留一个视觉焦点。', 'Look', '1.0', 'MIT', 'design', 'layout-template', 'system',
+  ('海报版式', 'poster-layout', '从零搭一张极简海报：先定留白比例，再定信息层级，最后只留一个视觉焦点。', 'Look', '1.0', 'MIT', 'brand', 'layout-template', 'system',
    '# 海报版式
 
 ## 什么时候用
@@ -19,7 +19,7 @@ VALUES
 ## 提示词骨架
 `极简海报，上方大面积留白，下方 <主体>，两色（<深色> / <纸白>），平涂、哑光纸张质感，无文字，3:4 竖版`
 ', '{"builtin": true, "tags": ["design"]}'::jsonb, true),
-  ('Logo 草图', 'logo-sketch', '把一个品牌名变成可用的图形方向：先做图形，再做字，最后调比例。', 'Look', '1.0', 'MIT', 'design', 'shapes', 'system',
+  ('Logo 草图', 'logo-sketch', '把一个品牌名变成可用的图形方向：先做图形，再做字，最后调比例。', 'Look', '1.0', 'MIT', 'brand', 'shapes', 'system',
    '# Logo 草图
 
 ## 什么时候用
@@ -35,7 +35,7 @@ VALUES
 ## 提示词骨架
 `极简标志，单色 <颜色>，<图形描述> 由基本几何构成，纯白背景，矢量平涂，无渐变无阴影，无文字`
 ', '{"builtin": true, "tags": ["design"]}'::jsonb, true),
-  ('品牌配色', 'brand-palette', '定一套能落地的品牌色：主色一个、辅助两个、纸白一个。', 'Look', '1.0', 'MIT', 'design', 'palette', 'system',
+  ('品牌配色', 'brand-palette', '定一套能落地的品牌色：主色一个、辅助两个、纸白一个。', 'Look', '1.0', 'MIT', 'brand', 'palette', 'system',
    '# 品牌配色
 
 ## 什么时候用
@@ -51,7 +51,7 @@ VALUES
 ## 提示词骨架
 `四块等宽竖向色条，依次 <HEX1> / <HEX2> / <HEX3> / <HEX4>，边缘锐利、平涂无渐变，横版 16:9`
 ', '{"builtin": true, "tags": ["design"]}'::jsonb, true),
-  ('电商主图', 'ecommerce-main-image', '白底、居中、留足边距，让商品在列表页第一眼被看懂。', 'Look', '1.0', 'MIT', 'generation', 'package', 'system',
+  ('电商主图', 'ecommerce-main-image', '白底、居中、留足边距，让商品在列表页第一眼被看懂。', 'Look', '1.0', 'MIT', 'image', 'package', 'system',
    '# 电商主图
 
 ## 什么时候用
@@ -67,7 +67,7 @@ VALUES
 ## 提示词骨架
 `电商产品主图，<产品>，纯白背景，柔和三灯布光，底部极浅投影，产品占画面高度 72%，无文字，1:1`
 ', '{"builtin": true, "tags": ["generation"]}'::jsonb, true),
-  ('社媒封面', 'social-cover', '3:4 竖版封面底图，留出标题区，不指望 AI 出字。', 'Look', '1.0', 'MIT', 'generation', 'image', 'system',
+  ('社媒封面', 'social-cover', '3:4 竖版封面底图，留出标题区，不指望 AI 出字。', 'Look', '1.0', 'MIT', 'image', 'image', 'system',
    '# 社媒封面
 
 ## 什么时候用
@@ -83,7 +83,7 @@ VALUES
 ## 提示词骨架
 `社媒封面底图，上下分栏，上 65% <场景>，下 35% 纯色 <HEX> 标题区，柔和自然光，无文字无人物，3:4 竖版`
 ', '{"builtin": true, "tags": ["generation"]}'::jsonb, true),
-  ('改图不换风格', 'image-restyle', '只改指定的那一件事，其余一点都不许动。', 'Look', '1.0', 'MIT', 'generation', 'wand', 'system',
+  ('改图不换风格', 'image-restyle', '只改指定的那一件事，其余一点都不许动。', 'Look', '1.0', 'MIT', 'image', 'wand', 'system',
    '# 改图不换风格
 
 ## 什么时候用
@@ -99,7 +99,7 @@ VALUES
 ## 提示词骨架
 `保持原图构图、光位、材质完全不变，仅将 <A> 改为 <B>，其余保持不变`
 ', '{"builtin": true, "tags": ["generation"]}'::jsonb, true),
-  ('中文排版检查', 'cjk-typesetting', '中文字距、行距、标点挤压的硬规则，避免看起来业余。', 'Look', '1.0', 'MIT', 'design', 'type', 'system',
+  ('中文排版检查', 'cjk-typesetting', '中文字距、行距、标点挤压的硬规则，避免看起来业余。', 'Look', '1.0', 'MIT', 'brand', 'type', 'system',
    '# 中文排版检查
 
 ## 什么时候用
@@ -113,7 +113,7 @@ VALUES
 5. 层级：正文与标题字号比 ≥1.6，否则看起来没层次。
 6. 字体授权：商用前确认可商用（思源 / Noto 安全）。
 ', '{"builtin": true, "tags": ["design"]}'::jsonb, true),
-  ('交付前自检', 'delivery-checklist', '客户看到之前，自己先当一次挑刺的甲方。', 'Look', '1.0', 'MIT', 'design', 'check', 'system',
+  ('交付前自检', 'delivery-checklist', '客户看到之前，自己先当一次挑刺的甲方。', 'Look', '1.0', 'MIT', 'brand', 'check', 'system',
    '# 交付前自检
 
 ## 清单
