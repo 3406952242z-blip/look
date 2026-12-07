@@ -115,6 +115,12 @@ apps/desktop/package-lock.json
 # 交接卡里有真实密钥清单、私人绝对路径、本机恢复步骤，公开等同泄漏。
 # 需要跨设备同步请另建私有仓库，不要放回这里。
 docs/agent-handoff/
+# 内部审计与研究稿：含竞品对比结论、未修缺陷清单、本机绝对路径。
+# 对使用者没有价值，公开等于自曝短板，本地留着即可。
+docs/bug-audit-*.md
+docs/competitor-audit-*.md
+docs/export-research-*.md
+docs/agent-design-research.md
 AGENTS.md
 tmp/
 scripts/ops/
