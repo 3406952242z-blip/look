@@ -71,7 +71,7 @@ describe("HomeDiscoveryGallery", () => {
       authorName: "Studio Arken",
       categoryKey: "branding-design",
       categoryLabel: "品牌设计",
-      coverImageUrl: expect.stringContaining("supabase.co"),
+      coverImageUrl: expect.stringContaining("/home-seeds/discovery/"),
       id: "ji5ey5l",
       likeCount: 7,
       prompt:
@@ -79,5 +79,11 @@ describe("HomeDiscoveryGallery", () => {
       title: "The ART & Cultural Arts Center",
       viewCount: 549,
     });
+
+    // 回归守卫：示例封面必须走本仓静态资源。它曾指向上游 Supabase 项目的公开桶，
+    // 对方撤权限或改名就是整站裂图。改成相对路径后，这条断言防止有人再改回去。
+    expect(onCaseSelect.mock.calls[0]?.[0]?.coverImageUrl).not.toContain(
+      "supabase.co",
+    );
   });
 });
