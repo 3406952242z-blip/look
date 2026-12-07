@@ -712,7 +712,7 @@ export default function DiscoverPage() {
 
                   {result.imageUrl ? (
 
-                    // biome-ignore lint/performance/noImgElement: 外链主图不走 next/image 优化
+                    // 外链主图不走 next/image 优化（跨域/签名 URL 无法被 Next 优化）
 
                     <img
 

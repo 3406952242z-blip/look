@@ -6,9 +6,19 @@
       "**/node_modules/**",
       "**/.turbo/**",
       "**/.next/**",
+      "**/.next-*/**",
       "**/dist/**",
       "**/out/**",
-      "**/.scratch/**"
+      "**/.scratch/**",
+      "**/.deploy-server/**",
+      "**/resources-staging/**",
+      "**/dist-desktop/**",
+      "**/dist-out/**",
+      "**/.local-stack/**",
+      "**/.local-stack-data/**",
+      "**/tmp/**",
+      "**/coverage/**",
+      "**/*.min.js"
     ],
     "include": [
       "**/*.js",
@@ -53,6 +63,44 @@
           "a11y": {
             "useKeyWithClickEvents": "warn",
             "useSemanticElements": "warn"
+          }
+        }
+      }
+    },
+    {
+      "include": ["apps/desktop/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noDelete": "off"
+          },
+          "complexity": {
+            "useOptionalChain": "warn"
+          }
+        }
+      }
+    },
+    {
+      "include": ["**/*.test.ts", "**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noDelete": "off"
+          },
+          "suspicious": {
+            "noAssignInExpressions": "warn"
+          }
+        }
+      }
+    },
+    {
+      "include": ["apps/web/src/app/**", "apps/web/src/components/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "warn",
+            "useKeyWithClickEvents": "warn",
+            "noSvgWithoutTitle": "warn"
           }
         }
       }

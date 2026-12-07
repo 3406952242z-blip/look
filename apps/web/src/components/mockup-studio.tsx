@@ -56,7 +56,7 @@ export function MockupStudio({ productUrl, locale, onClose, onResult }: MockupSt
   // 离开时释放 objectURL，不然连续传几张图内存会涨
   useEffect(
     () => () => {
-      if (backdrop && backdrop.url.startsWith("blob:")) {
+      if (backdrop?.url.startsWith("blob:")) {
         URL.revokeObjectURL(backdrop.url);
       }
     },

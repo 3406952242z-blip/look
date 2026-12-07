@@ -207,7 +207,7 @@ export function BrandAssetsGrid() {
           <div className="flex flex-wrap items-center gap-2">
             {logos.slice(0, 3).map((l) =>
               l.file_url ? (
-                // biome-ignore lint/performance/noImgElement: 签名 URL，Next/Image 无法优化
+                // 签名 URL，Next/Image 无法优化
                 <img
                   key={l.id}
                   src={l.file_url}
@@ -227,7 +227,7 @@ export function BrandAssetsGrid() {
           <div className="flex flex-wrap gap-1.5">
             {images.slice(0, 4).map((img) =>
               img.file_url ? (
-                // biome-ignore lint/performance/noImgElement: 同上
+                // 同上：签名 URL，Next/Image 无法优化
                 <img
                   key={img.id}
                   src={img.file_url}
