@@ -62,19 +62,21 @@ export function roundRect(
 }
 
 /**
- * 素材基址。默认指向本仓的 Release 资产目录，换 CDN 只改这一行。
- * 注意：以下 URL 指向的素材尚未上传，`loadTemplateImage` 会检查可达性并
- * 返回明确错误让界面提示，不会静默假装成功。
+ * 素材基址：走本仓自己的静态资源，随仓库一起走。
+ *
+ * 曾经指向 cdn.jsdelivr.net/gh/<本仓>/… 与 raw.githubusercontent.com，两个问题：
+ * ① 私有仓库的 jsDelivr / raw 一律 404 —— 这个功能从来没真的加载成功过；
+ * ② 就算仓库转公开，别人 fork 出去的实例仍会去请求原作者的仓库，
+ *    原作者删仓、改名或转私有，所有人的样机功能一起碎。
+ * 四张底图合计约 900KB，换来「零外部依赖」值这个体积。
  */
-export const MOCKUP_ASSET_BASE =
-  "https://cdn.jsdelivr.net/gh/3406952242z-blip/look@main/assets/mockup";
+export const MOCKUP_ASSET_BASE = "/mockup";
 
 /**
- * 备用源。jsDelivr 在国内时好时坏，失联时回落到 raw。
- * 两个都失败才算失败，界面会给明确错误而不是静默假成功。
+ * 备用源。本地静态资源没有「另一个源」可回退，保留这个符号只是让
+ * `loadTemplateImage` 的重试逻辑保持单一形状，值刻意与基址相同。
  */
-export const MOCKUP_ASSET_FALLBACK_BASE =
-  "https://raw.githubusercontent.com/3406952242z-blip/look/main/assets/mockup";
+export const MOCKUP_ASSET_FALLBACK_BASE = "/mockup";
 
 /**
  * 内置模板。这里的 screen 坐标是对应实拍照片里屏幕的四个角，
