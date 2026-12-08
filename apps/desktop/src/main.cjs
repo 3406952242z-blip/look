@@ -313,7 +313,9 @@ function createWindow(url) {
 // 不做自动下载/自动安装：这是开源分发的软件，不该自己决定往别人机器里装什么
 // （真要做全自动得上 electron-updater + 代码签名证书，那是后话）。
 // 离线、仓库私有、被限流——全部静默略过，绝不阻塞启动、绝不弹错误框。
-const REPO = '3406952242z-blip/look';
+// fork 后请用 LOOK_UPDATE_REPO 覆盖：否则你打包出来的桌面端会去查原作者的
+// release，把用户引到别人的下载页。
+const REPO = process.env.LOOK_UPDATE_REPO || "3406952242z-blip/look";
 
 function compareVersions(a, b) {
   const pa = String(a).replace(/^v/, '').split('.').map(Number);
