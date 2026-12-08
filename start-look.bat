@@ -62,7 +62,7 @@ goto wait_healthy
 REM ---- unified gateway on :8080 (web:3000 + api in one origin) ----
 netstat -ano | findstr /R /C:":8080 .*[Ll]isten" >nul 2>&1
 if not errorlevel 1 goto gateway_done
-start "Look Gateway" /min node --env-file="%APP_DIR%\.env.local" "%APP_DIR%\apps\server\dev-gateway.mjs"
+start "Look Gateway" /min node --env-file="%APP_DIR%\.env.local" "%APP_DIR%\scripts\dev-gateway.mjs"
 ping -n 4 127.0.0.1 >nul
 :gateway_done
 

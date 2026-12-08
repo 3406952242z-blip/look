@@ -16,7 +16,13 @@ import net from "node:net";
 
 const PORT = Number(process.env.GATEWAY_PORT ?? 8080);
 const WEB = { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 3000) };
-const API = { host: "127.0.0.1", port: Number(process.env.API_PORT ?? 3002) };
+// API_PORT is the gateway's own name for it; LOOMIC_SERVER_PORT is what the rest
+// of the project uses. Accepting both keeps a changed port from silently
+// pointing the gateway at nothing.
+const API = {
+  host: "127.0.0.1",
+  port: Number(process.env.API_PORT ?? process.env.LOOMIC_SERVER_PORT ?? 3002),
+};
 
 function forward(req, res, target) {
   // Keep the address the browser used: the API needs it to recognise a same-origin
