@@ -100,6 +100,23 @@ pnpm --filter @loomic/desktop exec electron-builder --win --x64
 
 产物在 `dist-desktop/`：NSIS 安装包 + `win-unpacked` 免安装目录。构建脚本和运行时全部进仓库，没有隐藏步骤。
 
+## 🧭 走一遍
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/look-app-window.png" alt="首页" /><br/><sub><b>首页</b> —— 一句话起手。挑一个技能，或者直接说要什么。</sub></td>
+<td width="50%"><img src="docs/images/look-projects.png" alt="项目" /><br/><sub><b>项目</b> —— 每个项目一块画布，生成的东西都留在里面，不散落。</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/look-canvas.png" alt="画布" /><br/><sub><b>画布</b> —— 无限画布 + 右侧对话。AI 能看图、能排版、能照品牌规范改。</sub></td>
+<td><img src="docs/images/look-brand.png" alt="品牌套件" /><br/><sub><b>品牌套件</b> —— 配色、字体、版式一次定死，新项目直接套。</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/look-skills.png" alt="技能" /><br/><sub><b>技能</b> —— 29 个预置工作流：品牌手册、中文排版检查、电商主图、分镜镜头语言……说清要什么就出图。</sub></td>
+<td><img src="docs/images/look-pricing.png" alt="套餐" /><br/><sub><b>套餐</b> —— 五档额度。自己部署时额度全部解锁，不连作者的账。</sub></td>
+</tr>
+</table>
+
 ## ✨ Features
 
 🗣️ **对话式画布设计**
