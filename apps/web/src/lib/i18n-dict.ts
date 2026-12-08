@@ -93,6 +93,7 @@ export const EN_DICT: Record<string, string> = {
   停止生成: "Stop generating",
   发送: "Send",
   "今天一起创作点什么？": "What shall we create today?",
+  你好: "Hi",
   Hi: "Hi",
   "项目风格设定（Agent 生成时自动遵守）":
     "Project style (applied automatically by the agent)",

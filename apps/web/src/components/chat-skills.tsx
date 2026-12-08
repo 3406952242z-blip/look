@@ -211,7 +211,9 @@ export function ChatSkills({
             />
           </svg>
         </div>
-        <p className="text-sm text-muted-foreground">Hi {userName}!</p>
+        <p className="text-sm text-muted-foreground">
+          {t("你好")} {userName}
+        </p>
         <p className="text-xl font-semibold tracking-wide text-foreground">
           {t("今天一起创作点什么？")}
         </p>
