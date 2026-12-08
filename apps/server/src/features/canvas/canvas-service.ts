@@ -430,19 +430,27 @@ async function resolveFilesFromStorage(
   }
 
   // 这里的 storageUrl 会被写进画布元素持久化下来，所以签名有效期必须长：
-  // 短 TTL 会让用户下次打开老画布时看到一堆裂图，而且没有任何提示。
-  for (const [bucket, entries] of byBucket) {
-    for (const entry of entries) {
-      const { data } = await client.storage
-        .from(bucket)
-        .createSignedUrl(entry.objectPath, CANVAS_STORAGE_URL_TTL_SECONDS);
-      updatedFiles[entry.fileId] = {
-        ...entry.fileData,
-        dataURL: undefined,
-        ...(data?.signedUrl ? { storageUrl: data.signedUrl } : {}),
-      };
+    // 短 TTL 会让用户下次打开老画布时看到一堆裂图，而且没有任何提示。
+    //
+    // Supabase 新版 API key（`sb_secret_…` / `sb_publishable_…`，非 JWT）不支持
+    // signing API：createSignedUrl 会返回 "Invalid Compact JWS" 且 data 为 null。
+    // 公共桶也会因此退化成 storageUrl=undefined → 前端整页裂图且无任何提示。
+    // 所以签名拿不到时必须回退到 public URL，不能让文件静默丢失。
+    for (const [bucket, entries] of byBucket) {
+      for (const entry of entries) {
+        const { data } = await client.storage
+          .from(bucket)
+          .createSignedUrl(entry.objectPath, CANVAS_STORAGE_URL_TTL_SECONDS);
+        const storageUrl =
+          data?.signedUrl ??
+          client.storage.from(bucket).getPublicUrl(entry.objectPath).data.publicUrl;
+        updatedFiles[entry.fileId] = {
+          ...entry.fileData,
+          dataURL: undefined,
+          storageUrl,
+        };
+      }
     }
-  }
 
   return {
     ...content,
