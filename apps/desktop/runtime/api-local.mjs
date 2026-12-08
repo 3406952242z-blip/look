@@ -20,27 +20,9 @@ const child = spawn(process.execPath, ['--import', 'tsx', './src/server.ts'], {
   stdio: 'inherit',
 });
 
-// worker 必须和 server 同起：它消费 background_jobs（生图／生视频）。
-// 少了它，任务永远停在 queued，前端只会一直转圈直到超时。
-const worker = spawn(process.execPath, ['--import', 'tsx', './src/worker.ts'], {
-  cwd: SERVER_DIR,
-  env,
-  stdio: 'inherit',
-});
-
-worker.on('exit', (code) => {
-  console.error(`[api-local] worker 退出 code=${code}`);
-});
-
 child.on('exit', (code) => {
   console.log(`[api-local] 退出 code=${code}`);
   process.exit(code ?? 0);
 });
-process.on('SIGINT', () => {
-  child.kill('SIGINT');
-  worker.kill('SIGINT');
-});
-process.on('SIGTERM', () => {
-  child.kill('SIGTERM');
-  worker.kill('SIGTERM');
-});
+process.on('SIGINT', () => child.kill('SIGINT'));
+process.on('SIGTERM', () => child.kill('SIGTERM'));

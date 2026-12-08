@@ -112,4 +112,29 @@ const mb = (n) => `${(n / 1024 / 1024).toFixed(1)}M`;
 console.log(`\n=== 构建完成 ===`);
 console.log(`  standalone 目录: ${standalone}`);
 console.log(`  体积: ${mb(du(standalone))}`);
-console.log(`\n下一步: node scripts/build-desktop.mjs --package`);
+
+// --package：接着收拢运行时资源并打包安装程序，一条命令出安装包。
+// 这里原先是「下一步: node scripts/build-desktop.mjs --package」，
+// 但脚本根本没有 --package 分支——照着敲的人会以为打包完成了，
+// 实际上 dist-desktop/ 里还是上一次的旧包。
+if (process.argv.includes('--package')) {
+  console.log('\n=== 收拢运行时资源 ===');
+  const prep = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'scripts', 'prepare-desktop-resources.mjs')],
+    { stdio: 'inherit', cwd: ROOT },
+  );
+  if (prep.status !== 0) process.exit(prep.status ?? 1);
+
+  console.log('\n=== 打包安装程序 ===');
+  const pack = spawnSync(
+    'pnpm',
+    ['--filter', '@loomic/desktop', 'exec', 'electron-builder', '--win', '--x64'],
+    { stdio: 'inherit', cwd: ROOT, shell: true },
+  );
+  if (pack.status !== 0) process.exit(pack.status ?? 1);
+
+  console.log('\n=== 安装包已生成：dist-desktop/ ===');
+} else {
+  console.log(`\n下一步（出安装包）: node scripts/build-desktop.mjs --package`);
+}
