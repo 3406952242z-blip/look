@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// 这些用例都卡在 freshPool() 的 vi.resetModules() + 动态 import 上，业务逻辑
+// 本身没有任何 sleep（冷却用时间戳比较，不阻塞）。vitest 并行 worker 高负载时
+// （实测 collect 阶段能到 300s）模块重载偶发超过默认 5s，会把一件纯 CPU 的
+// 事情报成「Test timed out」。放宽到 15s，不改任何断言。
+vi.setConfig({ testTimeout: 15_000 });
+
 const sendMail = vi.fn();
 
 vi.mock("nodemailer", () => ({
