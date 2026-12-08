@@ -126,6 +126,35 @@ AGENTS.md
 # 留在仓库里只会让读者把「作者的编辑器」误认成产品的一部分。
 .claude/
 .agents/
+# ── scripts/ 白名单：只有下面列出的算产品的一部分 ──────────────
+# 其余一百来个脚本（backfill / repair / restore / debug / probe / qa /
+# wipe-app-data / reset-users / mint-redeem-code / strip-watermark …）是
+# 修 bug 时的工具箱：能直接改数据、能凭空造积分、写死本机绝对路径。
+# 对使用者零价值，公开只会让人先怀疑这套代码安不安全。本地全部保留。
+/scripts/**
+!/scripts/apply-migration.mts
+!/scripts/apply-sql.mjs
+!/scripts/build-desktop.mjs
+!/scripts/dev-gateway.mjs
+!/scripts/dev-stack.cmd
+!/scripts/funnel.mjs
+!/scripts/migration-audit.mts
+!/scripts/migration-sync.mts
+!/scripts/parse-env-value.mjs
+!/scripts/prepare-desktop-resources.mjs
+!/scripts/prod-stack.cmd
+!/scripts/scan-i18n.mjs
+!/scripts/scan-jsx-zh.mjs
+!/scripts/seed-test-accounts.mjs
+!/scripts/smoke.mjs
+!/scripts/storage-audit.mts
+!/scripts/validate-foundation-app.mjs
+!/scripts/content/verify-rls.mjs
+!/scripts/security/audit-isolation.mjs
+!/scripts/security/verify-isolation.mjs
+!/scripts/security/verify-storage-isolation.mjs
+# 测作者与 Codex 的协作脚本，不是产品行为
+tests/agent-sync.test.mjs
 tmp/
 scripts/ops/
 scripts/recover.ps1
