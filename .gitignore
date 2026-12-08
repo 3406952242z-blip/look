@@ -122,6 +122,10 @@ docs/competitor-audit-*.md
 docs/export-research-*.md
 docs/agent-design-research.md
 AGENTS.md
+# AI 协作配置与本地 skill 库：个人工作流，不参与构建也不参与运行。
+# 留在仓库里只会让读者把「作者的编辑器」误认成产品的一部分。
+.claude/
+.agents/
 tmp/
 scripts/ops/
 scripts/recover.ps1
