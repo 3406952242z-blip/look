@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img width="900" src="docs/images/look-home.png" alt="Look workspace" />
+  <img width="900" src="docs/images/look-app-window.png" alt="Look workspace" />
 </p>
 
 <p align="center">
@@ -54,6 +54,10 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 
 不想配 Supabase、不想租服务器？**Look 有桌面安装包**：双击安装，本地自动拉起 PostgreSQL + PostgREST + API + 界面，作品存在你自己的硬盘上，断网也能打开继续改。
 
+<p align="center">
+  <img width="900" src="docs/images/look-app-window.png" alt="Look 桌面版主界面" />
+</p>
+
 - **零云端依赖**：`apps/desktop/runtime/` 在本地起一套单用户栈。网关用 `/rest/v1`、`/storage/v1`、`/auth/v1` 三个前缀复刻 Supabase 接口（监听 54321），前端代码一行不改就能跑。
 - **数据在你机器上**：Windows 下在 `%APPDATA%\Look\data` —— `pg/`（数据库）、`storage/`（作品文件）、`logs/`（日志）。卸载不会删你的作品。
 - **首次启动自动建号登录**，没有注册流程；想换回登录表单，手动退出一次即可。
@@ -82,6 +86,8 @@ QWEN_IMAGE_API_KEY=你的key
 ```
 
 > 这个文件只在你本机，不会上传也不会进版本库。卸载应用时它会被保留，重装接着用。
+
+**下载**：从 [Releases](../../releases) 取最新的 `Look-Setup-*.exe`（Windows x64，安装包约 300 MB）。
 
 自己打包（Windows）：
 
