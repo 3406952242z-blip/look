@@ -1,6 +1,6 @@
-# 我们如何把一个 AI 设计工具的画布从 base64 里救出来
+# 从 base64 到对象存储：一次画布数据模型的改造
 
-> 一个真实的存储架构改造记录，包含三个把我绕进去好几圈的坑。
+> 一次真实的存储架构改造记录，包括三个绕了好几圈才找到的坑。
 > 项目：[Look](https://github.com/3406952242z-blip/look)（开源，MIT，fork 自 Loomic）
 
 ## 一开始，所有东西都塞在数据库里
@@ -102,7 +102,7 @@ GET /rest/v1/asset_objects?select=id → 200, count: 65
 
 ## 坑三：RLS 会让「空表」和「你无权看」长得一模一样
 
-同一轮里，我用 pooler 角色 `loomic_worker` 直连数据库，`select count(*) from public.canvases` 得到 **0**。
+同一轮里，用 pooler 角色 `loomic_worker` 直连数据库，`select count(*) from public.canvases` 得到 **0**。
 
 差点得出"数据库被清空了"的结论。
 

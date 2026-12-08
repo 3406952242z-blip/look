@@ -94,7 +94,7 @@ node scripts/dev-gateway.mjs
 | 现象 | 真正的原因 |
 | --- | --- |
 | 生图一直失败，日志里 401 | worker 进程用的还是旧 env。改完 key 要重启 api **和** worker |
-| 401 且 key 确认是对的 | key 和 `base_url` 不成对。中转站的 key 打官方端点必然 401 |
+| 401 且 key 确认是对的 | key 和 `base_url` 不成对。第三方网关的 key 打官方端点必然 401 |
 | 登录成功但页面全空白 | `NEXT_PUBLIC_*` 写进了根目录的 `.env.local`，没进 `apps/web/.env.local` |
 | 手机连不上 | `NEXT_PUBLIC_SERVER_BASE_URL` 被写成了 `localhost`；单端口模式下应为空 |
 | 图生成了但画布上不显示 | 图片字节在 Storage，画布里存的是 `oss://` 标记，签名失败就渲染不出来。检查桶存在 + 策略 |

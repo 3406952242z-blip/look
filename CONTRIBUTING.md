@@ -1,10 +1,10 @@
 # Contributing
 
-Thanks for taking a look. This repo is a working product, so the bar is "does it still run", not "does it look nice".
+Thanks for taking a look. A short issue before a big PR saves both of us a rewrite.
 
 ## Before you start
 
-Read `docs/agent-handoff/CURRENT_TASKS.md` — it lists what is actually being worked on, so you don't spend a weekend on something already half-built.
+Open an issue for anything larger than a typo or a one-line fix. CI (`pnpm typecheck`, `pnpm lint`, `pnpm test`) is the merge bar — a PR that turns it red won't land regardless of how good the feature is.
 
 ## Setup
 

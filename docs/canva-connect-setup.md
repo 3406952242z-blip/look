@@ -67,7 +67,7 @@ https://www.canva.com/api/oauth/authorize?response_type=code&client_id={CLIENT_I
 `REDIRECT_URI` 必须是你在集成里登记的地址（本机调试可以填 `http://127.0.0.1:8080/api/integrations/canva/callback`）。
 授权后浏览器会跳到该地址并带上 `?code=...`，把 `code` 抄下来。
 
-> 具体参数名以 Canva 官方 OAuth 文档为准（我只保证我们代码侧的消费逻辑正确，
+> 具体参数名以 Canva 官方 OAuth 文档为准（本文只保证代码侧的消费逻辑正确，
 > 不替 Canva 的页面细节背书）。
 
 ### 5. 用 code 换 token
