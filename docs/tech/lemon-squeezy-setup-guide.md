@@ -1,6 +1,8 @@
 # Lemon Squeezy 产品创建指南
 
 > 代码已全部就绪，你只需要在 Lemon Squeezy Dashboard 创建产品，然后把 variant ID 填到 `.env.local` 即可。
+>
+> 下面写的产品名是 `Look`，那只是本仓库的品牌。**换成你自己的**——你在卖的是你自己部署的实例，不是我们的。
 
 ## 步骤 1：创建 4 个产品（逐个创建）
 
@@ -8,12 +10,12 @@
 
 ---
 
-### 产品 1: Loomic Starter
+### 产品 1: Look Starter
 
 **General 区域：**
 | 字段 | 填写内容 |
 |------|---------|
-| **Name** | `Loomic Starter` |
+| **Name** | `Look Starter` |
 | **Description** | `AI creative workspace for individual creators. 1,200 credits/month, all image models, 2 concurrent tasks.` |
 
 **Pricing 区域：**
@@ -62,13 +64,13 @@
 
 ---
 
-### 产品 2: Loomic Pro
+### 产品 2: Look Pro
 
 **创建方式同上，字段如下：**
 
 | 字段 | 内容 |
 |------|------|
-| **Name** | `Loomic Pro` |
+| **Name** | `Look Pro` |
 | **Description** | `Professional AI creative workspace. 5,000 credits/month, all image & video models, 4 concurrent tasks, 2K resolution.` |
 | **Pricing 类型** | **Subscription** |
 | **Price** | `CN¥289` (Monthly) |

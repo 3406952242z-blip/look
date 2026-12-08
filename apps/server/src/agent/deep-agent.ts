@@ -234,7 +234,7 @@ function createStreamingChatModel(specifier: string): BaseLanguageModel {
         model: modelName,
         streaming: true,
         streamUsage: false,
-        // Relays (quya) occasionally hang between agent loop turns — without
+        // Some relays hang between agent loop turns — without
         // a timeout the run stays "running" forever and the chat shows only
         // the last tool block with no follow-up. 120s bounds every turn.
         timeout: 120_000,
@@ -274,7 +274,7 @@ export function applyOpenAICompatEnv(
     // The OpenAI SDK/LangChain versions used by this project have read both
     // spellings across releases. Set both: setting only OPENAI_BASE_URL left
     // the process-level OPENAI_API_BASE pointing at the relay, so a
-    // dashscope:qwen… run was sent to quya and failed with "not available for
+    // dashscope-prefixed run got routed to the generic relay and failed with "not available for
     // this group" instead of using DashScope's own endpoint.
     target.OPENAI_API_BASE = env.openAIApiBase;
     target.OPENAI_BASE_URL = env.openAIApiBase;

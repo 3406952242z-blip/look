@@ -2,7 +2,7 @@
  * 自定义端点执行器 —— 让用户填进来的任何服务商都能跑。
  *
  * 为什么需要这一层：注册表里的 provider 是「我方事先接好的 9 家」，模型名写死在
- * 代码里。用户想用别的家（Higgsfield / Replicate / 某个中转站 / 自建服务），
+ * 代码里。用户想用别的家（Higgsfield / Replicate / 某个第三方网关 / 自建服务），
  * 光有 base_url + key 不够——四家的鉴权头长得完全不一样：
  *
  *   OpenAI 系      Authorization: Bearer sk-xxx

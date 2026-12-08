@@ -3,9 +3,9 @@ import type { FastifyInstance } from "fastify";
 import { type ModelInfo, modelListResponseSchema } from "@loomic/shared";
 import type { ServerEnv } from "../config/env.js";
 
-// ONLY models the configured relay (quya) actually serves. Anything else
-// in this list hard-fails runs with 404 "not available for this group" —
-// verified against GET /v1/models on 2026-10-24 (5 ids total).
+// ONLY models the configured relay actually serves. Anything else in this
+// list hard-fails runs with 404 "not available for this group" — check
+// GET /v1/models on your own endpoint before adding ids here.
 const OPENAI_MODELS: ModelInfo[] = [
   { id: "openai:gpt-6.1-sol", name: "GPT-6.1 Sol", provider: "openai" },
   { id: "openai:gpt-6-sol", name: "GPT-6 Sol", provider: "openai" },

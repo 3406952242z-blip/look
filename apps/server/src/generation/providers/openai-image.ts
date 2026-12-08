@@ -99,7 +99,7 @@ export class OpenAIImageProvider implements ImageProvider {
 
   constructor(apiKey: string, baseURL?: string, allowCustomModels = false) {
     this.allowCustomModels = allowCustomModels;
-    // Hard timeout: relays (quya etc.) occasionally hang instead of erroring;
+    // Hard timeout: some relays hang instead of erroring;
     // without this the request waits forever and the UI shows no feedback.
     this.primaryApiKey = apiKey;
     this.baseURL = baseURL;
@@ -129,7 +129,7 @@ export class OpenAIImageProvider implements ImageProvider {
     const geminiKey = process.env.GEMINI_IMAGE_API_KEY?.trim();
     if (!geminiKey) return this.client;
     if (!this.geminiClient) {
-      // gemini 模型常与主 relay 不同家（如只授予单模型的第三方中转），
+      // gemini 模型常与主 relay 不同家（如只授予单模型的第三方网关），
       // 需要自己的 base：GEMINI_IMAGE_API_BASE，缺省才回落到主 base。
       const geminiBase =
         process.env.GEMINI_IMAGE_API_BASE?.trim() || this.baseURL;
@@ -216,7 +216,7 @@ export class OpenAIImageProvider implements ImageProvider {
       try {
         return await this.generateViaChat(clientForModel, params, model);
       } catch (err) {
-        // 中转站的 gemini 账号池会整池打空（403 All available accounts exhausted）。
+        // 第三方网关的 gemini 账号池会整池打空（403 All available accounts exhausted）。
         // 这不是我们 key 的问题，但对用户来说就是"生不出图"。降级到同阵营的
         // gpt-image-2.5-flare 出一张，比直接抛错好；只在池子类错误上降级，
         // 参数错误（model_not_found 等）照旧原样抛出，别把配置问题藏起来。

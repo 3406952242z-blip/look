@@ -270,7 +270,7 @@ export async function registerGenerateRoutes(
   /**
    * 测试连接：把「这个 key 到底还能不能用」变成一次点击。
    *
-   * base_url + key 是一对 —— 中转站的 key 打官方端点必然 401，而用户很难自己
+   * base_url + key 是一对 —— 第三方网关的 key 打官方端点必然 401，而用户很难自己
    * 分辨是 key 错了、地址错了、还是对面挂了。这里直接拿配置好的 base 打一次
    * /models，把状态码和一句话判断回给界面。
    */
@@ -282,7 +282,7 @@ export async function registerGenerateRoutes(
 
   /**
    * 打一次 OpenAI 兼容的 /models，判断「这个 base + key 到底通不通」。
-   * 只发 GET，不产生生成费用；/models 不支持的中转站会给 4xx，按「地址不支持探测」区分开，
+   * 只发 GET，不产生生成费用；/models 不支持的第三方网关会给 4xx，按「地址不支持探测」区分开，
    * 免得把能用的 key 说成坏的。
    */
   async function probeCompatibleEndpoint(
@@ -309,7 +309,7 @@ export async function registerGenerateRoutes(
           const body = (await response.json()) as { data?: unknown[] };
           if (Array.isArray(body?.data)) modelCount = body.data.length;
         } catch {
-          // 有的中转站 /models 不返回 JSON，HTTP 200 就够了
+          // 有的第三方网关 /models 不返回 JSON，HTTP 200 就够了
         }
         return {
           ok: true,

@@ -4,10 +4,9 @@ import type { GeneratedImage, ImageGenerateParams } from "./types.js";
 import { GenerationError } from "./utils.js";
 
 /**
- * Transient upstream failures worth retrying: relay providers (e.g. quya's
- * OpenAI-compatible images endpoint) intermittently return 5xx or a valid
- * HTTP response with no image payload. Auth/config/model errors are NOT
- * retried — they won't fix themselves.
+ * Transient upstream failures worth retrying: relay providers intermittently
+ * return 5xx, or a valid HTTP response with no image payload. Auth/config/model
+ * errors are NOT retried — they won't fix themselves.
  */
 function isTransientError(error: unknown): boolean {
   if (error instanceof GenerationError && isPermanentCode(error.code)) {

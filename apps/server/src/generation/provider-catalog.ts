@@ -3,7 +3,7 @@
  *
  * 为什么要单独一份：可用模型列表原来只按订阅档位算 accessible（人人 true），
  * 设置页的「接口体检」又只hardcode了千问 / OpenAI / Gemini 三家。结果就是
- * 中转站 key 过期了，界面还把那 12 个模型标成可用，用户点下去生成失败 ——
+ * 第三方网关 key 过期了，界面还把那 12 个模型标成可用，用户点下去生成失败 ——
  * 看起来像产品坏了，其实是 key 死了。
  *
  * 这里把每个供应商的 key 位、base 位、探测方式集中声明，health 和
@@ -47,12 +47,12 @@ export const PROVIDER_SPECS: readonly ProviderSpec[] = [
   },
   {
     id: "openai",
-    label: "OpenAI 兼容（官方 / 任意中转站）",
+    label: "OpenAI 兼容（官方 / 第三方网关）",
     keyEnvs: ["OPENAI_API_KEY"],
     baseEnvs: ["OPENAI_API_BASE"],
     defaultBase: "https://api.openai.com/v1",
     probePath: "/models",
-    hint: "填 base_url + key 即可，中转站只要兼容 OpenAI 协议就能用",
+    hint: "填 base_url + key 即可，只要兼容 OpenAI 协议就能用",
   },
   {
     id: "google",
@@ -140,7 +140,7 @@ export interface ProviderHealth {
   checkedAt: string;
 }
 
-/** 一个供应商可能要试多个探测地址（中转站 / DashScope 原生端点 / 官方端点口径都不同）。 */
+/** 一个供应商可能要试多个探测地址（第三方网关 / DashScope 原生端点 / 官方端点口径都不同）。 */
 function buildProbePlan(spec: ProviderSpec, base: string): string[] {
   const trimmed = base.replace(/\/+$/, "");
   const urls: string[] = [];
@@ -162,7 +162,7 @@ function buildProbePlan(spec: ProviderSpec, base: string): string[] {
 }
 
 function authHeadersFor(url: string, key: string): Record<string, string> {
-  // Google 官方端点只认 ?key=，中转站一律 Bearer
+  // Google 官方端点只认 ?key=，第三方网关一律 Bearer
   if (url.endsWith("?key=")) {
     return { accept: "application/json" };
   }

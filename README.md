@@ -73,7 +73,7 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 # ① 阿里云百炼 DashScope —— https://bailian.console.aliyun.com
 QWEN_IMAGE_API_KEY=你的key
 
-# ② 任意 OpenAI 兼容中转 / 官方
+# ② 任意 OpenAI 兼容网关 / 官方
 # OPENAI_API_KEY=你的key
 # OPENAI_API_BASE=https://api.openai.com/v1
 
@@ -209,7 +209,7 @@ pnpm --filter @loomic/desktop exec electron-builder --win --x64
 
 ### 📖 深入阅读
 
-- [我们如何把画布从 base64 里救出来](docs/blog/canvas-storage-architecture.md) — storage-first 改造、两套写入约定打架、以及三个"不报错"的坑（PostgREST 静默 0、RLS 假空表、`undefined` 字段被 JSON 吞掉）
+- [从 base64 到对象存储：一次画布数据模型的改造](docs/blog/canvas-storage-architecture.md) — storage-first 改造、两套写入约定打架、以及三个"不报错"的坑（PostgREST 静默 0、RLS 假空表、`undefined` 字段被 JSON 吞掉）
 
 ## 🚀 Getting Started
 

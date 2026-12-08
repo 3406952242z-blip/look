@@ -102,7 +102,7 @@ export async function registerImageModelRoutes(
     }
 
     // 可用性分两层：档位决定「你能不能选」，key 决定「这台机器能不能打出去」。
-    // 原来只算档位，中转站 key 401 了模型照样标可用，用户点下去才失败。
+    // 原来只算档位，第三方网关 key 401 了模型照样标可用，用户点下去才失败。
     const health = peekProviderHealth();
     // 缓存冷的时候顺手在后台打一轮，别让下拉框等 12 秒
     if (health.size === 0) void getProviderHealth(false).catch(() => undefined);

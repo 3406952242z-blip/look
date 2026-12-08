@@ -33,7 +33,7 @@ QWEN_IMAGE_API_KEY=
 # QWEN_IMAGE_BASE_URL=https://dashscope.aliyuncs.com/api/v1
 # IMAGE_DEFAULT_MODEL=qwen-image-3.0-pro
 
-# ② 任何 OpenAI 兼容的中转 / 官方（Base URL 必填）
+# ② 任何 OpenAI 兼容的网关 / 官方（Base URL 必填）
 # OPENAI_API_KEY=
 # OPENAI_API_BASE=https://api.openai.com/v1
 

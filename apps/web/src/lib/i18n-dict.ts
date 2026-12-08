@@ -72,8 +72,8 @@ export const EN_DICT: Record<string, string> = {
   英文: "English",
   "我的 API（自带模型）": "My API (bring your own model)",
   生图已启用: "Image key active",
-  "配置你自己的 OpenAI 兼容接口（如 OpenAI / 趣鸭 / 中转站）。配置后生图走你的 key，不消耗平台积分。留空则继续使用平台默认。":
-    "Configure your own OpenAI-compatible endpoint (OpenAI, relays, etc.). Generation then uses your key and never consumes platform credits. Leave empty to keep the platform default.",
+  "配置你自己的 OpenAI 兼容接口（官方 API、第三方网关或本地服务）。配置后生图走你的 key，不消耗平台积分。留空则继续使用平台默认。":
+    "Configure your own OpenAI-compatible endpoint (official API, third-party gateway, or local server). Generation then uses your key and never consumes platform credits. Leave empty to keep the platform default.",
   "生图 API 地址": "Image API base URL",
   "生图 API Key": "Image API key",
   "已配置（输入新值可覆盖）": "Configured (type a new value to replace)",

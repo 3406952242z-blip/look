@@ -157,7 +157,7 @@ export function MyApiSection({ accessToken }: MyApiSectionProps) {
       </div>
       <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
         {zh
-          ? "任意 OpenAI 兼容服务商都能接：官方、中转站、自建网关、本地 Ollama/vLLM 都行 —— 只要它实现了 Chat Completions / Images 协议。填进去之后对应能力走你的 key，不消耗平台积分；留空就用平台默认。"
+          ? "任意 OpenAI 兼容服务商都能接：官方、第三方网关、自建服务、本地 Ollama/vLLM 都行 —— 只要它实现了 Chat Completions / Images 协议。填进去之后对应能力走你的 key，不消耗平台积分；留空就用平台默认。"
           : "OpenAI-compatible protocol (Chat Completions / Images). Your own keys power the matching capability and never consume platform credits; leave blank to use the platform default."}
       </p>
 
