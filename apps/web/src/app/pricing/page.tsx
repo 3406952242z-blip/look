@@ -76,7 +76,7 @@ export default function PricingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PricingNav />
+      <PricingNav local={isLocalVersion} />
 
       {checkoutNotice && (
         <div className="mx-auto mb-4 mt-4 flex max-w-2xl flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -129,9 +129,6 @@ export default function PricingPage() {
             <div className="mx-auto max-w-md rounded-2xl border bg-card px-6 py-8 text-center">
               <p className="text-lg font-semibold text-foreground">
                 {t("本地版无需订阅")}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {t("所有功能都跑在你自己的电脑上，不受套餐限制。要接云模型时，在设置里填自己的 API Key。")}
               </p>
               <Link
                 href="/settings?tab=providers"

@@ -1218,6 +1218,7 @@ export const EN_DICT: Record<string, string> = {
   "没有匹配的灵感，换个词试试。": "No matching cards — try another word.",
   "本地版": "Local edition",
   "不用买，额度没有上限": "Nothing to buy, no credit cap",
+  "回到工作台": "Back to workspace",
   "还没有素材。生成一张，或者上传一张，都会落到这里。": "No assets yet — generate one or upload a file and it lands here.",
   "去首页生成": "Generate on home",
   "上传文件": "Upload file",
