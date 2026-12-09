@@ -63,10 +63,21 @@ export function useCanvasVersionPoll({
     };
 
     void tick();
-    const timer = setInterval(tick, intervalMs);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
+        const timer = setInterval(tick, intervalMs);
+
+        // tick 在页面 hidden 时直接 return，回来后的第一拍只把 lastVersion 记成新值、
+        // 不触发回调 —— 于是「切到别的标签页时 agent 改了画布」这件事被静默吞掉，
+        // 画布停在旧场景，用户随便动一下就把改动覆盖回去。
+        // 所以页面重新可见时强制同步一次，不依赖版本号比较。
+        const onVisible = () => {
+          if (document.visibilityState === "visible") onChangedRef.current();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+
+        return () => {
+          stopped = true;
+          clearInterval(timer);
+          document.removeEventListener("visibilitychange", onVisible);
+        };
   }, [canvasId, accessToken, intervalMs, enabled]);
 }
