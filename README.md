@@ -44,10 +44,6 @@ Look 做的是同一件事，但完全开源。你在无限画布上跟 AI 对�
 
 开源，可以自己部署，数据全在你手里。
 
-<p align="center">
-  <img width="900" src="docs/images/look-pricing.png" alt="Pricing" />
-</p>
-
 ---
 
 ## 🖥️ 桌面版：一个安装包，全程离线
@@ -113,7 +109,7 @@ pnpm --filter @loomic/desktop exec electron-builder --win --x64
 </tr>
 <tr>
 <td><img src="docs/images/look-skills.png" alt="技能" /><br/><sub><b>技能</b> —— 29 个预置工作流：品牌手册、中文排版检查、电商主图、分镜镜头语言……说清要什么就出图。</sub></td>
-<td><img src="docs/images/look-pricing.png" alt="套餐" /><br/><sub><b>套餐</b> —— 五档额度。自己部署时额度全部解锁，不连作者的账。</sub></td>
+<td><sub><b>额度</b><br/><br/>没有套餐，没有订阅，没有"升级到 Pro"。<br/>额度在本地配置里，自己部署时全部解锁 —— 你的机器，你的上限。</sub></td>
 </tr>
 </table>
 
