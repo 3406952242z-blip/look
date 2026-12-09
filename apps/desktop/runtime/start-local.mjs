@@ -46,21 +46,28 @@ if (existsSync(CONF_FILE)) {
   writeFileSync(CONF_FILE, JSON.stringify(conf, null, 2));
   console.log('[init] 已生成本地密钥与用户身份');
 }
-// ---------------------------------------------------------------- 固定 JWT secret
-// 打包版必须用固定 secret，否则构建时固化进前端的 anon key 验不过（见 local-constants.json）。
-// 开发版没有这个文件，沿用 local-config.json 里的随机值。
-const CONSTANTS_FILE = path.join(__dirname, 'local-constants.json');
-let FIXED_SECRET = null;
-if (existsSync(CONSTANTS_FILE)) {
-  try {
-    FIXED_SECRET = JSON.parse(readFileSync(CONSTANTS_FILE, 'utf8')).jwtSecret || null;
-  } catch {}
-}
-const JWT_SECRET = process.env.LOOK_JWT_SECRET || FIXED_SECRET || conf.jwtSecret;
+// ---------------------------------------------------------------- JWT secret
+// 每台机器一份随机 secret，存在 local-config.json 里（crypto.randomBytes(32)）。
+// 曾经为了「构建时把 anon key 固化进前端」而写死过一份常量并提交进仓库 —— 那等于
+// 把签名密钥公开发布，任何人都能签出 service_role token。现在不需要了：
+// 网关转发 /rest/v1 时一律用本机 secret 现签并覆盖客户端凭据（见 gateway.mjs proxyRest），
+// 前端 bundle 里那个 key 只是一个占位符，永远不会被上游校验。
+const JWT_SECRET = process.env.LOOK_JWT_SECRET || conf.jwtSecret;
 
 // 前端 + 本地 API 的连接凭据。用 JWT_SECRET 现签，不写死、不继承云端 key。
 const KEYS_FILE = path.join(DATA_DIR, 'local-keys.json');
-if (!existsSync(KEYS_FILE)) {
+// 老安装里这份 key 可能是用旧 secret 签的，secret 变过就必须重签，否则上游 401。
+function keysMatchSecret() {
+  try {
+    const parts = String(JSON.parse(readFileSync(KEYS_FILE, 'utf8')).SERVICE_KEY || '').split('.');
+    if (parts.length !== 3) return false;
+    const expect = crypto.createHmac('sha256', JWT_SECRET).update(`${parts[0]}.${parts[1]}`).digest('base64url');
+    return expect === parts[2];
+  } catch {
+    return false;
+  }
+}
+if (!existsSync(KEYS_FILE) || !keysMatchSecret()) {
   writeFileSync(
     KEYS_FILE,
     JSON.stringify(

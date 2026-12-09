@@ -16,14 +16,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const APP_WEB = path.join(ROOT, 'apps', 'web');
 const DIST = '.next-standalone';
-// anon key 必须用「打包版固定 secret」现签，不能用开发机上随机 secret 签出来的 key：
-// 那个 key 固化进 bundle 后，到了别人机器上跟本地生成的 secret 对不上，全是 401。
-const CONSTANTS = path.join(ROOT, 'apps', 'desktop', 'runtime', 'local-constants.json');
-if (!existsSync(CONSTANTS)) {
-  console.error(`[fatal] 找不到 ${CONSTANTS}`);
-  process.exit(1);
-}
-const FIXED_SECRET = JSON.parse(readFileSync(CONSTANTS, 'utf8')).jwtSecret;
+// 前端 bundle 里的 anon key 只是占位符：签名密钥不再随包发布（以前用一份写死的
+// 常量，等于把 service_role 的签名能力公开）。运行时网关转发 /rest/v1 时会用本机
+// 随机 secret 现签并覆盖客户端凭据，所以这个 key 永远不会被上游校验。
+// 保留 JWT 结构是为了 supabase-js 解 payload 拿 role 时不炸。
+const BUNDLE_KEY_SECRET = 'look-bundled-anon-key-not-a-secret';
 
 // 内联签 JWT，跟 gateway.mjs 的 mintJwt 逐字一致。
 // 不要用 await import(gateway.mjs)：那个模块顶层会签 key、读 env，动态导入静默失败过。
@@ -35,7 +32,7 @@ function mintJwt(role, secret) {
   const sig = crypto.createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url');
   return `${head}.${body}.${sig}`;
 }
-const ANON_KEY = mintJwt('anon', FIXED_SECRET);
+const ANON_KEY = mintJwt('anon', BUNDLE_KEY_SECRET);
 
 const env = {
   ...process.env,

@@ -53,16 +53,39 @@ export const LOCAL_ANON_KEY = mintJwt('anon');
 export const LOCAL_SERVICE_KEY = mintJwt('service_role');
 
 // ------------------------------------------------------------------ CORS
-// 前端跑在 :3000/:8080，网关在 :54321 —— 跨域，preflight 必须自己应答。
-function corsHeaders() {
-  return {
-    'Access-Control-Allow-Origin': '*',
+// 前端跑在 :3000/:3100/:8080，网关在 :54321 —— 跨域，preflight 必须自己应答。
+//
+// 这里曾经回 ACAO: '*'。对本机 app 来说那等于把数据面交给互联网：任何网页
+// 都能 fetch('http://127.0.0.1:54321/rest/v1/...') 读到全部数据并写回。
+// 现在只回显白名单内的 Origin；不在名单里的一律 403（见 createGateway）。
+const ALLOWED_ORIGINS = new Set([
+  'http://127.0.0.1:3000', 'http://localhost:3000',
+  'http://127.0.0.1:3100', 'http://localhost:3100',
+  'http://127.0.0.1:8080', 'http://localhost:8080',
+]);
+
+// 返回：undefined = 请求没有 Origin（本机进程、curl、SSR，放行且不回 CORS 头）
+//       null      = 有 Origin 但不在白名单（拒绝）
+//       字符串    = 白名单内，原样回显
+function originOf(req) {
+  const origin = req.headers.origin;
+  if (!origin) return undefined;
+  return ALLOWED_ORIGINS.has(origin) ? origin : null;
+}
+
+function corsHeaders(origin) {
+  const headers = {
     'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS,HEAD',
     'Access-Control-Allow-Headers':
       'authorization,apikey,content-type,prefer,accept,accept-profile,content-profile,range,x-client-info,x-supabase-api-version,x-upsert,x-requested-with',
     'Access-Control-Expose-Headers': 'content-range,content-location,location,x-total-count',
     'Access-Control-Max-Age': '86400',
   };
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Vary'] = 'Origin';
+  }
+  return headers;
 }
 
 // ------------------------------------------------------------------ 转发到 PostgREST
@@ -85,12 +108,19 @@ function proxyRest(req, res, restPath) {
     const up = http.request(
       { host: '127.0.0.1', port: CONFIG.restPort, path: restPath, method: req.method, headers },
       (ur) => {
-        res.writeHead(ur.statusCode || 502, { ...ur.headers, ...corsHeaders() });
+        // PostgREST 自己会带 Access-Control-Allow-Origin: *。透传它的 CORS 头会和
+        // 这里的白名单回显同时存在（且大小写不同 → 两个头），浏览器见到两个 ACAO
+        // 直接判 CORS 失败。所以先剥掉上游的 CORS 头，只留网关这一份。
+        const upstream = { ...ur.headers };
+        for (const k of Object.keys(upstream)) {
+          if (k.toLowerCase().startsWith('access-control-')) delete upstream[k];
+        }
+        res.writeHead(ur.statusCode || 502, { ...upstream, ...corsHeaders(req.__origin) });
         ur.pipe(res);
       },
     );
     up.on('error', (e) => {
-      res.writeHead(502, { 'content-type': 'application/json', ...corsHeaders() });
+      res.writeHead(502, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
       res.end(JSON.stringify({ code: 'PGRST_LOCAL_DOWN', message: `PostgREST 未启动: ${e.message}` }));
     });
     if (payload) up.write(payload);
@@ -136,7 +166,7 @@ async function handleStorage(req, res, subPath, url) {
     const off = parts[0] === 'object' ? 2 : 1;
     const bucket = parts[off];
     const name = parts.slice(off + 1).join('/');
-    res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
+    res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
     // 本地没有过期概念：给一个指向自身对象端点的地址即可。
     // 字段名必须是 signedURL（storage-js 读的是它），相对路径则由它自己补前缀。
     res.end(
@@ -160,7 +190,7 @@ async function handleStorage(req, res, subPath, url) {
       }
     };
     try { walk(dir, ''); } catch {}
-    res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
+    res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
     res.end(JSON.stringify(out));
     return;
   }
@@ -179,14 +209,14 @@ async function handleStorage(req, res, subPath, url) {
     const name = parts.slice(2).join('/');
     const file = safeJoin(bucket, name);
     if (!file) {
-      res.writeHead(400, { 'content-type': 'application/json', ...corsHeaders() });
+      res.writeHead(400, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
       res.end(JSON.stringify({ error: 'invalid path' }));
       return;
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (!existsSync(file)) {
-        res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders() });
+        res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
         res.end(JSON.stringify({ error: 'not_found', message: 'Object not found' }));
         return;
       }
@@ -195,7 +225,7 @@ async function handleStorage(req, res, subPath, url) {
         'content-type': guessMime(name),
         'content-length': String(st.size),
         'cache-control': 'private, max-age=3600',
-        ...corsHeaders(),
+        ...corsHeaders(req.__origin),
       });
       if (req.method === 'HEAD') return res.end();
       createReadStream(file).pipe(res);
@@ -207,19 +237,19 @@ async function handleStorage(req, res, subPath, url) {
     req.on('end', async () => {
       if (req.method === 'DELETE') {
         try { unlinkSync(file); } catch {}
-        res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
+        res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
         return res.end(JSON.stringify({ message: 'removed' }));
       }
       // 上传
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, Buffer.concat(chunks));
-      res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
+      res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
       res.end(JSON.stringify({ Key: `${bucket}/${name}`, Id: crypto.randomUUID() }));
     });
     return;
   }
 
-  res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders() });
+  res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
   res.end(JSON.stringify({ error: 'not_found', path: subPath }));
 }
 
@@ -267,7 +297,7 @@ async function handleAuth(req, res, subPath) {
     };
 
     const send = (code, obj) => {
-      res.writeHead(code, { 'content-type': 'application/json', ...corsHeaders() });
+      res.writeHead(code, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
       res.end(JSON.stringify(obj));
     };
 
@@ -293,8 +323,18 @@ export function createGateway() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', `http://127.0.0.1:${CONFIG.gatewayPort}`);
 
+    // 跨源闸门：浏览器发起的请求一定带 Origin，名单外的一律 403。
+    // 不带 Origin 的是本机进程 / SSR / curl —— 那些本来就能直接读数据库文件，
+    // 拦住它们没有安全收益，只会把服务端渲染弄坏。
+    const origin = originOf(req);
+    if (origin === null) {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'origin_not_allowed' }));
+    }
+    req.__origin = origin;
+
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, corsHeaders());
+      res.writeHead(204, corsHeaders(req.__origin));
       return res.end();
     }
 
@@ -314,7 +354,7 @@ export function createGateway() {
 
     // 健康检查：也是给人看的状态页
     if (url.pathname === '/' || url.pathname === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders() });
+      res.writeHead(200, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
       return res.end(JSON.stringify({
         service: 'look-local-gateway',
         upstream: { rest: CONFIG.restPort, database: `${CONFIG.dbName}@${CONFIG.dbPort}` },
@@ -323,7 +363,7 @@ export function createGateway() {
       }, null, 2));
     }
 
-    res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders() });
+    res.writeHead(404, { 'content-type': 'application/json', ...corsHeaders(req.__origin) });
     res.end(JSON.stringify({ error: 'not_found', path: url.pathname }));
   });
 

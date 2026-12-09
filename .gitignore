@@ -175,3 +175,4 @@ scripts/_i18n-gap.json
 scripts/_peek-*.mts
 scripts/_probe-*.mts
 scripts/_verify-*.mts
+apps/desktop/runtime/local-constants.json

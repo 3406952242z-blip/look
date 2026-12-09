@@ -1,7 +1,7 @@
 {
   "name": "@loomic/desktop",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Look 桌面端：数据库、文件、AI key 全部在本地，删安装目录即卸载",
   "author": "Look",
   "main": "src/main.cjs",
