@@ -1175,26 +1175,48 @@ function CanvasPageContent() {
 
           .filter((f): f is NonNullable<typeof f> => f !== null);
 
-        if (usable.length > 0) api.addFiles(usable as never);
+        // 只补画布上还没有的文件。无条件 addFiles 会在每次同步都派发 onChange，
+        // 于是「保存 → updated_at 变 → 轮询 → 再 addFiles」自激成 5 秒一次的写库循环，
+        // 结果是 agent 刚写进库的修改，下一拍就被本地旧场景整片覆盖回去。
+        const existingFiles = ((api as { getFiles?: () => Record<string, unknown> })
+          .getFiles?.() ?? {}) as Record<string, unknown>;
+        const missingFiles = usable.filter((f) => {
+          const id = (f as { id?: string }).id ?? "";
+          return id !== "" && !existingFiles[id];
+        });
+        if (missingFiles.length > 0) api.addFiles(missingFiles as never);
       }
 
-      // 只增量补上"画布上没有、库里已有"的元素，绝不整场景替换。
+      // 增量合并：缺的元素补进去，已有的按 version 取新的。
       //
-      // 以前这里是 updateScene({ elements })，等于拿数据库快照把内存场景整片盖掉：
-      //   · 用户正在拖/正在打字的内容会被冲掉（所以外面还挂着 6 秒静默判断兜）；
-      //   · 那 6 秒里如果一直有人编辑，agent 生成的图就永远落不到画布上 ——
-      //     "图出来了但画布上没有"。
-      // 现在两头都不妥协：本地内容一律保留，缺的元素补进去，生成完自己就出现。
-      const currentElements = (api.getSceneElements?.() ?? []) as {
-        id: string;
-      }[];
-      const existingIds = new Set(currentElements.map((el) => el?.id));
-      const missing = (elements as { id: string }[]).filter(
-        (el) => el && typeof el.id === "string" && !existingIds.has(el.id),
+      // 只补「缺的」曾经让 agent 的 move / update_text / update_style 永远不显示——
+      // 这三个动作改的都是已有元素，前端按 id 判定「画布上有了」就跳过，
+      // 库里变了、画布不动（工具却回 ✓ 已完成）。
+      // 但整场景 updateScene 又会把用户正在拖 / 正在打字的内容冲掉。
+      // 折中：逐元素比 version，服务端更新才替换；本地刚编辑过的元素 version 更大，
+      // 自然保留本地版本，不会被打断。
+      type SceneEl = { id: string; version?: number } & Record<string, unknown>;
+      const currentElements = (api.getSceneElements?.() ?? []) as SceneEl[];
+      const serverElements = (elements as SceneEl[]).filter(
+        (el) => el && typeof el.id === "string",
       );
-      if (missing.length > 0) {
+      const serverById = new Map(serverElements.map((el) => [el.id, el]));
+      let changed = false;
+      const merged = currentElements.map((local) => {
+        const remote = serverById.get(local.id);
+        if (!remote) return local;
+        if (Number(remote.version ?? 0) > Number(local.version ?? 0)) {
+          changed = true;
+          return remote;
+        }
+        return local;
+      });
+      const existingIds = new Set(currentElements.map((el) => el.id));
+      const missing = serverElements.filter((el) => !existingIds.has(el.id));
+      if (missing.length > 0) changed = true;
+      if (changed) {
         api.updateScene({
-          elements: [...currentElements, ...missing] as never,
+          elements: [...merged, ...missing] as never,
           captureUpdate: "IMMEDIATELY",
         });
       }

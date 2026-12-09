@@ -33,6 +33,7 @@ import {
   createSkill,
   distillSkillFromSession,
   fetchImageModels,
+  fetchMessages,
   fetchWorkspaceSkills,
   installSkill,
   saveMessage,
@@ -539,6 +540,7 @@ export function ChatSidebar({
 
       let streamSettled = false;
       let watchdog: ReturnType<typeof setTimeout> | undefined;
+      let settleTimer: ReturnType<typeof setInterval> | undefined;
 
       try {
         const perf = {
@@ -609,6 +611,36 @@ export function ChatSidebar({
           }, 180_000);
         };
         armWatchdog();
+
+        // 二级兜底：上面那个看门狗只认「有没有入站帧」，而服务端每 15 秒一帧
+        // keep-alive 会一直喂它 —— 业务事件丢了（WS 半死、这端的 runId 没接上）
+        // 它也永远不触发，界面就永久卡在「思考中」，输入框一直禁用。
+        // 这条只认结果：run 结束前不会往库里写 assistant 消息，所以一旦查出
+        // run 开始之后的 assistant 消息，就说明这轮已经结束，本地收尾。
+        const runStartedAt = Date.now();
+        settleTimer = setInterval(() => {
+          if (streamSettled) return;
+          void (async () => {
+            try {
+              const res = await fetchMessages(
+                accessTokenRef.current,
+                currentSessionId,
+              );
+              const persisted = res.messages.some(
+                (m) =>
+                  m.role === "assistant" &&
+                  m.content.trim() !== "" &&
+                  new Date(m.createdAt).getTime() >= runStartedAt - 5_000,
+              );
+              if (!persisted) return;
+              console.warn("[stream] run 已落库但没收到终态事件 — 本地收尾");
+              await reloadMessages(currentSessionId);
+              resolveStream();
+            } catch {
+              /* 下一轮再试 */
+            }
+          })();
+        }, 20_000);
 
         // 服务端每 15 秒发一帧 keep-alive；任何入站帧都重置看门狗
         const stopActivity = ws.onActivity(() => {
@@ -808,6 +840,10 @@ export function ChatSidebar({
           clearTimeout(watchdog);
           watchdog = undefined;
         }
+        if (settleTimer) {
+          clearInterval(settleTimer);
+          settleTimer = undefined;
+        }
         streamSettled = true;
       }
     },
@@ -816,6 +852,7 @@ export function ChatSidebar({
       canvasId,
       applyStreamEvent,
       updateSessionMessages,
+      reloadMessages,
       onImageGenerated,
       onVideoGenerated,
       onCanvasSync,
