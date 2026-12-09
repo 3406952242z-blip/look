@@ -100,7 +100,7 @@ export default function PricingPage() {
       )}
 
       <main>
-        <PricingHero />
+        <PricingHero local={isLocalVersion} />
 
         {/* Manage subscription banner —— 本地版不摆订阅入口 */}
         {hasActiveSubscription && !isLocalVersion && (

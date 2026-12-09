@@ -3,6 +3,7 @@
 // @credits-system — Sidebar credit balance widget with popover, animated counter, and daily claim
 
 import { useCredits } from "@/hooks/use-credits";
+import { useSubscription } from "@/hooks/use-subscription";
 import { useLocale } from "@/lib/i18n";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Gift, Plus, Sparkles, Zap } from "lucide-react";
@@ -76,6 +77,10 @@ function formatCompactBalance(value: number): string {
 export function CreditBalance() {
   const { balance, plan, dailyClaimed, limits, loading, claimDaily, refresh } =
     useCredits();
+  const { subscription } = useSubscription();
+  // 本地版没有东西可买：/pricing 里一行价格都没有，留着「升级方案」等于
+  // 在自己机器上卖订阅。
+  const selfHosted = subscription?.selfHosted === true;
   const { t } = useLocale();
 
   const [open, setOpen] = useState(false);
@@ -253,7 +258,7 @@ export function CreditBalance() {
                 <RedeemCodeSection onRedeemed={refresh} />
 
                 {/* Upgrade link */}
-                {plan !== "business" && (
+                {plan !== "business" && !selfHosted && (
                   <Link
                     href="/pricing"
                     onClick={() => setOpen(false)}

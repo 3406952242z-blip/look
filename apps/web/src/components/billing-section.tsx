@@ -47,8 +47,10 @@ export function BillingSection() {
   }
 
   // Self-hosted unlimited-credits deployment: there is no subscription
-  // service behind this page — show a friendly note instead of an error.
-  if (error) {
+    // service behind this page — show a friendly note instead of an error.
+    // selfHosted 也要走这条分支：本地版的 /pricing 里没有任何可买的东西，
+    // 留着「更改方案 / 取消订阅」等于在自家自用版里卖订阅。
+    if (error || subscription?.selfHosted === true) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm">
         <p className="font-medium text-foreground">
@@ -81,8 +83,8 @@ export function BillingSection() {
           <span className="text-sm font-medium">{t("当前方案")}</span>
         </div>
         <p className="text-2xl font-bold capitalize">
-          {subscription?.selfHosted === true ? t("本地版") : plan}
-        </p>
+                  {plan}
+                </p>
 
         {subscription?.billingPeriod && (
           <p className="mt-1 text-sm text-muted-foreground capitalize">
