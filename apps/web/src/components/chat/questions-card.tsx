@@ -73,7 +73,7 @@ export function QuestionsCard({
 
   return (
     <div className="w-full max-w-xl rounded-xl border-[0.5px] border-border bg-card p-3.5 shadow-card">
-      <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-medium text-muted-foreground">
         <svg
           aria-hidden="true"
           className="h-3.5 w-3.5"
@@ -84,7 +84,7 @@ export function QuestionsCard({
         </svg>
         {t("生成前先确认几个问题")}
         {context ? ` · ${context}` : ""}
-        <span className="ml-auto text-xs font-normal text-muted-foreground/80">
+        <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-normal text-muted-foreground/80">
           {answered}/{questions.length} · 答完自动发送
         </span>
       </div>
